@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lofi Model Sheet</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a2b2d; overflow: hidden; }
+  #grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: 100%; }
+  .cell { position: relative; }
+  .cell canvas { width: 100%; height: 100%; display: block; }
+  .cell span { position: absolute; bottom: 4%; width: 100%; text-align: center; color: #ddd; font: 600 22px/1 system-ui, sans-serif; letter-spacing: 1px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="grid"></div>
+<script type="module">
+  // Renders lofi.glb from the same four angles as the reference sheet.
+  // ?view=face zooms on the head.
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+  const params = new URLSearchParams(location.search);
+  const faceOnly = params.get('view') === 'face';
+  const views = faceOnly
+    ? [['FACE', 0.25]]
+    : [['FRONT', 0.28], ['RIGHT', Math.PI / 2], ['BACK', Math.PI + 0.28], ['LEFT', -Math.PI / 2]];
+
+  // window.LOFI_GLB (base64) lets the sheet render from a file:// snapshot.
+  const loader = new GLTFLoader();
+  const gltf = window.LOFI_GLB
+    ? await loader.parseAsync(Uint8Array.from(atob(window.LOFI_GLB), (c) => c.charCodeAt(0)).buffer, '')
+    : await loader.loadAsync('public/models/lofi.glb');
+  const grid = document.getElementById('grid');
+  if (faceOnly) grid.style.cssText = 'grid-template-columns:1fr;grid-template-rows:1fr';
+
+  for (const [label, angle] of views) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.innerHTML = `<span>${label}</span>`;
+    grid.appendChild(cell);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    cell.prepend(renderer.domElement);
+    const w = cell.clientWidth, h = cell.clientHeight;
+    renderer.setSize(w, h, false);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2a2b2d);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.5;
+
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(-2.5, 5, 3.5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 });
+    key.shadow.bias = -0.0005;
+    key.shadow.radius = 6;
+    scene.add(key, new THREE.HemisphereLight(0xdfe8ff, 0x303030, 0.5));
+
+    const model = gltf.scene.clone();
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+    model.rotation.y = angle;
+    scene.add(model);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const camera = new THREE.PerspectiveCamera(faceOnly ? 22 : 30, w / h, 0.1, 100);
+    if (faceOnly) { camera.position.set(0, 1.42, 2.6); camera.lookAt(0, 1.42, 0); }
+    else { camera.position.set(0, 1.05, 5.4); camera.lookAt(0, 0.95, 0); }
+    renderer.render(scene, camera);
+  }
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
