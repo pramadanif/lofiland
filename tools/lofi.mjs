@@ -1,0 +1,357 @@
+// Lofi the Yeti as a voxel model, matched to the 4-view reference sheet.
+// Units are voxels; +y is up, +z is the direction Lofi faces. The figure is
+// ~76 voxels tall and mirror-symmetric about x = 0 (except the smirk).
+import { VoxelGrid, noise3, rand3 } from './voxel.mjs';
+
+export const PALETTE = {
+  fur: [238, 240, 244],
+  furShade: [230, 234, 240],
+  blue: [134, 192, 230],
+  blueDark: [62, 118, 182],
+  blueLight: [138, 196, 234],
+  eyeWhite: [246, 246, 246],
+  pupil: [20, 20, 24],
+  nostril: [58, 104, 164],
+};
+
+const len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+
+// Approximate signed distance (in voxels) to an axis-aligned ellipsoid.
+function ellipsoid(p, c, r) {
+  const dx = p[0] - c[0], dy = p[1] - c[1], dz = p[2] - c[2];
+  const k = len3(dx / r[0], dy / r[1], dz / r[2]);
+  if (k === 0) return -Math.min(...r);
+  return len3(dx, dy, dz) * (1 - 1 / k);
+}
+
+// Same, for a superellipsoid (exponent e > 2 gives fuller, boxier shapes).
+function superEllipsoid(p, c, r, e) {
+  const dx = p[0] - c[0], dy = p[1] - c[1], dz = p[2] - c[2];
+  const k = (Math.abs(dx / r[0]) ** e + Math.abs(dy / r[1]) ** e + Math.abs(dz / r[2]) ** e) ** (1 / e);
+  if (k === 0) return -Math.min(...r);
+  return len3(dx, dy, dz) * (1 - 1 / k);
+}
+
+// Distance to a tapered capsule from a (radius ra) to b (radius rb).
+function capsule(p, a, b, ra, rb) {
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+  const t = Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2)));
+  const q = [a[0] + ab[0] * t - p[0], a[1] + ab[1] * t - p[1], a[2] + ab[2] * t - p[2]];
+  return len3(...q) - (ra + (rb - ra) * t);
+}
+
+// Clumpy fur in hanging layers: each ~4.5-voxel band flares out at its lower
+// edge, like overlapping shingles of hair.
+function fur(p, amp = 1.2) {
+  const [x, y, z] = p;
+  const clumps = 0.7 * noise3(x * 0.3, y * 0.3, z * 0.3, 11) + 0.3 * noise3(x * 0.8, y * 0.8, z * 0.8, 12);
+  const band = (y + 2.5 * noise3(x * 0.18, 0.5, z * 0.18, 13)) / 4.5;
+  const shingle = 1 - (band - Math.floor(band));
+  return amp * (0.7 * clumps + 0.45 * shingle - 0.22);
+}
+
+const lerpTable = (table, v) => {
+  if (v <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) {
+    if (v <= table[i][0]) {
+      const [a, va] = table[i - 1], [b, vb] = table[i];
+      return va + ((v - a) / (b - a)) * (vb - va);
+    }
+  }
+  return table[table.length - 1][1];
+};
+
+// ------------------------------------------------------------------ face
+
+// Half-width of the blue face mask at height y. Feature heights below were
+// measured off the reference sheet: face 45.2..64.8, brow 61.1, eyes 56.8,
+// nose bulb 54.1, mouth 50.3.
+const FACE_HALF_W = [
+  [44, 0], [44.6, 7], [46, 10], [48, 11], [49.4, 11.2], [53, 11.2], [56, 11.2],
+  [59, 10.6], [61.5, 9.9], [63.5, 8.6], [65, 6.4], [65.8, 3], [66.1, 0],
+];
+
+function inFaceMask(x, y) {
+  const top = 65.5 + 0.6 * noise3(x * 0.55, 3.3, 0, 21);
+  if (y > top) return false;
+  return Math.abs(x) < lerpTable(FACE_HALF_W, y);
+}
+
+// Base surface of the face (z): curves back towards the sides and edges, with
+// the muzzle (nose-to-chin) pushed forward.
+function facePlane(x, y) {
+  const muzzle = 1.3 * Math.max(0, 1 - ((y - 50.5) / 5.5) ** 2) * Math.max(0, 1 - (x / 9.5) ** 2);
+  const vy = y > 57 ? ((y - 57) / 8) ** 2 * 4 : ((57 - y) / 11) ** 2 * 3;
+  return 15.8 - 3.2 * (x / 11) ** 2 - vy + muzzle;
+}
+
+const SMIRK = (x) => 50.3 + (x > 3 ? (x - 3) * 0.32 : 0) - (x < -6 ? (-6 - x) * 0.12 : 0);
+
+// Returns { h, color } — relief height above the face surface and the colour
+// of the outermost voxel at (x, y).
+function faceRelief(x, y) {
+  const ax = Math.abs(x);
+  const { blue, blueDark, blueLight, eyeWhite, pupil, nostril } = PALETTE;
+
+  // nostrils at the lower corners of the bulb
+  for (const sx of [-1, 1]) {
+    if (len3(x - sx * 2.2, (y - 52.8) * 1.5, 0) < 1.05) return { h: 2.2, color: nostril };
+  }
+  // broad nose bulb
+  const nb = len3(x / 5.0, (y - 54.0) / 2.2, 0);
+  if (nb < 1) return { h: 3.4 + (1 - nb) * 1.8, color: blue };
+  // bridge widening from the brow down to the bulb
+  if (y >= 55.5 && y < 60.4 && ax < 1.4 + (60.4 - y) * 0.55) return { h: 1.6 + (60.4 - y) * 0.45, color: blue };
+
+  // eyes: a sleepy slit under a heavy lid; the pupil hangs from the lid
+  const xe = 6.0, ehw = 3.6;
+  const ex = ax - xe;
+  if (Math.abs(ex) <= ehw) {
+    const yb = 55.0 + 1.1 * (Math.abs(ex) / ehw) ** 2; // almond: lower contour curves up at the corners
+    const yt = 58.0;
+    if (y >= yb && y < yt) {
+      // pupil: a half-disc hanging from the lid, nudged toward the nose
+      const isPupil = Math.hypot((ax - 5.6) / 1.6, (y - 58) / 1.9) < 1;
+      return { h: -0.8, color: isPupil ? pupil : eyeWhite };
+    }
+    if (y >= yt && y < 59.8) return { h: 1.5, color: blue }; // upper lid
+    if (y >= yb - 0.9 && y < yb) return { h: 0.6, color: blue }; // lower lid
+  }
+
+  // thick brow ridge, dipping slightly toward the centre
+  const by = 61.1 + 0.1 * Math.max(0, ax - 2);
+  if (ax < 10.4 && Math.abs(y - by) <= 1.25) return { h: 2.5, color: blue };
+  if (ax < 1.6 && y > 59.5 && y < 62.2) return { h: 1.7, color: blue };
+
+  // two lip lines: under the nose and the smirking mouth
+  const ym = SMIRK(x);
+  if (x > -10.2 && x < 10.8) {
+    if (Math.abs(y - ym) < 0.55) return { h: -0.3, color: blueDark };
+    if (y > ym && y < ym + 1.6) return { h: 1.6, color: blue }; // upper lip
+    if (y >= ym + 1.6 && y < ym + 2.3) return { h: 0.9, color: blue }; // groove under the nose
+    if (y < ym && y >= ym - 1.6) return { h: 1.9, color: blue }; // lower lip
+  }
+  if (y < ym && y >= 44) {
+    const chin = 1.2 + 0.8 * Math.max(0, 1 - ax / 8);
+    return { h: chin, color: blue };
+  }
+  // cheeks
+  if (ax > 7.2 && y > 48 && y < 56) return { h: 0.9, color: blueLight };
+  return { h: 0.2, color: blue };
+}
+
+// ------------------------------------------------------------------ body
+
+// Concentric fur rings around a point on a surface (u across, v up, depth w
+// into the free side); returns how much to grow the surface there.
+function swirl(u, v, w, radius) {
+  if (w < 0) return 0;
+  const r = Math.hypot(u * 0.9, v) + 0.5 * Math.min(Math.abs(u), Math.abs(v));
+  const fade = Math.max(0, 1 - r / radius) * Math.min(1, w / 4);
+  return fade * (r < 2 ? 0.7 : (r / 3.6) % 1 < 0.4 ? 0.4 : 0);
+}
+
+function bodyField(p) {
+  const [x, y, z] = p;
+  const ax = Math.abs(x);
+  const side = x < 0 ? -1 : 1;
+  const ps = [ax, y, z]; // mirrored point for symmetric limbs
+
+  let d = Infinity;
+  // torso (crotch ~16, shoulders ~46) + forward belly + shoulder yoke
+  d = Math.min(d, ellipsoid(p, [0, 29.5, -1], [18.5, 15, 14]));
+  d = Math.min(d, ellipsoid(p, [0, 24.5, 1.5], [17, 10.5, 13.5]));
+  d = Math.min(d, ellipsoid(p, [0, 23.5, -4], [15.5, 9, 11.5])); // seat
+  d = Math.min(d, ellipsoid(p, [0, 43, -1.5], [14, 5, 11]));
+  // belly swirl: concentric diamond terraces on the front of the belly
+  if (z > 4 && y > 16 && y < 40 && ax < 13) {
+    const r = Math.hypot(ax * 0.85, y - 29) + 0.6 * Math.min(ax, Math.abs(y - 29));
+    const fade = Math.max(0, 1 - r / 13) * Math.min(1, (z - 4) / 4);
+    d -= fade * (r < 2 ? 0.8 : (r / 3.6) % 1 < 0.4 ? 0.45 : 0);
+  }
+  d -= swirl(ax, y - 31, -z - 8, 12);
+  // arms (shoulder -> elbow -> wrist), hanging wide of the belly
+  d = Math.min(d, capsule(ps, [15.5, 41.5, -1], [25, 30.5, 0], 7.0, 6.3));
+  d = Math.min(d, capsule(ps, [25, 30.5, 0], [30, 21.5, 1.2], 6.3, 5.0));
+  // legs
+  d = Math.min(d, capsule(ps, [7.8, 17, -0.5], [8.4, 5.5, 0.5], 6.6, 6.3));
+  // ankle fringe
+  d = Math.min(d, capsule(ps, [8.5, 6.5, 0.5], [8.7, 4, 1], 6.8, 6.6));
+  return { d, side };
+}
+
+function headField(p) {
+  const [x, y, z] = p;
+  let d = superEllipsoid(p, [0, 59.5, -1], [16.5, 14.8, 15.5], 2.5);
+  d -= swirl(Math.abs(x), y - 62, -z - 8, 10);
+  d = Math.min(d, ellipsoid([Math.abs(x), y, z], [12.5, 51, 3], [6, 6.5, 7])); // cheek fur
+  // spiky tufts on the crown
+  if (y > 67) {
+    const k = Math.min(1, (y - 67) / 6) * Math.max(0, 1 - Math.abs(x) / 13);
+    d -= 2.8 * k * Math.max(0, noise3(x * 0.45, 0.5, z * 0.45, 31));
+  }
+  return d;
+}
+
+function hand(p) {
+  // blue hand hanging at the wrist; palm faces the body
+  const [ax, y, z] = [Math.abs(p[0]), p[1], p[2]];
+  const lx = ax - 30.4;
+  if (Math.abs(lx) <= 3.1 && y >= 11 && y < 19.5 && z >= -2.5 && z < 5) {
+    const corner = (y < 12 || y >= 18.5) && (z < -1.5 || z >= 4);
+    return !corner && !(Math.abs(lx) > 2.2 && (z < -1.5 || z >= 4));
+  }
+  // fingers: three stubby digits pointing down
+  if (Math.abs(lx) <= 2.2 && y >= 8 && y < 11) {
+    for (const fz of [-0.5, 2, 4.5]) if (z >= fz - 1.6 && z < fz) return true;
+  }
+  // thumb towards the front, on the inner side
+  if (lx >= -3.1 && lx < -0.5 && y >= 10.5 && y < 15 && z >= 5 && z < 6.8) return true;
+  return false;
+}
+
+function foot(p) {
+  const [ax, y, z] = [Math.abs(p[0]), p[1], p[2]];
+  const cx = 8.8;
+  const lx = ax - cx;
+  if (y < 0 || Math.abs(lx) > 6) return false;
+  const top = z < 3 ? 4.6 : 4.6 - (z - 3) * 0.22;
+  if (y >= top) return false;
+  if (z < -5.5 || z > 9.5) return false;
+  // round the heel and toe corners
+  if (z < -4 && Math.abs(lx) > 4.2) return false;
+  if (z > 8 && Math.abs(lx) > 4.6) return false;
+  // toe gaps
+  if (z > 6.5 && y > 0.8) {
+    for (const g of [-3, 0, 3]) if (Math.abs(lx - g) < 0.45) return false;
+  }
+  return true;
+}
+
+// Cupped ear, rotated ~35 degrees to face forward-outward.
+const EAR_C = Math.cos(0.6), EAR_S = Math.sin(0.6);
+function ear(p) {
+  const [ax, y, z] = [Math.abs(p[0]), p[1], p[2]];
+  const dx = ax - 16.6, dz = z - 0.8;
+  const u = dx * EAR_C + dz * EAR_S; // along the ear normal
+  const v = -dx * EAR_S + dz * EAR_C; // across the ear
+  if (u < -2 || u > 2.6) return null;
+  const r = Math.hypot((y - 60.3) / 4.5, v / 3.7);
+  if (r > 1) return null;
+  if (r < 0.6 && u > 1.6) return null; // bowl
+  return r < 0.6 && u > 0.6 ? PALETTE.blueDark : PALETTE.blueLight;
+}
+
+function furColor(x, y, z) {
+  const r = rand3(x, y, z, 5);
+  return r > 0.85 ? PALETTE.furShade : PALETTE.fur;
+}
+
+// S voxels per design unit: the design above is ~76 units tall, sampled at
+// S = 2 to match the reference's voxel density (~150 voxels tall).
+export const LOFI_RES = 2;
+
+export function buildLofi(S = LOFI_RES) {
+  const g = new VoxelGrid();
+  const fill = (x, y, z, c) => g.set(x, y, z, c);
+  const rng = (a, b) => [Math.floor(a * S), Math.ceil(b * S)];
+  const [x0, x1] = rng(-37, 37), [y0, y1] = rng(0, 82), [z0, z1] = rng(-18, 24);
+  for (let x = x0; x < x1; x++)
+    for (let y = y0; y < y1; y++)
+      for (let z = z0; z < z1; z++) {
+        const p = [(x + 0.5) / S, (y + 0.5) / S, (z + 0.5) / S];
+        const [px, py, pz] = p;
+
+        if (foot(p) || hand(p)) {
+          fill(x, y, z, PALETTE.blue);
+          continue;
+        }
+        const earColor = ear(p);
+        if (earColor) {
+          fill(x, y, z, earColor);
+          continue;
+        }
+
+        // face: geometry in front of the head is owned entirely by the relief
+        if (inFaceMask(px, py)) {
+          const zf = facePlane(px, py);
+          if (pz > zf - 3) {
+            const { h, color } = faceRelief(px, py);
+            const front = zf + h;
+            if (pz < front) fill(x, y, z, pz >= front - 1 / S ? color : PALETTE.blue);
+            continue;
+          }
+        }
+
+        const head = headField(p);
+        const { d: body } = bodyField(p);
+        const amp = py < 9 ? 0.6 : 0.95;
+        if (Math.min(head, body) < fur(p, amp)) fill(x, y, z, furColor(x, y, z));
+      }
+
+  // Hanging tufts: fur voxels with nothing beneath sometimes droop 1-3 voxels,
+  // giving the jagged lower edges seen on the arms, belly and jaw line.
+  const drips = [];
+  for (const [x, y, z, c] of g.entries()) {
+    if (c !== PALETTE.fur && c !== PALETTE.furShade) continue;
+    if (g.has(x, y - 1, z) || y < 10 * S) continue;
+    const n = noise3(x * 0.45 / S, y * 0.12 / S, z * 0.45 / S, 41);
+    if (n < 0.15) continue;
+    const len = Math.round(S * (1 + rand3(x, y, z, 42) * (n > 0.45 ? 2.5 : 1.2)));
+    for (let k = 1; k <= len; k++) drips.push([x, y - k, z, c]);
+  }
+  for (const [x, y, z, c] of drips) if (!g.has(x, y, z)) fill(x, y, z, c);
+  return g;
+}
+
+// ------------------------------------------------------------------ NPCs
+// The Flurry: Lofi's friends share one low-res mesh. Each voxel's vertex
+// alpha tags which part it belongs to, so the viewer can recolour fur, face
+// and accessories per instance in the shader (one draw call for a crowd).
+export const NPC_TAG = { fur: 255, skin: 200, accent: 140, fixed: 60 };
+
+const SKIN = new Set([PALETTE.blue, PALETTE.blueDark, PALETTE.blueLight, PALETTE.nostril]);
+const FUR = new Set([PALETTE.fur, PALETTE.furShade]);
+const TRIM = [246, 246, 246];
+const ACCENT = [220, 220, 220]; // neutral base, tinted per instance
+
+// Santa hat (brim, cone leaning to one side, pompom) and a scarf with a tail.
+function accessory(p) {
+  const [x, y, z] = p;
+  const hx = x, hz = z + 1; // head axis
+  // hat brim: a thick white ring sitting on the crown
+  const rr = Math.hypot(hx / 16.2, hz / 15.2);
+  if (y >= 68 && y < 71.5 && rr > 0.82 && rr < 1.08) return [...TRIM, NPC_TAG.fixed];
+  // hat cone, leaning towards +x as it rises
+  if (y >= 71.5 && y < 88) {
+    const t = (y - 71.5) / 16.5;
+    const cx = t * t * 9, r = 14.5 * (1 - t) + 1.5;
+    if (Math.hypot(hx - cx, hz) < r) return [...ACCENT, NPC_TAG.accent];
+  }
+  if (Math.hypot(hx - 9.5, y - 88.5, hz) < 3.2) return [...TRIM, NPC_TAG.fixed]; // pompom
+  // scarf ring round the neck and a tail hanging down the chest
+  const sr = Math.hypot(x / 15.2, (z + 1.5) / 13.4);
+  if (y >= 40 && y < 45 && sr > 0.86 && sr < 1.1) return [...ACCENT, NPC_TAG.accent];
+  if (x > 4 && x < 9 && y >= 30 && y < 41 && z > 9 && z < 13.5) return [...ACCENT, NPC_TAG.accent];
+  return null;
+}
+
+export function buildNpc(S = 0.75, { hat = false } = {}) {
+  const base = buildLofi(S);
+  const g = new VoxelGrid();
+  for (const [x, y, z, c] of base.entries()) {
+    const tag = FUR.has(c) ? NPC_TAG.fur : SKIN.has(c) ? NPC_TAG.skin : NPC_TAG.fixed;
+    g.set(x, y, z, [...c, tag]);
+  }
+  if (hat) {
+    const [x0, x1] = [Math.floor(-20 * S), Math.ceil(20 * S)];
+    for (let x = x0; x < x1; x++)
+      for (let y = Math.floor(28 * S); y < Math.ceil(93 * S); y++)
+        for (let z = Math.floor(-18 * S); z < Math.ceil(16 * S); z++) {
+          const a = accessory([(x + 0.5) / S, (y + 0.5) / S, (z + 0.5) / S]);
+          if (a) g.set(x, y, z, a);
+        }
+  }
+  return g;
+}
