@@ -1,0 +1,4 @@
+node_modules/
+assets/vendor/*
+!assets/vendor/README.md
+.DS_Store
