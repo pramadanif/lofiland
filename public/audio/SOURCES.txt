@@ -1,0 +1,9 @@
+music-den.mp3 <- pghnerd-cozy-frequency/Cozy_Frequency_Vol_1/OGG/03_Watering_Can_Full_Loop.ogg
+music-calm.mp3 <- pghnerd-cozy-frequency/Cozy_Frequency_Vol_1/OGG/04_Watering_Can_Lite_Loop.ogg
+music-game.mp3 <- fablefly-its-snowtime/Its_Snowtime_OGG.ogg
+sfx-start.mp3 <- spaceyyy-cozy-jingles/cozy-jingles/sfx/level-start-bright.wav
+sfx-victory.mp3 <- spaceyyy-cozy-jingles/cozy-jingles/sfx/victory-bright.wav
+sfx-item.mp3 <- spaceyyy-cozy-jingles/cozy-jingles/sfx/item-get-bright.wav
+sfx-rare.mp3 <- spaceyyy-cozy-jingles/cozy-jingles/sfx/rare-item-bright.wav
+sfx-timeup.mp3 <- spaceyyy-cozy-jingles/cozy-jingles/sfx/time-up-warm.wav
+sfx-click.mp3 <- anipixels-crisp-cozy-free/.../Buttons/boop_up_01.ogg
