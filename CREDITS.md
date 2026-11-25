@@ -1,0 +1,15 @@
+# Credits
+
+Lofi the Yeti is a brand of Lofi The Yeti Corp. The voxel Lofi model and the Winter Den habitat in this repo were made for CLAY Hackathon III.
+
+## Third-party assets
+
+| Asset | Author | License |
+|---|---|---|
+| [Voxel Christmas & Winter Holidays](https://zaddyfi.itch.io/winter-holidays) | ZaddyFi | CC0 1.0 |
+| [Cold Biome Voxel Asset Pack](https://makovice.itch.io/cold-biome-voxel-asset-pack) | MakoviceMH | CC0 (no resale of the assets) |
+| [Cozy Frequency Vol. 1](https://pghnerd.itch.io/cozy-frequency-vol-1-free-lofi-music-pack) | Music by PghNerd (Four One Two Talk) | Free for commercial games |
+| [IT'S SNOWTIME](https://fablefly-music.itch.io/its-snowtime) | Fablefly Music | Royalty-free, credit required |
+| [Crisp Cozy Free](https://anipixels.itch.io/crisp-cozy-free) | Anipixels | Free for commercial use |
+| [Cozy Jingles](https://hiimspaceyyy.itch.io/cozy-jingles) | Cozy Jingles by Spaceyyy | Free for commercial use |
+| [Coaster Kit](https://kenney.nl/assets/coaster-kit) | Kenney (www.kenney.nl) | CC0 1.0 (the blue swatches of its colour atlas are recoloured red) |
