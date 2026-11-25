@@ -1,0 +1,1357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lofi's Winter Den</title>
+<style>
+  :root { --ink: #eaf3ff; --muted: #9fb4d6; --panel: rgba(10, 18, 38, 0.55); }
+  html, body { margin: 0; height: 100%; background: #8ec4f0; overflow: hidden; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #hud { position: fixed; left: 16px; bottom: 16px; padding: 10px 14px; border-radius: 12px; background: var(--panel); backdrop-filter: blur(6px); font-size: 13px; line-height: 1.5; pointer-events: none; }
+  #hud b { font-size: 15px; }
+  #hud span { color: var(--muted); }
+  #music { position: fixed; right: 16px; bottom: 16px; padding: 9px 14px; border: 0; border-radius: 12px; background: var(--panel); backdrop-filter: blur(6px); color: var(--ink); font: 600 13px system-ui, sans-serif; cursor: pointer; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #3d86dc; font-size: 14px; color: var(--muted); transition: opacity 0.6s; }
+  #loading.done { opacity: 0; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="loading">Waking Lofi up…</div>
+<div id="hud"><b>Lofi's Winter Den</b><br /><span>Drag to look around · scroll to zoom</span><span id="stats"></span></div>
+<button id="music" type="button">♪ Music on</button>
+<script type="module">
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+  import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+  // ---------------------------------------------------------------- setup
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.9;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xd6e8f7, 0.008);
+
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 400);
+  camera.position.set(0, 6.2, 19);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 3.6, -4);
+  controls.enableDamping = true;
+  controls.minDistance = 2.2;
+  controls.maxDistance = 40;
+  controls.maxPolarAngle = Math.PI * 0.49;
+  controls.update();
+
+  // ---------------------------------------------------------------- sky
+  // clear winter morning: deep blue overhead, warm pale glow at the horizon
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(200, 32, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { top: { value: new THREE.Color(0x3d86dc) }, mid: { value: new THREE.Color(0x8ec4f0) }, horizon: { value: new THREE.Color(0xfbe7d0) } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+      fragmentShader: `uniform vec3 top, mid, horizon; varying vec3 vP;
+        void main(){ float h = clamp(vP.y, -0.2, 1.); vec3 c = mix(horizon, mid, smoothstep(0., .22, h)); c = mix(c, top, smoothstep(.22, .85, h)); gl_FragColor = vec4(c, 1.); }`,
+    }),
+  );
+  scene.add(sky);
+
+  // blocky voxel clouds drifting slowly overhead
+  const clouds = new THREE.Group();
+  {
+    const cube = new THREE.BoxGeometry(1, 1, 1);
+    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xc8d8ec, fog: false });
+    const blocks = [];
+    for (let c = 0; c < 14; c++) {
+      const a = (c / 14) * Math.PI * 2 + Math.random() * 0.3;
+      const r = 55 + Math.random() * 45;
+      const cx = Math.cos(a) * r, cz = Math.sin(a) * r, cy = 48 + Math.random() * 16;
+      const n = 6 + Math.floor(Math.random() * 8);
+      for (let i = 0; i < n; i++) {
+        const s = 3 + Math.random() * 4;
+        blocks.push([cx + (Math.random() - 0.5) * n * 2.2, cy + Math.random() * 2.5, cz + (Math.random() - 0.5) * 6, s * 1.6, s * 0.7, s]);
+      }
+    }
+    const inst = new THREE.InstancedMesh(cube, mat, blocks.length);
+    const m = new THREE.Matrix4();
+    blocks.forEach(([x, y, z, sx, sy, sz], i) => inst.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz))));
+    clouds.add(inst);
+  }
+  scene.add(clouds);
+
+  // ---------------------------------------------------------------- himalayas
+  // Two rings of 2D pixel-art peaks around the valley (Lofi was frozen in the
+  // Himalayas). Each is a low-res canvas drawn once and shown with nearest
+  // filtering on an open cylinder: one draw call per ring, no geometry to speak of.
+  function pixelRange({ width, height, seed, palette, peak, base, snowline, pines = 0 }) {
+    const c = document.createElement('canvas');
+    c.width = width;
+    c.height = height;
+    const g = c.getContext('2d');
+    // periodic 1D value noise, so the ring closes without a seam
+    const lattice = (n, k) => Array.from({ length: n }, (_, i) => {
+      const v = Math.sin((i + 1) * 127.1 * (k + seed) + seed * 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    });
+    const octaves = [[7, 0.55], [19, 0.28], [53, 0.12], [131, 0.05]].map(([n, a], k) => ({ n, a, pts: lattice(n, k) }));
+    const vn = ({ n, pts }, x) => {
+      const t = (x / width) * n, i = Math.floor(t), f = t - i;
+      const s = f * f * (3 - 2 * f);
+      return pts[i % n] * (1 - s) + pts[(i + 1) % n] * s;
+    };
+    const ridge = (x, upto = 4) => {
+      let v = 0;
+      for (let k = 0; k < upto; k++) v += octaves[k].a * vn(octaves[k], x);
+      return Math.pow(v, 1.7); // sharpen into peaks
+    };
+    const wrap = (x) => ((Math.round(x) % width) + width) % width;
+    const top = (x) => Math.round(height - base - ridge(wrap(x)) * peak);
+    const H = Array.from({ length: width }, (_, x) => top(x));
+    // a pixel is lit when the ridge above it, followed diagonally up and to
+    // the right, still climbs: this gives slanted faces like real ridgelines
+    const slope = (x) => H[wrap(x + 1)] - H[wrap(x - 1)];
+    const isLit = (x, depth) => {
+      const xs = wrap(x + depth * 0.6);
+      return slope(xs) + slope(xs + 1) + slope(xs - 1) > 0;
+    };
+    for (let x = 0; x < width; x++) {
+      const y0 = H[x];
+      const cap = 3 + Math.round(vn(octaves[2], x * 3) * 8); // snow cap depth in px
+      for (let y = Math.max(0, y0); y < height; y++) {
+        const depth = y - y0;
+        const lit = isLit(x, depth);
+        // snow on the cap, above the snowline, and in short diagonal couloirs
+        const gully = depth < cap * 2.5 && vn(octaves[3], wrap(x + depth * 0.8) * 2) > 0.7;
+        const snow = depth < cap || y < height - snowline || gully;
+        let col = snow ? (lit ? palette.snowLit : palette.snowShade) : lit ? palette.rockLit : palette.rockShade;
+        // atmospheric haze: the lowest rows fade towards the horizon in 3 steps
+        const haze = (y - (height - base * 1.6)) / (base * 1.6);
+        if (haze > 0.66) col = palette.haze2;
+        else if (haze > 0.33) col = palette.haze1;
+        g.fillStyle = col;
+        g.fillRect(x, y, 1, 1);
+      }
+      // a one-pixel bright rim along the ridge line
+      if (y0 >= 0) { g.fillStyle = isLit(x, 0) ? '#ffffff' : palette.snowLit; g.fillRect(x, y0, 1, 1); }
+    }
+    // little pixel pines dotted along the foothills
+    for (let i = 0; i < pines; i++) {
+      const x = Math.floor(lattice(pines, 9)[i] * width);
+      const sz = 4 + Math.floor(lattice(pines, 10)[i] * 5);
+      const yb = H[x] + 3 + Math.floor(lattice(pines, 11)[i] * 10);
+      for (let k = 0; k < sz * 2; k++) {
+        const half = Math.floor((k * sz) / (sz * 2) * 0.9);
+        g.fillStyle = k % 3 === 0 ? palette.pineSnow : palette.pine;
+        g.fillRect(x - half, yb - sz * 2 + k, half * 2 + 1, 1);
+      }
+      g.fillStyle = palette.pine;
+      g.fillRect(x, yb, 1, 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+  }
+  const RANGES = [
+    // far: tall, hazy blue-lilac giants
+    { radius: 175, height: 82, y: -6, width: 2048, seed: 3, peak: 150, base: 26, snowline: 95,
+      palette: { snowLit: '#f2f5fc', snowShade: '#cdd6ec', rockLit: '#a9b4d2', rockShade: '#8e99bf', haze1: '#c9d5ea', haze2: '#dbe4f2' } },
+    // near: lower, crisper, with more rock showing
+    // near: lower, crisper, with more rock showing; its foot fades into the
+    // snow plain so the valley runs straight into the mountains
+    { radius: 92, height: 36, y: -3, width: 1280, seed: 11, peak: 62, base: 18, snowline: 52,
+      palette: { snowLit: '#ffffff', snowShade: '#d3ddef', rockLit: '#8796b6', rockShade: '#66759a', haze1: '#cdd8ea', haze2: '#dfe6ef' } },
+  ];
+  for (const r of RANGES) {
+    const tex = pixelRange({ ...r, height: Math.round((r.height / (2 * Math.PI * r.radius)) * r.width) });
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(r.radius, r.radius, r.height, 96, 1, true),
+      // cut-out (alpha test) rather than blended, so the two rings depth-sort correctly
+      new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.BackSide, fog: false }),
+    );
+    ring.position.y = r.y + r.height / 2;
+    scene.add(ring);
+  }
+
+  // ---------------------------------------------------------------- lights
+  scene.add(new THREE.HemisphereLight(0xcfe6ff, 0xf4f6fa, 1.3));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 2.6);
+  sun.position.set(6, 9, 8); // low morning sun, front-right of Lofi
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 90 });
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.02;
+  scene.add(sun, sun.target);
+  const SUN_OFFSET = new THREE.Vector3(6, 9, 8).multiplyScalar(2.2);
+
+  // ---------------------------------------------------------------- assets
+  // window.__ASSETS maps 'public/...' paths to base64 so the scene can also
+  // render from a self-contained file:// snapshot.
+  const manager = new THREE.LoadingManager();
+  const blobs = {};
+  for (const [path, b64] of Object.entries(window.__ASSETS || {}))
+    blobs[path] = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]));
+  manager.setURLModifier((url) => blobs[url.slice(url.indexOf('public/'))] || url);
+  const gltfLoader = new GLTFLoader(manager);
+  const loadGLB = (path) => gltfLoader.loadAsync(`public/models/${path}`);
+  const loadJSON = async (path) => JSON.parse(await new THREE.FileLoader(manager).loadAsync(`public/models/${path}`));
+
+  const [habitat, lofiGltf, lofiFarGltf, npcGltf, npcHatGltf, world] = await Promise.all(
+    ['habitat.glb', 'lofi.glb', 'lofi_far.glb', 'npc.glb', 'npc_hat.glb'].map(loadGLB).concat(loadJSON('world.json')));
+  const { anchors } = world;
+
+  // ---------------------------------------------------------------- ground
+  // Flat snow with a pixel texture whose UVs are world coordinates, so the
+  // pixel grid lines up everywhere; paths and the plaza are packed snow laid
+  // just above it (the same approach as a tile map).
+  const TEX_UNITS = 8; // one 64 px tile covers 8 m
+  const pixelTexture = (base, speckles, seed) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = base;
+    g.fillRect(0, 0, 64, 64);
+    let r = seed;
+    const rand = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (const [color, share] of speckles) {
+      g.fillStyle = color;
+      for (let i = 0; i < 4096 * share; i++) g.fillRect(Math.floor(rand() * 64), Math.floor(rand() * 64), 1, 1);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  };
+  const worldUV = (geo) => {
+    const p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / TEX_UNITS, -p.getZ(i) / TEX_UNITS);
+    return geo;
+  };
+  const snowMat = new THREE.MeshStandardMaterial({ map: pixelTexture('#f3f7fd', [['#e4ecf7', 0.18], ['#ffffff', 0.08], ['#d7e2f1', 0.03]], 7), roughness: 0.95 });
+  // cobbles: rounded stones in staggered rows with dark mortar and snow in the gaps
+  const cobbleTexture = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#9aa8bd';
+    g.fillRect(0, 0, 64, 64);
+    const tones = ['#c9d3e1', '#bcc7d7', '#d6dee9', '#b2bed0'];
+    let r = 5;
+    const rand = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let row = 0; row < 8; row++)
+      for (let col = -1; col < 8; col++) {
+        const x = col * 8 + (row % 2) * 4, y = row * 8;
+        g.fillStyle = tones[Math.floor(rand() * tones.length)];
+        g.fillRect(x + 1, y + 1, 6, 6);
+        g.fillStyle = 'rgba(255,255,255,0.55)';
+        g.fillRect(x + 2, y + 1, 3, 1); // light catching the top edge
+      }
+    for (let i = 0; i < 90; i++) { g.fillStyle = '#f1f5fb'; g.fillRect(Math.floor(rand() * 64), Math.floor(rand() * 64), 2, 1); }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  };
+  const pathTex = cobbleTexture();
+  pathTex.repeat.set(2, 2); // one cobble = 0.5 m
+  const pathMat = new THREE.MeshStandardMaterial({ map: pathTex, roughness: 0.9 });
+  // plaza mosaic: rings of tiles round a big snowflake, drawn once at 256 px
+  const plazaMat = (() => {
+    const N = 256, c = document.createElement('canvas');
+    c.width = c.height = N;
+    const g = c.getContext('2d');
+    const P = 4; // tile size in px
+    const ring = ['#d8e3f0', '#c4d3e6', '#e6edf6', '#a9c7e6', '#d8e3f0', '#c96a6a', '#e6edf6', '#c4d3e6'];
+    for (let y = 0; y < N; y += P)
+      for (let x = 0; x < N; x += P) {
+        const dx = x + P / 2 - N / 2, dy = y + P / 2 - N / 2;
+        const rr = Math.hypot(dx, dy) / (N / 2);
+        if (rr > 1) continue;
+        const a = Math.atan2(dy, dx);
+        // six-armed snowflake in the middle, concentric bands outside it
+        const arm = Math.abs(Math.sin(a * 3)) < 0.12 + 0.05 / Math.max(rr, 0.05);
+        const twig = rr > 0.18 && rr < 0.42 && Math.abs(Math.sin(a * 3 + Math.PI / 6 * Math.sign(Math.sin(a * 6)))) < 0.22 && Math.abs((rr * 10) % 1 - 0.5) < 0.18;
+        let col;
+        if (rr < 0.48) col = arm || twig ? '#7fb3e2' : (Math.floor(rr * 20) % 2 ? '#e8eef7' : '#dfe7f2');
+        else if (rr > 0.94) col = '#8ea4bf';
+        else col = ring[Math.floor(rr * 16) % ring.length];
+        // a hint of per-tile variation, like real stone
+        const v = ((x * 31 + y * 17) % 7) / 60;
+        g.fillStyle = col;
+        g.fillRect(x, y, P, P);
+        g.fillStyle = `rgba(0,0,0,${v * 0.3})`;
+        g.fillRect(x, y, P, P);
+        g.fillStyle = 'rgba(90,110,140,0.25)';
+        g.fillRect(x, y + P - 1, P, 1);
+        g.fillRect(x + P - 1, y, 1, P);
+      }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+  })();
+  const ground = new THREE.Mesh(worldUV(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2)), snowMat);
+  ground.receiveShadow = true;
+  scene.add(ground);
+  {
+    const parts = [];
+    const strip = ([ax, az], [bx, bz], w, y) => {
+      const len = Math.hypot(bx - ax, bz - az);
+      const g = new THREE.PlaneGeometry(w * 2, len).rotateX(-Math.PI / 2).rotateY(-Math.atan2(bx - ax, bz - az)).translate((ax + bx) / 2, y, (az + bz) / 2);
+      return worldUV(g);
+    };
+    for (const { pts, w } of world.paths)
+      for (let i = 1; i < pts.length; i++) parts.push(strip(pts[i - 1], pts[i], w, 0.01));
+    const merged = mergeGeometries(parts);
+    const paths = new THREE.Mesh(merged, pathMat);
+    paths.receiveShadow = true;
+    scene.add(paths);
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(world.plaza.radius, 64).rotateX(-Math.PI / 2).translate(world.plaza.center[0], 0.014, world.plaza.center[1]), plazaMat);
+    plaza.receiveShadow = true;
+    scene.add(plaza);
+  }
+
+  const twinkle = { value: 0 };
+  habitat.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.receiveShadow = true;
+    // the cliff's shadow would fall behind it, out of sight: skip that pass
+    o.castShadow = o.name.startsWith('Tree');
+    if (o.name.startsWith('FairyLights')) {
+      o.castShadow = o.receiveShadow = false;
+      // per-bulb twinkle: brightness keyed off the bulb's voxel position
+      o.material.onBeforeCompile = (sh) => {
+        sh.uniforms.uT = twinkle;
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uT; varying float vTw;')
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vec3 cell = floor(position / 2.0);
+            float ph = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.2831;
+            vTw = 2.2 + 1.6 * sin(uT * (1.5 + fract(ph) * 2.0) + ph);`);
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vTw;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTw;');
+      };
+    }
+  });
+  scene.add(habitat.scene);
+
+  const lofi = new THREE.Group();
+  // full detail up close, the lighter mesh (~5x fewer triangles) beyond 9 m
+  const lofiLod = new THREE.LOD();
+  lofiLod.addLevel(lofiGltf.scene, 0);
+  lofiLod.addLevel(lofiFarGltf.scene, 9);
+  lofi.add(lofiLod);
+  for (const g of [lofiGltf, lofiFarGltf]) g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+  // Lofi's shadow comes from the low-res friend mesh (10x fewer triangles):
+  // it writes nothing to the screen, only to the shadow map
+  {
+    let src;
+    npcGltf.scene.updateMatrixWorld(true);
+    npcGltf.scene.traverse((o) => { if (o.isMesh) src = o; });
+    const proxy = new THREE.Mesh(src.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    proxy.scale.setScalar(src.matrixWorld.getMaxScaleOnAxis());
+    proxy.castShadow = true;
+    lofi.add(proxy);
+  }
+  lofi.position.set(world.lofi[0], 0, world.lofi[1]);
+  scene.add(lofi);
+
+  // ---------------------------------------------------------------- props
+  // CC0 voxel props (ZaddyFi winter pack, Makovice Cold Biome; see CREDITS.md)
+  // placed from world.json. Every model is one InstancedMesh per material, so
+  // 200+ props cost about as many draw calls as there are distinct models.
+  const loadProp = async (model) => {
+    if (model.startsWith('kn:')) return (await loadGLB(`kenney/${model.slice(3)}.glb`)).scene;
+    if (!model.startsWith('cb:')) return (await loadGLB(`props/${model}.glb`)).scene;
+    const name = model.slice(3);
+    const mtl = await new MTLLoader(manager).setPath('public/models/props/').loadAsync(`${name}.mtl`);
+    mtl.preload();
+    for (const m of Object.values(mtl.materials)) if (m.map) m.map.magFilter = THREE.NearestFilter;
+    return new OBJLoader(manager).setMaterials(mtl).setPath('public/models/props/').loadAsync(`${name}.obj`);
+  };
+  // small or far-off props whose shadows nobody would notice
+  const NO_SHADOW = new Set(['kn:queue-straight', 'kn:station', 'lights_string_multi', 'hot_cocoa_mug', 'hot_cocoa_whipped', 'gb_gumdrops', 'rink_ice_tile', 'gb_base_board', 'snow_pine_large', 'snow_pine_medium', 'snow_pine_small',
+    'cb:Icycle', 'snow_bush', 'snow_rock_small', 'peppermint_candy', 'holly_sprig', 'candy_cane', 'candy_cane_mint', 'garland_lit', 'cookies_and_milk', 'candle_trio', 'xmas_tree_tabletop', 'snowball_pile']);
+  const sources = {};
+  const byModel = new Map();
+  for (const p of world.props) {
+    if (!byModel.has(p.model)) byModel.set(p.model, []);
+    byModel.get(p.model).push(p);
+  }
+  const propMatrix = (p) => new THREE.Matrix4().compose(
+    new THREE.Vector3(...p.pos),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(p.tilt || 0, p.rot, 0, 'YXZ')),
+    new THREE.Vector3(p.scale, p.scale, p.scale));
+  await Promise.all([...byModel].map(async ([model, list]) => {
+    const src = await loadProp(model);
+    sources[model] = src;
+    src.updateMatrixWorld(true);
+    src.traverse((o) => {
+      if (!o.isMesh) return;
+      const inst = new THREE.InstancedMesh(o.geometry, o.material, list.length);
+      list.forEach((p, i) => inst.setMatrixAt(i, propMatrix(p).multiply(o.matrixWorld)));
+      inst.castShadow = !NO_SHADOW.has(model);
+      inst.receiveShadow = true;
+      inst.computeBoundingSphere();
+      scene.add(inst);
+    });
+  }));
+
+  // ---------------------------------------------------------------- the Flurry
+  // Lofi's friends: two shared meshes (plain / Santa hat), one InstancedMesh
+  // each. The vertex alpha tags fur, face and accessory voxels; per-instance
+  // colours repaint them in the shader, so every friend looks different.
+  const TAG_SHADER = `
+    #ifdef USE_COLOR_ALPHA
+      vec3 c = vColor.rgb;
+      float tag = vColor.a;
+      if (tag > 0.9) c *= vFur;
+      else if (tag > 0.7) c = vFace * (dot(c, vec3(0.2126, 0.7152, 0.0722)) / 0.46);
+      else if (tag > 0.45) c *= vAccent;
+      diffuseColor.rgb *= c;
+    #else
+      #include <color_fragment>
+    #endif`;
+  const crowd = [];
+  // world matrices of sleighs and coaster cars, written each frame by the
+  // festival grounds and read by the friends riding them
+  const rideState = { racers: [], cars: [] };
+  const _rideM = new THREE.Matrix4(), _seatM = new THREE.Matrix4();
+  for (const [key, gltf] of [['npc', npcGltf], ['npc_hat', npcHatGltf]]) {
+    const list = world.npcs.filter((n) => n.mesh === key);
+    let src;
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => { if (o.isMesh) src = o; });
+    // positions are quantised int16 voxel units; the node's voxel -> metre
+    // scale goes into each instance matrix instead
+    const geo = src.geometry.clone();
+    const unit = src.matrixWorld.getMaxScaleOnAxis();
+    const tint = (k) => new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((n) => new THREE.Color(n[k]).toArray())), 3);
+    geo.setAttribute('aFur', tint('fur'));
+    geo.setAttribute('aFace', tint('face'));
+    geo.setAttribute('aAccent', tint('accent'));
+    const mat = src.material.clone();
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 aFur, aFace, aAccent; varying vec3 vFur, vFace, vAccent;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFur = aFur; vFace = aFace; vAccent = aAccent;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vFur, vFace, vAccent;')
+        .replace('#include <color_fragment>', TAG_SHADER);
+    };
+    const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false; // they roam the whole valley
+    scene.add(mesh);
+    list.forEach((n, i) => crowd.push({ ...n, mesh, unit, index: i, seed: crowd.length }));
+  }
+  // walk routes are loops: precompute segment lengths
+  for (const n of crowd) {
+    if (n.act.type !== 'walk') continue;
+    const pts = n.act.route;
+    n.segs = pts.map((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      return { a, b, len: Math.hypot(b[0] - a[0], b[1] - a[1]) };
+    });
+    n.total = n.segs.reduce((s, g) => s + g.len, 0);
+  }
+  // snowballs thrown by the kids in the Snowball Yard
+  const throwers = crowd.filter((n) => n.act.type === 'throw');
+  const balls = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.09, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), Math.max(1, throwers.length));
+  balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  balls.castShadow = true;
+  balls.frustumCulled = false;
+  scene.add(balls);
+
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  const pose = (n, x, y, z, yaw, pitch = 0, roll = 0, breathe = 0) => {
+    _e.set(pitch, yaw, roll);
+    _q.setFromEuler(_e);
+    _p.set(x, y, z);
+    const k = n.scale * n.unit;
+    _s.set(k * (1 + breathe * 0.6), k * (1 + breathe), k);
+    n.mesh.setMatrixAt(n.index, _m.compose(_p, _q, _s));
+  };
+  function animateCrowd(t) {
+    for (const n of crowd) {
+      const a = n.act, k = n.seed;
+      const breathe = Math.sin(t * 1.7 + k) * 0.01;
+      if (a.type === 'walk') {
+        let d = (t * a.speed + k * 3.7) % n.total;
+        let g = n.segs[0];
+        for (g of n.segs) { if (d <= g.len) break; d -= g.len; }
+        const f = g.len ? d / g.len : 0;
+        const x = g.a[0] + (g.b[0] - g.a[0]) * f, z = g.a[1] + (g.b[1] - g.a[1]) * f;
+        const step = t * a.speed * 5.5 + k;
+        pose(n, x, Math.abs(Math.sin(step)) * 0.05 * n.scale, z, Math.atan2(g.b[0] - g.a[0], g.b[1] - g.a[1]), 0.05, Math.sin(step) * 0.07, breathe);
+      } else if (a.type === 'circle') {
+        // ring dance: shuffle round, bob on the beat, face the direction of travel
+        const th = t * a.speed + a.phase;
+        const x = a.center[0] + Math.cos(th) * a.radius, z = a.center[1] + Math.sin(th) * a.radius;
+        const bob = Math.abs(Math.sin(t * 4 + a.phase)) * 0.1 * n.scale;
+        pose(n, x, bob, z, Math.atan2(-Math.sin(th), Math.cos(th)), 0, Math.sin(t * 4 + a.phase) * 0.12, breathe);
+      } else if (a.type === 'skate') {
+        const th = t * a.speed / ((a.radius[0] + a.radius[1]) / 2) + a.phase;
+        const x = a.center[0] + Math.cos(th) * a.radius[0], z = a.center[1] + Math.sin(th) * a.radius[1];
+        const yaw = Math.atan2(-Math.sin(th) * a.radius[0], Math.cos(th) * a.radius[1]);
+        pose(n, x, 0.2, z, yaw, 0.12, -0.18, breathe);
+      } else if (a.type === 'throw') {
+        const yaw = Math.atan2(a.target[0] - a.pos[0], a.target[2] - a.pos[1]);
+        const tt = (t + a.phase) % a.period;
+        // wind up, release at tt = 0, follow through
+        const pitch = tt > a.period - 0.45 ? -0.25 * Math.sin(((tt - a.period + 0.45) / 0.45) * Math.PI) : tt < 0.25 ? 0.3 * Math.sin((tt / 0.25) * Math.PI) : 0;
+        pose(n, a.pos[0], 0, a.pos[1], yaw, pitch, 0, breathe);
+        const bi = throwers.indexOf(n);
+        const fly = tt / 0.75;
+        if (fly < 1) {
+          const hx = a.pos[0], hy = 1.1 * n.scale * 1.9 * 0.55, hz = a.pos[1];
+          _p.set(hx + (a.target[0] - hx) * fly, hy + (a.target[1] + 0.9 - hy) * fly + Math.sin(fly * Math.PI) * 1.1, hz + (a.target[2] - hz) * fly);
+          balls.setMatrixAt(bi, _m.compose(_p, _q.identity(), _s.set(1, 1, 1)));
+        } else balls.setMatrixAt(bi, _m.makeScale(0, 0, 0));
+      } else if (a.type === 'racer' || a.type === 'coaster') {
+        // ride along: the vehicle's matrix, then the seat offset and scale
+        const M = a.type === 'racer' ? rideState.racers[a.index] : rideState.cars[a.car];
+        if (!M) continue;
+        const sk = n.scale * n.unit;
+        const lean = a.type === 'coaster' ? Math.sin(t * 6 + k) * 0.05 : Math.sin(t * 9 + k) * 0.04;
+        _seatM.compose(_p.set(a.type === 'racer' ? 0 : a.seat * 0.15 * world.kit, a.type === 'racer' ? 0.42 : 0.2 * world.kit, a.type === 'racer' ? -0.35 : -0.1 * world.kit),
+          _q.setFromEuler(_e.set(0, 0, lean)), _s.set(sk, sk, sk));
+        n.mesh.setMatrixAt(n.index, _rideM.multiplyMatrices(M, _seatM));
+      } else {
+        // idle: face what they're looking at, glance about, the little ones hop
+        // (spectators marked cheer all bounce)
+        const yaw = Math.atan2(a.look[0] - a.pos[0], a.look[1] - a.pos[1]) + Math.sin(t * 0.4 + k) * 0.35;
+        const hop = n.scale < 0.65 || a.cheer ? Math.max(0, Math.sin(t * (a.cheer ? 3.4 : 2.6) + k)) ** 10 * 0.18 : 0;
+        pose(n, a.pos[0], (a.y || 0) + hop, a.pos[1], yaw, 0, 0, breathe);
+      }
+    }
+    for (const m of new Set(crowd.map((n) => n.mesh))) m.instanceMatrix.needsUpdate = true;
+    balls.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---------------------------------------------------------------- bunting
+  // strings of little flags fluttering between lanterns, canes and the tree
+  const FLAG_COLORS = ['#e0283a', '#f2b632', '#2aa860', '#3a7ae0', '#9a4ae0', '#ff8a2a', '#ffffff'].map((c) => new THREE.Color(c));
+  const flags = [];
+  const stringPts = [];
+  for (const { from, to, sag } of world.bunting) {
+    const [ax, ay, az] = from, [bx, by, bz] = to;
+    const len = Math.hypot(bx - ax, by - ay, bz - az);
+    const n = Math.max(3, Math.round(len / 0.32));
+    const yaw = Math.atan2(bx - ax, bz - az) + Math.PI / 2;
+    const at = (f) => [ax + (bx - ax) * f, ay + (by - ay) * f - sag * 4 * f * (1 - f), az + (bz - az) * f];
+    for (let i = 0; i <= 16; i++) stringPts.push(...at(i / 16), ...at((i + 1) / 16));
+    stringPts.length -= 6;
+    for (let i = 1; i < n; i++) flags.push({ pos: at(i / n), yaw, color: FLAG_COLORS[(flags.length * 3) % FLAG_COLORS.length] });
+  }
+  const flagGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.11, 0, 0, 0.11, 0, 0, 0, -0.26, 0], 3));
+  flagGeo.computeVertexNormals();
+  const flagMesh = new THREE.InstancedMesh(flagGeo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), flags.length);
+  flagMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  flags.forEach((f, i) => flagMesh.setColorAt(i, f.color));
+  flagMesh.frustumCulled = false;
+  scene.add(flagMesh);
+  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(stringPts, 3)), new THREE.LineBasicMaterial({ color: 0x5a4a3a })));
+  function animateFlags(t) {
+    flags.forEach((f, i) => {
+      _e.set(Math.sin(t * 3 + i * 0.7) * 0.25, f.yaw, 0);
+      flagMesh.setMatrixAt(i, _m.compose(_p.set(...f.pos), _q.setFromEuler(_e), _s.set(1, 1, 1)));
+    });
+    flagMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---------------------------------------------------------------- birds
+  // two little flocks of robins circling the valley
+  const birdBody = new THREE.BoxGeometry(0.11, 0.09, 0.18);
+  const birdWing = new THREE.BoxGeometry(0.3, 0.015, 0.08);
+  const FLOCKS = [{ c: [-6, -6], r: 11, h: 9, n: 6 }, { c: [10, 6], r: 8, h: 7.5, n: 5 }];
+  const birdCount = FLOCKS.reduce((s, f) => s + f.n, 0);
+  const bodies = new THREE.InstancedMesh(birdBody, new THREE.MeshLambertMaterial({ color: 0xc8402a }), birdCount);
+  const wings = new THREE.InstancedMesh(birdWing, new THREE.MeshLambertMaterial({ color: 0x5a4636 }), birdCount);
+  for (const m of [bodies, wings]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; scene.add(m); }
+  function animateBirds(t) {
+    let i = 0;
+    for (const f of FLOCKS)
+      for (let k = 0; k < f.n; k++, i++) {
+        const th = t * 0.35 + (k / f.n) * Math.PI * 2 + Math.sin(t * 0.7 + k) * 0.15;
+        _p.set(f.c[0] + Math.cos(th) * f.r, f.h + Math.sin(t * 1.3 + k * 2) * 0.6, f.c[1] + Math.sin(th) * f.r);
+        _e.set(0, -th, 0);
+        bodies.setMatrixAt(i, _m.compose(_p, _q.setFromEuler(_e), _s.set(1, 1, 1)));
+        wings.setMatrixAt(i, _m.compose(_p, _q, _s.set(1, 0.4 + Math.abs(Math.sin(t * 14 + k)) * 2, 1)));
+      }
+    bodies.instanceMatrix.needsUpdate = wings.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---------------------------------------------------------------- smoke
+  // soft puffs from the gingerbread chimney and the cave mouth
+  const puffTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+    return new THREE.CanvasTexture(c);
+  })();
+  const chimney = world.props.find((p) => p.model === 'gb_chimney');
+  const SMOKE_SOURCES = [
+    ...(chimney ? [[chimney.pos[0], chimney.pos[1] + 0.15 * chimney.scale, chimney.pos[2]]] : []),
+    [anchors.cave[0], 3.2, anchors.cave[2] + 4.6],
+  ];
+  const puffs = [];
+  for (const src of SMOKE_SOURCES)
+    for (let i = 0; i < 8; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0xeef2f8, transparent: true, depthWrite: false }));
+      puffs.push({ s, src, phase: i / 8 });
+      scene.add(s);
+    }
+  function animateSmoke(t) {
+    for (const { s, src, phase } of puffs) {
+      const f = (t * 0.18 + phase) % 1;
+      s.position.set(src[0] + Math.sin(f * 5 + phase * 9) * 0.25 + f * 0.6, src[1] + f * 3.2, src[2]);
+      s.scale.setScalar(0.35 + f * 1.4);
+      s.material.opacity = 0.55 * (1 - f) * Math.min(1, f * 6);
+    }
+  }
+
+  // ---------------------------------------------------------------- signs
+  // every sign board shares one texture atlas, so all of them are one mesh
+  {
+    const SLOT_W = 256, SLOT_H = 64, COLS = 4;
+    const rows = Math.ceil(world.signs.length / COLS);
+    const atlas = document.createElement('canvas');
+    atlas.width = SLOT_W * COLS;
+    atlas.height = SLOT_H * rows;
+    const g = atlas.getContext('2d');
+    world.signs.forEach((sg, i) => {
+      const x = (i % COLS) * SLOT_W, y = Math.floor(i / COLS) * SLOT_H;
+      g.fillStyle = '#7a4f2e';
+      g.fillRect(x, y, SLOT_W, SLOT_H);
+      g.fillStyle = '#8d5d37';
+      for (let k = 0; k < 4; k++) g.fillRect(x, y + k * 16, SLOT_W, 7); // planks
+      g.fillStyle = '#f6f2e8';
+      g.fillRect(x, y, SLOT_W, 6); // snow along the top
+      g.strokeStyle = '#4e2f1a';
+      g.lineWidth = 4;
+      g.strokeRect(x + 2, y + 2, SLOT_W - 4, SLOT_H - 4);
+      g.font = `bold ${sg.w > 2.5 ? 30 : 28}px "Trebuchet MS", system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#3a2412';
+      g.fillText(sg.text, x + SLOT_W / 2 + 2, y + SLOT_H / 2 + 4);
+      g.fillStyle = '#fff6dc';
+      g.fillText(sg.text, x + SLOT_W / 2, y + SLOT_H / 2 + 2);
+    });
+    const tex = new THREE.CanvasTexture(atlas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const boards = [], posts = [];
+    world.signs.forEach((sg, i) => {
+      const w = sg.w, h = w / 4;
+      const u0 = (i % COLS) / COLS, u1 = u0 + 1 / COLS;
+      const v1 = 1 - Math.floor(i / COLS) / rows, v0 = v1 - 1 / rows;
+      const board = new THREE.BoxGeometry(w, h, 0.08);
+      // map the atlas slot onto the front (+z) and back (-z) faces
+      const uv = board.attributes.uv;
+      for (const face of [4, 5])
+        for (let k = 0; k < 4; k++) {
+          const idx = face * 4 + k;
+          const fu = uv.getX(idx), fv = uv.getY(idx);
+          uv.setXY(idx, u0 + fu / COLS, v0 + fv / rows); // readable from both sides
+        }
+      for (const face of [0, 1, 2, 3]) for (let k = 0; k < 4; k++) uv.setXY(face * 4 + k, u0 + 0.001, v1 - 0.001);
+      board.rotateY(sg.rot).translate(sg.pos[0], sg.y, sg.pos[1]);
+      boards.push(board);
+      if (sg.post) posts.push(new THREE.BoxGeometry(0.12, sg.y, 0.12).translate(sg.pos[0], sg.y / 2, sg.pos[1]));
+    });
+    const signMesh = new THREE.Mesh(mergeGeometries(boards), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+    const postMesh = new THREE.Mesh(mergeGeometries(posts), new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 }));
+    for (const m of [signMesh, postMesh]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
+  }
+
+  // ---------------------------------------------------------------- billboard
+  // The Den's notice board: a pixel LED screen in a snowy wooden frame on
+  // candy-cane posts, ringed with twinkling bulbs. The screen is a 220x120
+  // canvas shown with nearest filtering and redrawn ~10 times a second.
+  const billboard = (() => {
+    const { pos, w, h, y } = world.billboard;
+    const SW = 220, SH = 120;
+    const c = document.createElement('canvas');
+    c.width = SW;
+    c.height = SH;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+
+    // crisp pixel text: draw on a scratch canvas, keep only solid pixels
+    const scratch = document.createElement('canvas');
+    scratch.width = SW;
+    scratch.height = 24;
+    const sg = scratch.getContext('2d');
+    const text = (str, x, yy, size, color, align = 'center') => {
+      sg.clearRect(0, 0, SW, 24);
+      sg.font = `bold ${size}px "Courier New", monospace`;
+      sg.textAlign = align;
+      sg.textBaseline = 'top';
+      sg.fillStyle = '#fff';
+      sg.fillText(str, align === 'center' ? SW / 2 : 0, 2);
+      const src = sg.getImageData(0, 0, SW, 24).data;
+      g.fillStyle = color;
+      const ox = align === 'center' ? x - SW / 2 : x;
+      for (let py = 0; py < 24; py++)
+        for (let px = 0; px < SW; px++)
+          if (src[(py * SW + px) * 4 + 3] > 110) g.fillRect(ox + px, yy + py - 2, 1, 1);
+    };
+    // tiny pixel icons, one character per pixel ('.' = empty)
+    const ICONS = {
+      tree: ['....y....', '...ggg...', '..ggrgg..', '...ggg...', '..gbggg..', '.ggggrgg.', '..ggggg..', '.ggyggggg', 'ggggggbgg', '....t....', '....t....'],
+      drop: ['....c....', '...ccc...', '..ccccc..', '..cwccc..', '.cwcccccc', '.cwcccccc', '.ccccccc.', '..ccccc..', '...ccc...'],
+      snowball: ['..www..', '.wwwww.', 'wwwwwws', 'wwwwwws', 'wwwwwss', '.wwwss.', '..sss..'],
+      gift: ['..y.y..', '...y...', 'rrryrrr', 'rrryrrr', 'yyyyyyy', 'rrryrrr', 'rrryrrr'],
+      lofi: ['..wwwww..', '.wwwwwwww', 'wwbbbbbww', 'wbbbbbbbw', 'wbkbbbkbw', 'wbbbbbbbw', 'wbbbkkbbw', 'wwbbbbbww', '.wwwwwww.'],
+      flake: ['..w..', 'w.w.w', '.www.', 'wwwww', '.www.', 'w.w.w', '..w..'],
+    };
+    const PAL = { y: '#ffd84a', g: '#3fbf6a', r: '#ff4a4a', b: '#76b6e2', t: '#8a5a32', c: '#5fd0ff', w: '#ffffff', s: '#b9cbe4', k: '#1b2333' };
+    const icon = (name, x, yy, k = 2) => {
+      ICONS[name].forEach((row, j) => [...row].forEach((ch, i) => {
+        if (ch === '.') return;
+        g.fillStyle = PAL[ch];
+        g.fillRect(x + i * k, yy + j * k, k, k);
+      }));
+    };
+
+    // the 12 Days of Flurry run Dec 13-24; one mini-game a day (PLAN.md §5.2)
+    const GAMES = ['SNOWBALL TOSS', 'GIFT CATCH', 'SLED DASH', 'TREE TRIMMER', 'ICE GLIDE', 'LANTERN MEMORY'];
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 11, 13);
+    const dayIndex = Math.floor((now - start) / 864e5); // 0..11 during the event
+    const daysLeft = Math.ceil((start - now) / 864e5);
+
+    const SLIDES = [
+      { bg: ['#1d3f7a', '#2f6fc0'], draw: () => {
+        icon('lofi', 14, 22, 3);
+        text("LOFI'S", 128, 16, 18, '#ffffff');
+        text('WINTER DEN', 128, 38, 18, '#ffd84a');
+        text('welcome, Flurry!', 128, 64, 11, '#cfe6ff');
+      } },
+      { bg: ['#6a1d2a', '#b8323f'], draw: () => {
+        text('12 DAYS OF FLURRY', SW / 2, 10, 14, '#ffffff');
+        for (let i = 0; i < 12; i++) {
+          const x = 16 + i * 16, done = dayIndex >= 0 && i <= dayIndex;
+          g.fillStyle = done ? '#ffd84a' : 'rgba(255,255,255,0.25)';
+          g.fillRect(x, 36, 12, 12);
+          g.fillStyle = done ? '#6a1d2a' : '#ffffff';
+          text(String(i + 1), x + 6, 38, 9, done ? '#6a1d2a' : '#ffffff');
+        }
+        const sub = dayIndex < 0 ? `STARTS IN ${daysLeft} DAY${daysLeft === 1 ? '' : 'S'}` : dayIndex < 12 ? `DAY ${dayIndex + 1} · DEC ${13 + dayIndex}` : 'THANK YOU, FLURRY!';
+        text(sub, SW / 2, 58, 12, '#ffd84a');
+      } },
+      { bg: ['#1f5a3a', '#2f8a55'], draw: () => {
+        icon(dayIndex >= 0 && GAMES[dayIndex % 6] === 'GIFT CATCH' ? 'gift' : 'snowball', 16, 26, 4);
+        text("TODAY'S GAME", 132, 14, 12, '#cfffe0');
+        text(dayIndex >= 0 && dayIndex < 12 ? GAMES[dayIndex % 6] : 'SNOWBALL TOSS', 132, 34, 14, '#ffffff');
+        text(dayIndex >= 0 ? 'play now →' : 'opens dec 13', 132, 58, 11, '#ffd84a');
+      } },
+      { bg: ['#0f4a3a', '#167a5a'], draw: () => {
+        icon('tree', 14, 14, 5);
+        text('HANG YOUR', 134, 14, 14, '#ffffff');
+        text('ORNAMENT', 134, 32, 14, '#ffd84a');
+        text('light up the tree', 134, 56, 11, '#cfffe0');
+      } },
+      { bg: ['#0d4f7a', '#1c86c2'], draw: () => {
+        icon('drop', 16, 18, 5);
+        text('LIGHT A WELL', 136, 12, 15, '#ffffff');
+        text('Lofi Foundation', 136, 34, 11, '#cfeeff');
+        text('wells in Labuan Bajo', 136, 50, 11, '#ffd84a');
+      } },
+    ];
+    // the ticker is rendered once into a long strip of crisp pixels, then slid
+    const TICKER = '   *  MERRY CHRISTMAS, FLURRY  *  PLAY  -  HANG AN ORNAMENT  -  LIGHT A WELL  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
+    const tickerStrip = (() => {
+      const tc = document.createElement('canvas');
+      const tg = tc.getContext('2d');
+      tg.font = 'bold 12px "Courier New", monospace';
+      const tw = Math.ceil(tg.measureText(TICKER).width);
+      tc.width = tw;
+      tc.height = 16;
+      tg.font = 'bold 12px "Courier New", monospace';
+      tg.textBaseline = 'top';
+      tg.fillStyle = '#fff';
+      tg.fillText(TICKER, 0, 2);
+      const img = tg.getImageData(0, 0, tw, 16);
+      for (let k = 0; k < img.data.length; k += 4) {
+        const on = img.data[k + 3] > 110;
+        img.data[k] = 255; img.data[k + 1] = 216; img.data[k + 2] = 74; img.data[k + 3] = on ? 255 : 0;
+      }
+      tg.putImageData(img, 0, 0);
+      return tc;
+    })();
+    const flakes = Array.from({ length: 26 }, (_, i) => ({ x: (i * 37) % SW, y: (i * 53) % 90, v: 6 + (i % 5) * 3 }));
+
+    const draw = (t) => {
+      const i = Math.floor(t / 5) % SLIDES.length, slide = SLIDES[i];
+      // background: two-tone vertical gradient in 4 steps, like an LED panel
+      for (let k = 0; k < 4; k++) {
+        g.fillStyle = k < 2 ? slide.bg[0] : slide.bg[1];
+        g.fillRect(0, (k * 96) / 4, SW, 24);
+      }
+      // falling pixel snow behind the content
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      for (const f of flakes) g.fillRect(Math.floor(f.x), Math.floor((f.y + t * f.v) % 96), 1, 1);
+      slide.draw();
+      // slide dots
+      for (let k = 0; k < SLIDES.length; k++) {
+        g.fillStyle = k === i ? '#ffffff' : 'rgba(255,255,255,0.35)';
+        g.fillRect(SW / 2 - SLIDES.length * 5 + k * 10, 84, 6, 3);
+      }
+      // ticker strip along the bottom
+      g.fillStyle = '#10151f';
+      g.fillRect(0, 96, SW, 24);
+      g.fillStyle = '#ff4a4a';
+      g.fillRect(0, 96, SW, 1);
+      const off = Math.floor((t * 28) % tickerStrip.width);
+      g.drawImage(tickerStrip, -off, 101);
+      g.drawImage(tickerStrip, tickerStrip.width - off, 101);
+      // LED scanlines
+      g.fillStyle = 'rgba(0,0,0,0.12)';
+      for (let yy = 1; yy < SH; yy += 2) g.fillRect(0, yy, SW, 1);
+      tex.needsUpdate = true;
+    };
+
+    // ---- frame: wood, snow cap, candy-cane posts
+    const group = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7a4f2e, roughness: 0.85 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fe, roughness: 0.95 });
+    const stripes = (() => {
+      const cc = document.createElement('canvas');
+      cc.width = 4; cc.height = 16;
+      const x = cc.getContext('2d');
+      for (let k = 0; k < 16; k += 4) { x.fillStyle = '#e0283a'; x.fillRect(0, k, 4, 2); x.fillStyle = '#ffffff'; x.fillRect(0, k + 2, 4, 2); }
+      const tt = new THREE.CanvasTexture(cc);
+      tt.colorSpace = THREE.SRGBColorSpace;
+      tt.magFilter = THREE.NearestFilter;
+      tt.wrapS = tt.wrapT = THREE.RepeatWrapping;
+      tt.repeat.set(1, 3);
+      return new THREE.MeshStandardMaterial({ map: tt, roughness: 0.6 });
+    })();
+    const B = 0.18; // frame thickness
+    const bar = (bw, bh, x, yy) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.26), wood); m.position.set(x, yy, 0); return m; };
+    const cy = y + h / 2;
+    group.add(bar(w + B * 2, B, 0, y + h + B / 2), bar(w + B * 2, B, 0, y - B / 2), bar(B, h, -w / 2 - B / 2, cy), bar(B, h, w / 2 + B / 2, cy));
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), wood);
+    back.position.set(0, cy, -0.08);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w + B * 2 + 0.16, 0.16, 0.4), snowMat);
+    cap.position.set(0, y + h + B + 0.06, 0);
+    // a few snow lumps drooping over the front edge
+    for (const lx of [-1.7, -0.6, 0.9, 1.8]) {
+      const lump = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.12), snowMat);
+      lump.position.set(lx, y + h + B - 0.02, 0.18);
+      group.add(lump);
+    }
+    const posts = [-w / 2 + 0.3, w / 2 - 0.3].map((lx) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, y, 10), stripes);
+      post.position.set(lx, y / 2, -0.05);
+      return post;
+    });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    screen.position.set(0, cy, 0.02);
+    group.add(back, cap, screen, ...posts);
+    group.traverse((o) => { if (o.isMesh && o !== screen) o.castShadow = o.receiveShadow = true; });
+
+    // ---- twinkling bulbs all round the frame (one instanced mesh)
+    const BULB_COLORS = ['#ff4a4a', '#ffd84a', '#3fdc7a', '#4aa8ff', '#ffffff'].map((cl) => new THREE.Color(cl));
+    const bulbPos = [];
+    for (let x = -w / 2 - B / 2; x <= w / 2 + B / 2 + 1e-3; x += 0.3) bulbPos.push([x, y + h + B / 2], [x, y - B / 2]);
+    for (let yy = y + 0.15; yy < y + h; yy += 0.3) bulbPos.push([-w / 2 - B / 2, yy], [w / 2 + B / 2, yy]);
+    const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), new THREE.MeshBasicMaterial({ toneMapped: false }), bulbPos.length);
+    bulbPos.forEach(([bx, by], k) => {
+      bulbs.setMatrixAt(k, new THREE.Matrix4().makeTranslation(bx, by, 0.16));
+      bulbs.setColorAt(k, BULB_COLORS[k % BULB_COLORS.length]);
+    });
+    group.add(bulbs);
+
+    group.position.set(pos[0], 0, pos[1]);
+    scene.add(group);
+    let last = -1;
+    return {
+      update: (t) => {
+        if (t - last > 0.1) { last = t; draw(t); }
+        // chase the bulbs round the frame
+        const lit = Math.floor(t * 4) % 3;
+        bulbPos.forEach((_, k) => bulbs.setColorAt(k, (k + lit) % 3 === 0 ? BULB_COLORS[k % 5].clone().multiplyScalar(0.25) : BULB_COLORS[k % 5]));
+        bulbs.instanceColor.needsUpdate = true;
+      },
+    };
+  })();
+
+  // ---------------------------------------------------------------- sleigh ride
+  // a sleigh pulled by four fawns circling high above the valley
+  const flyer = new THREE.Group();
+  {
+    const sleigh = sources.sleigh.clone();
+    sleigh.scale.setScalar(1.6);
+    flyer.add(sleigh);
+    for (let k = 0; k < 4; k++) {
+      const deer = sources.reindeer_fawn.clone();
+      deer.scale.setScalar(1.5);
+      deer.position.set(k % 2 ? 0.6 : -0.6, 0.3, 2.6 + Math.floor(k / 2) * 1.5);
+      flyer.add(deer);
+    }
+    const reins = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.6, 1.2, 1.4, -0.6, 1.0, 4.2, 0.6, 1.2, 1.4, 0.6, 1.0, 4.2], 3));
+    flyer.add(new THREE.LineSegments(reins, new THREE.LineBasicMaterial({ color: 0xd4a640 })));
+    scene.add(flyer);
+  }
+  // sparkle trail behind the sleigh
+  const TRAIL = 40;
+  const trail = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xffe9a8, toneMapped: false }), TRAIL);
+  trail.frustumCulled = false;
+  scene.add(trail);
+  const trailPts = Array.from({ length: TRAIL }, () => new THREE.Vector3(0, -50, 0));
+  let trailHead = 0, trailClock = 0;
+  function animateFlyer(t) {
+    const th = t * 0.09;
+    const R = 24;
+    flyer.position.set(Math.cos(th) * R, 17 + Math.sin(t * 0.8) * 0.6, Math.sin(th) * R - 4);
+    flyer.rotation.set(0, -th, Math.sin(t * 0.8) * 0.06);
+    if (t - trailClock > 0.08) {
+      trailClock = t;
+      trailPts[trailHead].set(flyer.position.x + Math.sin(th) * 1.2, flyer.position.y + 0.4, flyer.position.z - Math.cos(th) * 1.2);
+      trailHead = (trailHead + 1) % TRAIL;
+    }
+    for (let i = 0; i < TRAIL; i++) {
+      const age = (trailHead - i + TRAIL) % TRAIL;
+      const k = 1 - age / TRAIL;
+      trail.setMatrixAt(i, _m.compose(trailPts[i], _q.setFromEuler(_e.set(t * 3 + i, t * 2, 0)), _s.set(k, k, k)));
+    }
+    trail.instanceMatrix.needsUpdate = true;
+  }
+
+  // Kenney Coaster Kit parts for the ride itself (CC0, see CREDITS.md)
+  const kit = Object.fromEntries(await Promise.all(['coaster-steel-track', 'support-small', 'coaster-train-front', 'coaster-train']
+    .map(async (n) => [n, (await loadGLB(`kenney/${n}.glb`)).scene])));
+
+  // ---------------------------------------------------------------- festival grounds
+  // Sleigh race round the stadium and the Avalanche coaster. Everything that
+  // repeats is instanced: sleighs, reindeer, rails, ties, supports, cars.
+  const festival = (() => {
+    const { race, racers, grandstand: gs, scoreboard: sb, station: st } = world;
+    const [cx, cz] = race.center;
+    // stadium position at distance s along a lane d metres out (as in tools/layout.mjs)
+    const stadium = (sd, d = 0) => {
+      const r = race.radius + d, sl = 2 * race.half, arc = Math.PI * r, total = 2 * sl + 2 * arc;
+      let q = ((sd % total) + total) % total;
+      if (q < sl) return [cx - race.half + q, cz - r, 1, 0, total];
+      q -= sl;
+      if (q < arc) { const a = -Math.PI / 2 + q / r; return [cx + race.half + Math.cos(a) * r, cz + Math.sin(a) * r, -Math.sin(a), Math.cos(a), total]; }
+      q -= arc;
+      if (q < sl) return [cx + race.half - q, cz + r, -1, 0, total];
+      q -= sl;
+      const a = Math.PI / 2 + q / r;
+      return [cx - race.half + Math.cos(a) * r, cz + Math.sin(a) * r, -Math.sin(a), Math.cos(a), total];
+    };
+    const group = new THREE.Group();
+    scene.add(group);
+    const solid = (color, rough = 0.85) => new THREE.MeshStandardMaterial({ color, roughness: rough });
+
+    // ---- track surface: a packed-snow ribbon with a dashed lane line
+    {
+      const N = 240, w = race.width / 2;
+      const pos = [], uv = [], idx = [];
+      const total = stadium(0)[4];
+      for (let i = 0; i <= N; i++) {
+        const sd = (i / N) * total;
+        const [x, z, tx, tz] = stadium(sd);
+        const nx = tz, nz = -tx; // outward normal for this winding
+        for (const side of [-1, 1]) {
+          pos.push(x - nx * w * side, 0.011, z - nz * w * side);
+          uv.push(side < 0 ? 0 : 1, sd / 2);
+        }
+        if (i < N) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const c = document.createElement('canvas');
+      c.width = 16; c.height = 16;
+      const g = c.getContext('2d');
+      g.fillStyle = '#cfdbea'; g.fillRect(0, 0, 16, 16);
+      g.fillStyle = '#bccbdf'; for (let k = 0; k < 16; k += 3) g.fillRect(3, k, 1, 2), g.fillRect(12, (k + 1) % 16, 1, 2); // runner grooves
+      g.fillStyle = '#ffffff'; g.fillRect(7, 0, 2, 8); // dashed centre line
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = THREE.NearestFilter;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      const track = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+      track.receiveShadow = true;
+      group.add(track);
+      // start / finish: checkered strip across the north straight, and an arch
+      const chk = document.createElement('canvas');
+      chk.width = 8; chk.height = 2;
+      const cg = chk.getContext('2d');
+      for (let k = 0; k < 8; k++) for (let j = 0; j < 2; j++) { cg.fillStyle = (k + j) % 2 ? '#111' : '#fff'; cg.fillRect(k, j, 1, 1); }
+      const ct = new THREE.CanvasTexture(chk);
+      ct.magFilter = THREE.NearestFilter;
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.7, race.width).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ map: ct }));
+      line.position.set(cx, 0.015, cz - race.radius);
+      group.add(line);
+      const stripe = (h) => {
+        const cc = document.createElement('canvas'); cc.width = 2; cc.height = 8;
+        const x = cc.getContext('2d');
+        for (let k = 0; k < 8; k += 2) { x.fillStyle = k % 4 ? '#ffffff' : '#e0283a'; x.fillRect(0, k, 2, 2); }
+        const tt = new THREE.CanvasTexture(cc); tt.magFilter = THREE.NearestFilter; tt.wrapT = THREE.RepeatWrapping; tt.repeat.set(1, h / 0.8);
+        return new THREE.MeshStandardMaterial({ map: tt });
+      };
+      const archH = 3.2, zs = [cz - race.radius - race.width / 2 - 0.5, cz - race.radius + race.width / 2 + 0.5];
+      for (const z of zs) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, archH, 0.25), stripe(archH)); post.position.set(cx, archH / 2, z); post.castShadow = true; group.add(post); }
+      const banner = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, zs[1] - zs[0] + 0.25), new THREE.MeshBasicMaterial({ map: (() => { const t2 = ct.clone(); t2.repeat.set(3, 1); t2.wrapS = THREE.RepeatWrapping; t2.needsUpdate = true; return t2; })() }));
+      banner.position.set(cx, archH - 0.3, (zs[0] + zs[1]) / 2);
+      group.add(banner);
+    }
+
+    // ---- grandstand: wooden tiers with a striped canopy
+    {
+      const parts = [];
+      const W = gs.x1 - gs.x0;
+      for (let k = 0; k < gs.tiers; k++) {
+        const h = (k + 1) * gs.step[0], d = gs.step[1];
+        parts.push(new THREE.BoxGeometry(W, h, d).translate((gs.x0 + gs.x1) / 2, h / 2, gs.z - d / 2 - k * d));
+      }
+      const tiers = new THREE.Mesh(mergeGeometries(parts), solid(0x8d5d37));
+      tiers.castShadow = tiers.receiveShadow = true;
+      group.add(tiers);
+      const back = gs.z - gs.tiers * gs.step[1];
+      for (const x of [gs.x0 + 0.2, (gs.x0 + gs.x1) / 2, gs.x1 - 0.2]) {
+        const pole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.6, 0.16), solid(0x5a3a22));
+        pole.position.set(x, 1.8, back + 0.1);
+        group.add(pole);
+      }
+      const cc = document.createElement('canvas'); cc.width = 16; cc.height = 1;
+      const x2 = cc.getContext('2d');
+      for (let k = 0; k < 16; k++) { x2.fillStyle = k % 2 ? '#ffffff' : '#e0283a'; x2.fillRect(k, 0, 1, 1); }
+      const ctex = new THREE.CanvasTexture(cc); ctex.magFilter = THREE.NearestFilter; ctex.colorSpace = THREE.SRGBColorSpace;
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, 0.12, gs.tiers * gs.step[1] + 0.6), new THREE.MeshStandardMaterial({ map: ctex }));
+      canopy.position.set((gs.x0 + gs.x1) / 2, 3.6, (gs.z + back) / 2 + 0.2);
+      canopy.rotation.x = -0.12;
+      canopy.castShadow = true;
+      group.add(canopy);
+    }
+
+    // ---- racers: sleighs pulled by two reindeer each
+    const instFrom = (src, count) => {
+      const list = [];
+      src.updateMatrixWorld(true);
+      src.traverse((o) => {
+        if (!o.isMesh) return;
+        const m = new THREE.InstancedMesh(o.geometry, o.material, count);
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.castShadow = true;
+        m.frustumCulled = false;
+        group.add(m);
+        list.push({ m, local: o.matrixWorld.clone() });
+      });
+      return (i, M) => { for (const { m, local } of list) m.setMatrixAt(i, _rideM.multiplyMatrices(M, local)); };
+      };
+    const setSleigh = instFrom(sources.sleigh, racers.length);
+    const setDeer = instFrom(sources.reindeer_fawn, racers.length * 2);
+    const flush = () => group.traverse((o) => { if (o.isInstancedMesh) o.instanceMatrix.needsUpdate = true; });
+    const LANES = racers.map((_, i) => (i - (racers.length - 1) / 2) * (race.width / racers.length));
+    // each racer's distance is closed-form, so overtakes happen without any state
+    const dist = (i, t) => {
+      const p = i * 1.7 + 0.4;
+      return 5.6 * t + 4.5 * Math.sin(0.23 * t + p) + 2.6 * Math.sin(0.61 * t + p * 2.3) + i * 0.8;
+    };
+    const standings = [];
+    const tmpM = new THREE.Matrix4(), off = new THREE.Matrix4();
+
+    // ---- scoreboard: tiny LED panel with live standings
+    const board = (() => {
+      const c = document.createElement('canvas');
+      c.width = 104; c.height = 56;
+      const g = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = tex.minFilter = THREE.NearestFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.generateMipmaps = false;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sb.w, sb.h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+      mesh.position.set(sb.pos[0], sb.y + sb.h / 2, sb.pos[1] + 0.08);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(sb.w + 0.2, sb.h + 0.2, 0.12), solid(0x7a4f2e));
+      frame.position.set(sb.pos[0], sb.y + sb.h / 2, sb.pos[1]);
+      const legs = [-sb.w / 3, sb.w / 3].map((dx) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.12, sb.y, 0.12), solid(0x5a3a22)); l.position.set(sb.pos[0] + dx, sb.y / 2, sb.pos[1]); return l; });
+      group.add(mesh, frame, ...legs);
+      return (lap, order) => {
+        g.fillStyle = '#10151f'; g.fillRect(0, 0, 104, 56);
+        g.fillStyle = '#e0283a'; g.fillRect(0, 0, 104, 11);
+        g.font = 'bold 8px monospace'; g.textBaseline = 'top';
+        g.fillStyle = '#ffffff'; g.fillText(`SLEIGH RACE  LAP ${lap}`, 3, 2);
+        order.forEach((r, k) => {
+          g.fillStyle = r.accent; g.fillRect(3, 15 + k * 10, 6, 6);
+          g.fillStyle = k === 0 ? '#ffd84a' : '#ffffff';
+          g.fillText(`${k + 1}. ${r.name}`, 13, 14 + k * 10);
+        });
+        tex.needsUpdate = true;
+      };
+    })();
+    let boardClock = -1;
+
+    // ---- Avalanche coaster
+    const curve = new THREE.CatmullRomCurve3(world.coaster.map((p) => new THREE.Vector3(...p)), true, 'centripetal');
+    const L = curve.getLength();
+    const N = Math.round(L / 0.5);
+    const frames = Array.from({ length: N }, (_, i) => {
+      const u = i / N, p = curve.getPointAt(u), tg = curve.getTangentAt(u);
+      const side = new THREE.Vector3(tg.z, 0, -tg.x).normalize();
+      return { p, tg, side };
+    });
+    const UP = new THREE.Vector3(0, 1, 0);
+    const orient = (p, tg) => tmpM.lookAt(_p.copy(p).add(tg), p, UP).setPosition(p);
+    // track: the kit's one-tile track piece repeated along the curve, the
+    // kit's support columns underneath, and a kit train of four cars
+    const K = world.kit;
+    const instKit = (src, count, shadows = true) => {
+      const list = [];
+      src.updateMatrixWorld(true);
+      src.traverse((o) => {
+        if (!o.isMesh) return;
+        const m = new THREE.InstancedMesh(o.geometry, o.material, count);
+        m.castShadow = shadows;
+        m.receiveShadow = true;
+        group.add(m);
+        list.push({ m, local: o.matrixWorld.clone() });
+      });
+      return { set: (i, M) => { for (const { m, local } of list) m.setMatrixAt(i, _rideM.multiplyMatrices(M, local)); }, meshes: list.map((x) => x.m) };
+    };
+    {
+      const STEP = 0.95 * K; // slight overlap hides seams on the curves
+      const nTiles = Math.round(L / STEP);
+      const track = instKit(kit['coaster-steel-track'], nTiles);
+      const kS = new THREE.Matrix4().makeScale(K, K, K);
+      for (let i = 0; i < nTiles; i++) {
+        const uu = i / nTiles, p = curve.getPointAt(uu), tg = curve.getTangentAt(uu);
+        track.set(i, orient(p, tg).clone().multiply(kS));
+      }
+      const supAt = [];
+      for (let d = 0; d < L; d += 4.2) {
+        const p = curve.getPointAt(d / L);
+        if (p.y > 0.9) supAt.push(p);
+      }
+      const sups = instKit(kit['support-small'], supAt.length);
+      supAt.forEach((p, i) => sups.set(i, off.compose(_p.set(p.x, 0, p.z), _q.identity(), _s.set(K, p.y, K))));
+      for (const m of [...track.meshes, ...sups.meshes]) m.computeBoundingSphere();
+    }
+    // train: the kit's front car plus three trailing cars
+    const CARS = 4, GAP = 1.4 * K;
+    const front = instKit(kit['coaster-train-front'], 1);
+    const trailing = instKit(kit['coaster-train'], CARS - 1);
+    for (const m of [...front.meshes, ...trailing.meshes]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; }
+    const carScale = new THREE.Matrix4().makeScale(K, K, K);
+    const peak = Math.max(...world.coaster.map((p) => p[1]));
+    let u = 0, v = 3;
+
+    return {
+      update(t, dt) {
+        // sleighs
+        const total = stadium(0)[4];
+        racers.forEach((r, i) => {
+          const sd = dist(i, t);
+          const [x, z, tx, tz] = stadium(sd, LANES[i]);
+          const gallop = Math.abs(Math.sin(t * 9 + i)) * 0.06;
+          const M = new THREE.Matrix4().compose(_p.set(x, 0.02, z), _q.setFromEuler(_e.set(0, Math.atan2(tx, tz), 0)), _s.set(0.85, 0.85, 0.85));
+          rideState.racers[i] = M;
+          setSleigh(i, M);
+          for (const k of [0, 1]) {
+            const D = off.compose(_p.set(k ? 0.42 : -0.42, gallop / 0.85, 1.9), _q.identity(), _s.set(1.25, 1.25, 1.25));
+            setDeer(i * 2 + k, new THREE.Matrix4().multiplyMatrices(M, D));
+          }
+          standings[i] = { ...r, sd };
+        });
+        if (t - boardClock > 0.25) {
+          boardClock = t;
+          const order = [...standings].sort((a, b) => b.sd - a.sd);
+          board(Math.max(1, Math.floor(order[0].sd / total) + 1), order);
+        }
+        // coaster: slow lift and station, gravity everywhere else
+        const head = frames[Math.floor(u * N) % N];
+        const lifting = head.tg.y > 0.08 && head.p.x < -20;
+        const inStation = head.p.z < 32 && head.p.x < -7 && head.p.x > -19;
+        const target = inStation ? 2.4 : lifting ? 3.2 : Math.min(15, Math.max(3.5, Math.sqrt(2 * 9.81 * Math.max(0, peak + 0.8 - head.p.y))));
+        v += (target - v) * Math.min(1, dt * (lifting || inStation ? 3 : 1.6));
+        u = (u + (v * dt) / L) % 1;
+        for (let c = 0; c < CARS; c++) {
+          const uc = (((u - (c * GAP) / L) % 1) + 1) % 1;
+          const p = curve.getPointAt(uc), tg = curve.getTangentAt(uc);
+          const M = orient(p, tg).clone();
+          rideState.cars[c] = M;
+          (c === 0 ? front : trailing).set(c === 0 ? 0 : c - 1, M.clone().multiply(carScale));
+        }
+        for (const m of [...front.meshes, ...trailing.meshes]) m.instanceMatrix.needsUpdate = true;
+        flush();
+      },
+    };
+  })();
+
+  // warm glows: the tree star, the cave fire, and a soft fill on Lofi
+  const starLight = new THREE.PointLight(0xffd27a, 4, 9, 1.6);
+  starLight.position.fromArray(anchors.tree);
+  const fire = new THREE.PointLight(0xff8a3a, 30, 12, 1.4);
+  fire.position.fromArray(anchors.cave);
+  const treeGlow = new THREE.PointLight(0xffb870, 2, 6, 1.5);
+  treeGlow.position.set(anchors.tree[0], 1.2, anchors.tree[2] + 2.4);
+  scene.add(starLight, fire, treeGlow);
+
+  // ---------------------------------------------------------------- snow
+  // Falling snow animated entirely in the vertex shader: each flake wraps
+  // around a box that follows the camera, so the CPU does nothing per frame.
+  const SNOW = 7000;
+  const seeds = new Float32Array(SNOW * 3);
+  for (let i = 0; i < SNOW * 3; i++) seeds[i] = Math.random();
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(seeds, 3));
+  const snowUniforms = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uScale: { value: innerHeight / 2 } };
+  const snow = new THREE.Points(snowGeo, new THREE.ShaderMaterial({
+    uniforms: snowUniforms, transparent: true, depthWrite: false,
+    vertexShader: `
+      uniform float uT, uScale; uniform vec3 uCam;
+      const vec3 BOX = vec3(44.0, 16.0, 44.0);
+      void main() {
+        vec3 s = position;
+        vec3 p;
+        p.y = mod(s.y * BOX.y - uT * (0.45 + s.x * 0.35), BOX.y);
+        p.x = s.x * BOX.x + sin(uT * 0.6 + s.z * 6.28) * 0.4;
+        p.z = s.z * BOX.z + cos(uT * 0.5 + s.x * 6.28) * 0.3;
+        p.xz = uCam.xz + mod(p.xz - uCam.xz + BOX.xz * 0.5, BOX.xz) - BOX.xz * 0.5;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = (0.05 + s.y * 0.05) * uScale / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        gl_FragColor = vec4(0.96, 0.98, 1.0, smoothstep(0.5, 0.15, d) * 0.9);
+      }`,
+  }));
+  snow.frustumCulled = false;
+  scene.add(snow);
+
+  // ---------------------------------------------------------------- post
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.4, 1.0);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    composer.setSize(innerWidth, innerHeight);
+    snowUniforms.uScale.value = innerHeight / 2;
+  });
+
+  // ---------------------------------------------------------------- audio
+  // Cozy Frequency (PghNerd) lofi loop. Browsers only allow sound after a user
+  // gesture, so it starts on the first tap; the ♪ button toggles it and the
+  // choice is remembered in this browser.
+  const music = new Audio('public/audio/music-den.mp3');
+  music.loop = true;
+  music.volume = 0.45;
+  const click = new Audio('public/audio/sfx-click.mp3');
+  let musicOn = true;
+  try { musicOn = localStorage.getItem('lofi-music') !== 'off'; } catch {}
+  const musicBtn = document.getElementById('music');
+  const syncMusic = () => {
+    musicBtn.textContent = musicOn ? '♪ Music on' : '♪ Music off';
+    if (musicOn) music.play().catch(() => {});
+    else music.pause();
+  };
+  musicBtn.textContent = musicOn ? '♪ Music on' : '♪ Music off';
+  musicBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    musicOn = !musicOn;
+    try { localStorage.setItem('lofi-music', musicOn ? 'on' : 'off'); } catch {}
+    click.currentTime = 0;
+    click.play().catch(() => {});
+    syncMusic();
+  });
+  addEventListener('pointerdown', () => { if (musicOn) music.play().catch(() => {}); }, { once: true });
+
+  // ---------------------------------------------------------------- loop
+  const clock = new THREE.Clock();
+  let lastT = null;
+  // ?t=12 starts the animations 12 s in (handy for screenshots)
+  const T_OFFSET = +(new URLSearchParams(location.search).get('t') || 0);
+  const statsEl = new URLSearchParams(location.search).has('stats') ? document.getElementById('stats') : null;
+  let frames = 0, lastStats = performance.now();
+  renderer.info.autoReset = false;
+  renderer.setAnimationLoop(() => {
+    const t = clock.getElapsedTime() + T_OFFSET;
+    const dt = Math.min(0.05, Math.max(0, t - (lastT ?? t)));
+    lastT = t;
+    // keep the sun's shadow box centred on what the camera is looking at
+    sun.target.position.set(Math.round(controls.target.x), 0, Math.round(controls.target.z));
+    sun.position.copy(sun.target.position).add(SUN_OFFSET);
+    festival.update(t, dt);
+    twinkle.value = t;
+    clouds.rotation.y = t * 0.004;
+
+    // Lofi: slow breathing and an occasional glance around
+    lofiLod.scale.set(1 + Math.sin(t * 1.6) * 0.008, 1 + Math.sin(t * 1.6 + 0.4) * 0.012, 1);
+    lofi.rotation.y = Math.sin(t * 0.35) * 0.25;
+
+    fire.intensity = 26 + Math.sin(t * 13) * 3 + Math.sin(t * 7.3) * 4;
+
+    snowUniforms.uT.value = t;
+    snowUniforms.uCam.value.copy(camera.position);
+    animateCrowd(t);
+    animateFlags(t);
+    animateBirds(t);
+    animateSmoke(t);
+    animateFlyer(t);
+    billboard.update(t);
+
+    controls.update();
+    renderer.info.reset(); // count every pass of the frame (shadows, scene, bloom)
+    composer.render();
+    // ?stats shows the frame cost in the corner
+    if (statsEl && (frames++ % 30 === 0)) {
+      const { calls, triangles } = renderer.info.render;
+      statsEl.textContent = ` · ${calls} draw calls · ${(triangles / 1000).toFixed(0)}k tris · ${(1 / Math.max(1e-3, (performance.now() - lastStats) / 30000)).toFixed(0)} fps`;
+      lastStats = performance.now();
+    }
+  });
+  document.getElementById('loading').classList.add('done');
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
