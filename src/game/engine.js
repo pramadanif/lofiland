@@ -1950,6 +1950,7 @@ export async function startGame() {
     const SAVE_KEY = 'lofiglow.save.v1';
     const save = { well: false, drops: [], lands: [] };
     let guideAt = null; // where the guide (src/game/fun/guide.js) points, marked on the minimap
+    let othersAt = []; // the other players (src/game/fun/presence.js): [x, z, hue]
     try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch {}
     const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
     const $ = (id) => document.getElementById(id);
@@ -2115,6 +2116,13 @@ export async function startGame() {
         mg.fillStyle = '#8fe8ff';
         mg.beginPath(); mg.moveTo(X(x), Z(z) - k); mg.lineTo(X(x) + k, Z(z)); mg.lineTo(X(x), Z(z) + k); mg.lineTo(X(x) - k, Z(z)); mg.fill();
       });
+      // the other players: a dot each, in their colour
+      for (const [ox, oz, hue] of othersAt) {
+        mg.fillStyle = '#1b2336';
+        mg.beginPath(); mg.arc(X(ox), Z(oz), 5.5, 0, Math.PI * 2); mg.fill();
+        mg.fillStyle = `hsl(${Math.round(hue * 360)}, 70%, 70%)`;
+        mg.beginPath(); mg.arc(X(ox), Z(oz), 3.8, 0, Math.PI * 2); mg.fill();
+      }
       // the guide's target: a gold star with a pulsing ring, pinned to the
       // rim of the map when it's further away than the map shows
       if (guideAt) {
@@ -2204,6 +2212,7 @@ export async function startGame() {
       toast, interact, areaAt,
       progress: () => save,
       guideAt: (p) => { guideAt = p; },
+      othersAt: (list) => { othersAt = list; },
       show(on) {
         shown = on;
         for (const el of [questEl, mapWrap, areaEl]) el.classList.toggle('hidden', !on);
@@ -2273,7 +2282,7 @@ export async function startGame() {
   // snowflakes, minigames, parade and fireworks, shop, chatty friends (src/game/fun)
   const fun = createFun({
     THREE, scene, camera, controls, renderer, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB,
-    toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt,
+    toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt, othersAt: hud.othersAt,
     canvas: renderer.domElement,
     addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),

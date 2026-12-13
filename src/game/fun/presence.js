@@ -63,6 +63,7 @@ export function createPresence(ctx, fun) {
               if (p.name !== o.name) { p.group.remove(p.tag); p.tag = labelSprite(THREE, o.name, { w: 2.2, color: '#ffffff' }); p.tag.position.y = 2.45; p.group.add(p.tag); p.name = o.name; }
             }
             for (const [k, p] of others) if (!seen.has(k)) { scene.remove(p.group); others.delete(k); }
+            ctx.othersAt?.((j.others || []).map((o) => [o.x, o.z, o.hue]));
           })
           .catch(() => {})
           .finally(() => { busy = false; });
