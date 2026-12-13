@@ -72,6 +72,10 @@ export function createChain() {
         return true;
       } catch { return false; }
     },
+    async donations() {
+      const { object } = await client.getObject({ objectId: D.stats, include: { json: true } });
+      return Number(object.json.donations);
+    },
     async board(slug) {
       const id = D.arenas[slug];
       if (id === undefined) return null;

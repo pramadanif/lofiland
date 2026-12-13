@@ -15,6 +15,7 @@ import { createChatter } from './chatter.js';
 import { createGuide } from './guide.js';
 import { createDistrict } from '../arenas/district.js';
 import { createOnchain } from './onchain.js';
+import { createPass } from './pass.js';
 import { fanfare } from './audio.js';
 
 export function createFun(ctx) {
@@ -38,6 +39,7 @@ export function createFun(ctx) {
   fun.district = createDistrict(ctx, fun.games);
   // Sui is an extra, never a requirement: if the wallet kit can't start, the Den plays on
   try { fun.onchain = createOnchain(ctx, fun); } catch (e) { console.warn('Sui layer off:', e); }
+  fun.pass = createPass(ctx, fun);
 
   const hudEls = ['wallet', 'showChip'].map((id) => document.getElementById(id));
   fun.show = (on) => { hudEls.forEach((el) => el.classList.toggle('hidden', !on)); fun.onchain?.show(on); };

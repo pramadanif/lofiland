@@ -150,6 +150,43 @@ canvas { display: block; touch-action: none; }
 #sui .next kbd { font-family: var(--pix); font-size: 13px; padding: 0 6px; margin-right: 4px; background: #1b2336; color: #fff; }
 #sui .last { display: block; margin-top: 5px; font-size: 16px; color: #2c5ea8; }
 #sui mysten-dapp-kit-connect-button { display: block; --primary: #2c5ea8; --primary-foreground: #fff; --radius: 0px; --font-sans: 'Pixelify Sans', monospace; }
+#sui .pass { display: block; width: 100%; margin-top: 8px; padding: 5px 0 4px; border: 0; font: 600 13px var(--pix); letter-spacing: 0.08em; color: #1b2336; background: #ffd25a; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
+#sui .pass kbd { font-size: 10px; padding: 0 4px; margin-left: 4px; background: #1b2336; color: #fff; }
+#pass { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(760px, calc(100% - 48px)); max-height: calc(100% - 140px); display: flex; flex-direction: column; padding: 30px 22px 12px; font-family: 'VT323', monospace; font-size: 21px; line-height: 1.15; z-index: 15; transition: opacity 0.2s; }
+#pass .who { position: absolute; top: -26px; left: 18px; padding: 4px 12px; font-family: var(--pix); font-size: 15px; letter-spacing: 0.1em; color: #fff; background: #2c5ea8; box-shadow: 0 0 0 4px #1b2336; }
+#pass .tabs, #pass .pick { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+#pass .tabs button, #pass .pick button { all: unset; cursor: pointer; padding: 5px 12px 4px; font: 600 14px var(--pix); letter-spacing: 0.06em; color: #5b6884; background: #e8eef6; box-shadow: 0 0 0 3px #1b2336; }
+#pass .tabs button.sel, #pass .pick button.sel { color: #fff; background: #1b2336; }
+#pass .pick button { font-size: 12px; padding: 3px 9px; }
+#pass .body { overflow-y: auto; min-height: 250px; padding-right: 4px; }
+#pass h4 { margin: 4px 0 6px; font: 600 13px var(--pix); letter-spacing: 0.1em; color: #2c5ea8; }
+#pass h4 small, #pass small, #pass .dim { font-family: 'VT323', monospace; letter-spacing: 0; color: #8a93a8; font-weight: 400; }
+#pass p { margin: 4px 0 10px; }
+#pass .gold { color: #b88400; }
+#pass .mono { font-family: 'VT323', monospace; letter-spacing: 0.04em; }
+#pass .big { font: 700 44px var(--pix); color: #1f7fc0; margin: 0; }
+#pass .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 8px; }
+#pass .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+#pass .card { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 6px; text-align: center; background: #f2f6fb; box-shadow: 0 0 0 3px var(--c), 0 0 0 6px #1b2336; }
+#pass .card img { width: 64px; height: 64px; image-rendering: pixelated; }
+#pass .card b { font: 600 12px var(--pix); margin-top: 4px; }
+#pass .card span { font-size: 16px; color: var(--c); }
+#pass .card em { font-style: normal; font-size: 17px; color: #1b2336; }
+#pass .card.none { opacity: 0.45; filter: grayscale(0.8); }
+#pass table { width: 100%; border-collapse: collapse; }
+#pass th { text-align: left; font: 600 12px var(--pix); letter-spacing: 0.08em; color: #8a93a8; padding: 4px 6px; border-bottom: 3px solid #dfe6f0; }
+#pass td { padding: 4px 6px; border-bottom: 1px solid #e8eef6; }
+#pass td:last-child, #pass th:last-child { text-align: right; }
+#pass tr.you td { color: #1f7fc0; background: #eef5ff; }
+#pass .plots { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+#pass .plots li b { font: 600 13px var(--pix); color: #8a93a8; margin-right: 6px; }
+#pass .plots li span { margin-right: 6px; }
+#pass .plots li.open { color: #9fb3cc; }
+#pass a { color: #2c5ea8; }
+#pass .foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 3px solid #dfe6f0; color: #8a93a8; font-size: 18px; }
+#pass .foot kbd { font-family: var(--pix); font-size: 12px; padding: 0 6px; background: #1b2336; color: #fff; }
+#pass .close { all: unset; cursor: pointer; margin-left: auto; font: 600 16px var(--pix); color: #1b2336; }
+@media (max-width: 760px) { #pass .grid2 { grid-template-columns: 1fr; } #pass .cards { grid-template-columns: repeat(3, 1fr); } #pass .plots { grid-template-columns: 1fr; } }
 #donate { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 40px)); padding: 16px 20px 14px; text-align: center; font-family: 'VT323', monospace; font-size: 21px; line-height: 1.15; z-index: 20; }
 #donate .who { font-family: var(--pix); font-size: 13px; letter-spacing: 0.12em; color: #1f7fc0; }
 #donate p { margin: 8px 0 12px; }

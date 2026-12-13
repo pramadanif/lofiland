@@ -107,6 +107,8 @@ export function createOnchain(ctx, fun) {
   return {
     get holder() { return st.holder; },
     board: (slug) => chain.board(slug),
+    lights: () => chain.lights(),
+    donations: () => chain.donations(),
     address: () => chain.address(),
     show(on) { panel.classList.toggle('hidden', !on); if (!on) donateEl.classList.add('hidden'); },
     // what pressing E at the (already lit) Well of Light does

@@ -17,6 +17,9 @@ export default function SuiPanel() {
         <div id="suiHolder" className="row holder hidden">$LOFI holder · claw 10 ❄</div>
         <div id="suiNext" className="next hidden" />
         <a id="suiLast" className="last hidden" target="_blank" rel="noopener">last transaction ↗</a>
+        <button id="passBtn" type="button" className="pass">
+          DEN PASS <kbd>TAB</kbd>
+        </button>
       </div>
       <div id="donate" className="pxbox hidden">
         <div className="who">WELL OF LIGHT</div>
