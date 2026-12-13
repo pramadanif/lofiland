@@ -63,6 +63,7 @@ export function createOnchain(ctx, fun) {
     render();
   };
   addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !e.repeat && ctx.isStarted() && !fun.games.active) runAction(current()); });
+  nextEl.addEventListener('click', () => runAction(current())); // tap it on a phone
 
   chain.onChange(async () => {
     const who = chain.address();

@@ -11,6 +11,7 @@ import ShopPanel from './ShopPanel';
 import SuiPanel from './SuiPanel';
 import DenPass from './DenPass';
 import ShareCard from './ShareCard';
+import TouchControls from './TouchControls';
 import Wallet from './Wallet';
 
 // The in-game HUD. Hidden behind the title screen until START.
@@ -32,6 +33,7 @@ export default function Hud() {
       <SuiPanel />
       <DenPass />
       <ShareCard />
+      <TouchControls />
     </>
   );
 }

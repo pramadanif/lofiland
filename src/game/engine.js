@@ -15,6 +15,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createFun } from './fun/index.js';
 import { playPrologue } from './prologue.js';
 import { createCinematic } from './cinematic.js';
+import { setupTouch } from './touch.js';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
@@ -2273,6 +2274,8 @@ export async function startGame() {
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),
     music: { parade: setParadeMusic },
   });
+
+  setupTouch(); // a joystick and buttons on phones and tablets
 
   // the prologue's cinematic (Lofi coding, then BREAKING NEWS on his TV)
   const cinematic = createCinematic({ THREE, renderer, renderPass, scene, camera, lofiGltf, sources, lofiSwing, lofiSide, loadGLB });

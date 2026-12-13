@@ -149,7 +149,7 @@ canvas { display: block; touch-action: none; }
 #sui .row b { color: #1f7fc0; font-weight: 400; }
 #sui .holder { color: #b88400; justify-content: flex-start; }
 #sui .gas { color: #2aa860; justify-content: flex-start; }
-#sui .next { margin-top: 7px; padding-top: 6px; border-top: 3px solid #dfe6f0; color: #1b2336; }
+#sui .next { cursor: pointer; margin-top: 7px; padding-top: 6px; border-top: 3px solid #dfe6f0; color: #1b2336; }
 #sui .next kbd { font-family: var(--pix); font-size: 13px; padding: 0 6px; margin-right: 4px; background: #1b2336; color: #fff; }
 #sui .last { display: block; margin-top: 5px; font-size: 16px; color: #2c5ea8; }
 #sui mysten-dapp-kit-connect-button { display: block; --primary: #2c5ea8; --primary-foreground: #fff; --radius: 0px; --font-sans: 'Pixelify Sans', monospace; }
@@ -207,6 +207,41 @@ canvas { display: block; touch-action: none; }
 #share .actions button[data-act='save'] { background: #2c5ea8; }
 #share .actions .close { background: #8a93a8; }
 #share small { color: #8a93a8; }
+#touch { position: fixed; inset: auto 0 0 0; height: 0; z-index: 12; transition: opacity 0.4s; }
+#touch .stick { position: fixed; left: 26px; bottom: 30px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255, 253, 246, 0.55); box-shadow: 0 0 0 4px #1b2336, inset 0 0 0 10px rgba(27, 35, 54, 0.12); touch-action: none; }
+#touch .stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #fffdf6; box-shadow: 0 0 0 4px #1b2336, 0 4px 0 4px rgba(16, 35, 63, 0.3); }
+#touch .buttons { position: fixed; right: 22px; bottom: 84px; display: grid; grid-template-columns: auto auto; gap: 14px; align-items: end; }
+#touch button { touch-action: none; user-select: none; -webkit-user-select: none; border: 0; font: 600 15px var(--pix); color: #1b2336; background: #fffdf6; box-shadow: 0 0 0 4px #1b2336, 0 6px 0 4px rgba(16, 35, 63, 0.3); }
+#touch .use, #touch .jump { width: 74px; height: 74px; border-radius: 50%; }
+#touch .use { background: #ffd25a; grid-row: span 1; }
+#touch .jump { margin-bottom: 40px; }
+#touch .small { grid-column: span 2; display: flex; gap: 10px; justify-content: flex-end; }
+#touch .small button { padding: 7px 10px 6px; font-size: 12px; }
+#touch button.down { transform: translateY(3px); box-shadow: 0 0 0 4px #1b2336; }
+body.touch #hud { display: none; }
+body.touch #sui { display: none; } /* the SUI button opens it */
+body.touch.sui-open #sui { display: block; z-index: 13; }
+@media (min-height: 521px) { body.touch #guide { top: auto; bottom: 190px; } body.touch #prompt { bottom: 200px; } }
+/* a phone held sideways: keep the screen for the game */
+@media (max-height: 520px) {
+  #quest { display: none; } /* the guide bar says what to do next */
+  #wallet { transform: scale(0.6); transform-origin: top left; top: 10px; left: 10px; }
+  #showChip { transform: scale(0.7); transform-origin: top left; top: 56px; left: 10px; }
+  #mapWrap { width: 100px; height: 100px; right: 12px; top: 12px; }
+  #areaTag { width: 100px; right: 12px; top: 118px; font-size: 11px; }
+  #guide { top: 8px; transform: translateX(-50%) scale(0.76); transform-origin: top center; max-width: none; }
+  #toast { top: 24vh; width: min(380px, 58%); padding: 8px 12px; font-size: 17px; }
+  #chat { width: 190px; font-size: 16px; }
+  #prompt { bottom: 18px; font-size: 19px; }
+  #sui { top: 140px; right: 12px; transform: scale(0.82); transform-origin: top right; }
+  #pass { top: 50%; max-height: calc(100% - 40px); padding-top: 26px; font-size: 18px; }
+  body.touch #music { display: none; }
+  #touch .stick { left: 18px; bottom: 18px; width: 112px; height: 112px; }
+  #touch .stick i { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+  #touch .buttons { right: 16px; bottom: 14px; gap: 12px; }
+  #touch .use, #touch .jump { width: 62px; height: 62px; font-size: 13px; }
+  #touch .jump { margin-bottom: 30px; }
+}
 #donate { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 40px)); padding: 16px 20px 14px; text-align: center; font-family: 'VT323', monospace; font-size: 21px; line-height: 1.15; z-index: 20; }
 #donate .who { font-family: var(--pix); font-size: 13px; letter-spacing: 0.12em; color: #1f7fc0; }
 #donate p { margin: 8px 0 12px; }
