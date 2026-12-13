@@ -112,8 +112,8 @@ export function createChain() {
     // ------------------------------------------------ writes
     lightWell: () => run((tx) => tx.moveCall({ target: `${D.packageId}::den::light_well`, arguments: [tx.object(D.den), tx.object.clock()] })),
 
-    async postScore(slug, score) {
-      const a = await attest({ kind: 'score', arena: slug, score });
+    async postScore(slug, score, round) {
+      const a = await attest({ kind: 'score', arena: slug, score, round });
       return run((tx) => tx.moveCall({
         target: `${D.packageId}::arena::submit_score`,
         arguments: [tx.object(D.registry), tx.pure.u64(a.arenaId), tx.pure.u64(a.score), tx.pure.u64(a.nonce), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', sigBytes(a.signature)), tx.object.clock()],

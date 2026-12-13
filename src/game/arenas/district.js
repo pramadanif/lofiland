@@ -9,6 +9,7 @@ import { labelSprite, groundRing, instancedFrom } from '../fun/util.js';
 import * as audio from '../fun/audio.js';
 import arenas from './registry.js';
 import { createClaw } from './claw.js';
+import { STEP, seeded, recorder } from './replay.js';
 
 const DOCS = 'https://github.com/pramadanif/lofiglow/blob/main/ARENAS.md';
 export const MAX_RADIUS = 7; // the play area inside a plot's wall
@@ -132,6 +133,7 @@ export function createDistrict(ctx, games) {
   const ice = new THREE.MeshStandardMaterial({ color: 0xcfeaff, roughness: 0.3, flatShading: true });
   const wallBlocks = [];
   const boards = [];
+  const runs = {}; // the last verified round per arena, for the score server to replay
 
   order.forEach((plot, i) => {
     const [cx, cz] = plot.center, n = i + 1, spec = arenas[i];
@@ -193,6 +195,16 @@ export function createDistrict(ctx, games) {
     // a community arena that throws never takes the Den down with it: its
     // plot shows OUT OF ORDER and everything else plays on
     let round;
+    // a verified arena gets a seed from the score server before its round (fetched as
+    // Lofi nears the start pad), runs on a fixed step and has its inputs recorded
+    let rng = seeded(Date.now()), seed = null, fetching = false, rec = null, acc = 0, live = input;
+    const arenaInput = { pressed: (c) => live.pressed(c), held: (c) => live.held(c) };
+    const fetchSeed = () => {
+      if (!spec.verify || fetching || (seed && seed.expires - Date.now() > 60_000)) return;
+      fetching = true;
+      fetch('/api/round', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ arena: spec.id }) })
+        .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) seed = j; }).catch(() => {}).finally(() => { fetching = false; });
+    };
     const outOfOrder = (e) => {
       console.error(`Arena "${spec.id}" is out of order:`, e);
       round = null;
@@ -201,7 +213,7 @@ export function createDistrict(ctx, games) {
       note.position.set(0, 2.2, 0);
       stage.add(note);
     };
-    try { round = spec.setup({ THREE, stage, radius: R, center: [cx, cz], player, models: sources, util: { instancedFrom, groundRing, labelSprite }, sfx, input }); } catch (e) { outOfOrder(e); }
+    try { round = spec.setup({ THREE, stage, radius: R, center: [cx, cz], player, models: sources, util: { instancedFrom, groundRing, labelSprite }, sfx, input: arenaInput, random: () => rng() }); } catch (e) { outOfOrder(e); }
 
     // the board at the gate: this arena's top three on Sui
     const bc = document.createElement('canvas');
@@ -240,7 +252,7 @@ export function createDistrict(ctx, games) {
       btex.needsUpdate = true;
     };
     drawBoard(null);
-    boards.push({ slug: spec.id, at: [cx, cz], draw: drawBoard, next: 0 });
+    boards.push({ slug: spec.id, at: [cx, cz], draw: drawBoard, next: 0, pad, fetchSeed });
 
     games.register({
       id: spec.id, name: spec.name, hint: spec.hint, duration: spec.duration, lockMove: spec.lockMove, maxScore: spec.maxScore,
@@ -258,18 +270,47 @@ export function createDistrict(ctx, games) {
         player.pos.set(cx, 0, cz + dir * Math.min(3, R - 1));
         player.yaw = dir > 0 ? Math.PI : 0;
         if (!spec.lockMove) api.clamp({ center: [cx, cz], r: R - 0.3 });
+        rec = null;
+        live = input;
+        if (spec.verify) {
+          const fresh = seed && seed.expires - Date.now() > 5000;
+          const s = fresh ? seed : { seed: (Math.random() * 2 ** 32) >>> 0 };
+          rng = seeded(s.seed);
+          rec = recorder(input);
+          rec.run = fresh ? { arena: spec.id, seed: s.seed, expires: s.expires, token: s.token } : null; // no server seed: still plays, can't be verified
+          seed = null;
+          live = rec.input;
+          acc = 0;
+        }
         try { round.begin(api); } catch (e) { outOfOrder(e); }
         ctx.cameraBehind();
       },
       tick(t, dt, api) {
         if (!round) return 'done';
         let r;
-        try { r = round.tick(t, dt, api); } catch (e) { outOfOrder(e); r = 'done'; }
+        try {
+          if (!rec) r = round.tick(t, dt, api);
+          else if (!api.playing) r = round.tick(t, 0, api); // the countdown: drawn, but nothing moves
+          else {
+            // fixed steps, each with its tick number on every press, so the server can replay it
+            acc += Math.min(dt, 0.25);
+            while (acc >= STEP && r !== 'done') {
+              acc -= STEP;
+              rec.beforeTick(held);
+              r = round.tick(rec.rec.ticks * STEP, STEP, api);
+              rec.afterTick();
+            }
+          }
+        } catch (e) { outOfOrder(e); r = 'done'; }
         clearInput();
         return r;
       },
       finish() {
         try { round?.finish(); } catch (e) { outOfOrder(e); }
+        if (rec?.run) runs[spec.id] = { ...rec.run, ticks: rec.rec.ticks, presses: rec.rec.presses, held: rec.rec.held };
+        else if (spec.verify) delete runs[spec.id];
+        rec = null;
+        live = input;
         active = null;
         player.pos.set(pad[0], 0, pad[1]);
         for (const b of boards) if (b.slug === spec.id) b.next = performance.now() + 4000; // the board catches up with a new score
@@ -292,11 +333,13 @@ export function createDistrict(ctx, games) {
     claw,
     plots: order.map((p, i) => ({ n: i + 1, center: p.center, arena: arenas[i] || null })),
     refreshBoard(slug) { for (const b of boards) if (!slug || b.slug === slug) b.next = 0; },
+    runOf: (slug) => runs[slug] || null,
     update(t, dt) {
       claw.update(t, dt);
       plazaRing.material.opacity = 0.35 + Math.sin(t * 2) * 0.15;
       // keep the boards near Lofi fresh (every 45 s) without asking the chain for all of them
       const now = performance.now();
+      for (const b of boards) if (Math.hypot(player.pos.x - b.pad[0], player.pos.z - b.pad[1]) < 7) b.fetchSeed();
       for (const b of boards) {
         if (now < b.next || Math.hypot(player.pos.x - b.at[0], player.pos.z - b.at[1]) > 40 || !ctx.fun.onchain) continue;
         b.next = now + 45_000;

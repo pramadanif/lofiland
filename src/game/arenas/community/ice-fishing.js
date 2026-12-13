@@ -26,10 +26,11 @@ export default defineArena({
   lockMove: true,
   maxScore: 300, // a great round lands six or seven fish (combos on top)
   color: '#1f7fc0',
+  verify: true, // scores are replayed on the server before they're signed
   ground: '#d9ecf8',
   reward: (score) => Math.max(1, score),
 
-  setup({ THREE, stage, center, player, input, sfx }) {
+  setup({ THREE, stage, center, player, input, sfx, random }) {
     const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true, ...o });
     // the lake ice, the hole and the float
     const ice = new THREE.Mesh(new THREE.CircleGeometry(4.6, 32).rotateX(-Math.PI / 2), flat(0xcde8f7, { roughness: 0.15 }));
@@ -76,11 +77,11 @@ export default defineArena({
 
     let state, timer, fish, fishY, fishV, zoneY, zoneV, catchP;
     const roll = () => {
-      let r = Math.random() * 100;
+      let r = random() * 100;
       for (const f of FISH) if ((r -= f.odds) < 0) return f;
       return FISH[0];
     };
-    const wait = () => { state = 'wait'; timer = 1 + Math.random() * 2.2; bang.visible = reel.visible = false; };
+    const wait = () => { state = 'wait'; timer = 1 + random() * 2.2; bang.visible = reel.visible = false; };
 
     return {
       begin() {
@@ -115,7 +116,7 @@ export default defineArena({
           } else if (timer <= 0) { bang.visible = false; api.drop([center[0], 1, center[1]]); wait(); }
         } else if (state === 'reel') {
           // the fish darts about; hold to lift the zone, let go and it sinks
-          fishV += (Math.random() - 0.5) * fish.pull * 18 * dt;
+          fishV += (random() - 0.5) * fish.pull * 18 * dt;
           fishV *= 1 - dt * 1.5;
           fishY = Math.min(BAR - 0.06, Math.max(0.06, fishY + fishV * dt));
           if (fishY <= 0.06 || fishY >= BAR - 0.06) fishV *= -0.6;

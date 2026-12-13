@@ -4,13 +4,20 @@
 // (see move/lofiglow/README.md) with the ed25519 key whose public half is
 // set on the ArenaRegistry and the PlushMachine.
 //
-// What this does not prove: that a human played the round. Scores above an
-// arena's maxScore are refused and every address is rate-limited, and the
-// rarest plushies are capped per day, but the round itself runs in the
-// browser.
-import { createPrivateKey, randomBytes, sign } from 'node:crypto';
+// Arenas marked `verify` go further: the round comes with its seed (sealed
+// by /api/round) and its recorded inputs, and we play it again here with the
+// arena's own code (src/game/arenas/replay.js). The score is signed only if
+// the replay reaches exactly the same number.
+//
+// What this does not prove: that a human, rather than a bot, pressed the
+// keys. Scores above an arena's maxScore are refused, every address is
+// rate-limited, and the rarest plushies are capped per day.
+import { createPrivateKey, randomBytes, sign, timingSafeEqual } from 'node:crypto';
+import * as THREE from 'three';
 import deployment from '../../../sui/deployment.json';
 import arenas from '../../../game/arenas/registry.js';
+import { replay, STEP } from '../../../game/arenas/replay.js';
+import { sealSeed } from '../../../sui/seal';
 
 export const runtime = 'nodejs';
 
@@ -20,8 +27,11 @@ const PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
 const TTL_MS = 5 * 60_000;
 
 // the Den's own games plus every community arena, by on-chain slug
+type Spec = { id: string; maxScore: number; duration: number; size?: number; verify?: boolean; setup: unknown };
 const MAX_SCORE: Record<string, number> = { 'snowball-smash': 1500, 'gift-catch': 1500 };
-for (const a of arenas as { id: string; maxScore: number }[]) MAX_SCORE[a.id] = a.maxScore;
+const SPECS: Record<string, Spec> = {};
+for (const a of arenas as Spec[]) { MAX_SCORE[a.id] = a.maxScore; SPECS[a.id] = a; }
+const usedRounds = new Set<string>(); // a sealed seed backs one score only
 
 // per address: when it last got a score signed, and today's plush claims by kind
 const lastScore = new Map<string, number>();
@@ -45,7 +55,8 @@ const fail = (error: string, status = 400) => Response.json({ error }, { status 
 export async function POST(req: Request) {
   const signMsg = signer();
   if (!signMsg) return fail('the attestor key is not configured on this server', 503);
-  let body: { kind?: string; player?: unknown; arena?: unknown; score?: unknown; plush?: unknown };
+  type Run = { seed: number; expires: number; token: string; ticks: number; presses: [number, string | null][]; held: [number, string][] };
+  let body: { kind?: string; player?: unknown; arena?: unknown; score?: unknown; plush?: unknown; round?: Run };
   try { body = await req.json(); } catch { return fail('bad JSON'); }
   const { player } = body;
   if (!isAddress(player)) return fail('player must be a Sui address');
@@ -60,6 +71,22 @@ export async function POST(req: Request) {
     if (arenaId === undefined) return fail('that arena is not on chain yet');
     if (!Number.isInteger(score) || score <= 0) return fail('score must be a positive whole number');
     if (score > (MAX_SCORE[slug] ?? 0)) return fail('that score is higher than this arena allows');
+    const spec = SPECS[slug];
+    if (spec?.verify) {
+      // replay the round: the seed must be ours, fresh and unused, the length believable
+      const run = body.round, secret = process.env.ATTESTOR_SECRET_KEY as string;
+      if (!run || typeof run.seed !== 'number' || typeof run.token !== 'string') return fail('this arena needs the round to replay it');
+      const want = Buffer.from(sealSeed(secret, slug, run.seed, run.expires), 'hex'), got = Buffer.from(run.token, 'hex');
+      if (want.length !== got.length || !timingSafeEqual(want, got)) return fail('that round seed was not issued here');
+      if (Date.now() > run.expires + 5 * 60_000) return fail('that round is too old to post');
+      if (usedRounds.has(run.token)) return fail('that round has already been posted');
+      if (!Number.isInteger(run.ticks) || run.ticks < 1 || run.ticks > (spec.duration + 2) / STEP) return fail('that round is the wrong length');
+      if (!Array.isArray(run.presses) || !Array.isArray(run.held) || run.presses.length > 5000 || run.held.length > 5000) return fail('that round looks wrong');
+      let replayed = -1;
+      try { replayed = replay(THREE, spec as never, run, { radius: Math.min(7, Math.max(3, spec.size || 6)) }); } catch { return fail('the round could not be replayed'); }
+      if (replayed !== score) return fail(`that score doesn't match its replay (${replayed})`);
+      usedRounds.add(run.token);
+    }
     const last = lastScore.get(who) ?? 0;
     if (Date.now() - last < SCORE_GAP_MS) return fail('slow down a little', 429);
     lastScore.set(who, Date.now());

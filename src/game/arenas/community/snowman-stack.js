@@ -22,9 +22,10 @@ export default defineArena({
   lockMove: true,
   maxScore: 1500,
   color: '#3b8fd6',
+  verify: true, // scores are replayed on the server before they're signed
   reward: (score) => Math.max(1, Math.round(score / 8)),
 
-  setup({ THREE, stage, radius, center, player, input, sfx }) {
+  setup({ THREE, stage, radius, center, player, input, sfx, random }) {
     const snow = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 1, flatShading: true });
     const ballGeo = new THREE.IcosahedronGeometry(1, 1);
     const ball = (r) => { const m = new THREE.Mesh(ballGeo, snow); m.scale.setScalar(r); m.castShadow = true; return m; };
@@ -56,7 +57,7 @@ export default defineArena({
     };
 
     const crowd = [];
-    let stack, size, x, dir, state, fallY, vy, tumble, snowmen, camY;
+    let stack, size, x, dir, state, fallY, vy, tumble, snowmen, camY, wait = 0;
 
     const top = () => (stack.length ? stack[stack.length - 1] : { x: 0, y: 0.3, r: 0, mesh: null });
     const ballY = (r) => { const t = top(); return t.mesh ? t.y + t.r * 0.82 + r * 0.82 : 0.3 + r * 0.9; };
@@ -133,7 +134,7 @@ export default defineArena({
               stack = [];
               size = 1;
             }
-            dir = Math.random() < 0.5 ? 1 : -1;
+            dir = random() < 0.5 ? 1 : -1;
             nextBall();
           } else if (fallY <= land - 0.4) {
             // missed: the ball and the half-built snowman tumble off
@@ -148,8 +149,12 @@ export default defineArena({
             size = 1;
             mover.visible = false;
             state = 'wait';
-            setTimeout(() => { if (state === 'wait') nextBall(); }, 650);
+            wait = 0.65;
           } else mover.position.set(x, fallY, 0);
+        } else if (state === 'wait') {
+          // a pause after a miss before the next ball (ticks, not a timer, so replays line up)
+          wait -= dt;
+          if (wait <= 0) nextBall();
         }
 
         // tumbling balls roll away and sink into the snow

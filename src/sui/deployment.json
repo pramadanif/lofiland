@@ -28,5 +28,6 @@
   ],
   "imagesOnWalrus": false,
   "publishedAt": "2026-12-13T07:28:45.383Z",
-  "txDigest": "GS3LCqzcwoycU7gWSbi8FHNKxKkCcFYeYhnpa6VBtUAv"
+  "txDigest": "GS3LCqzcwoycU7gWSbi8FHNKxKkCcFYeYhnpa6VBtUAv",
+  "plushTransferPolicy": "0x10cb6489a1d1fcfff0dfab3a2aca08df3460239329614d44c600a651e62dd2ed"
 }

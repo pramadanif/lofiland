@@ -83,7 +83,8 @@ export function createOnchain(ctx, fun) {
     const slug = SLUG[id] || id;
     if (D.arenas[slug] === undefined) return;
     if (!chain.address()) return hint();
-    st.offer = { label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score).then((d) => { fun.district?.refreshBoard(slug); return d; }), done: `Your ${score} is on the ${name} board on Sui.` };
+    // a verified arena's replayable round is stored when the round wraps up, after this: read it on P
+    st.offer = { label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score, fun.district?.runOf(slug) || undefined).then((d) => { fun.district?.refreshBoard(slug); return d; }), done: `Your ${score} is on the ${name} board on Sui.` };
     render();
   };
   // after a claw win: the plush waits to be claimed (now, or whenever a wallet is connected)
