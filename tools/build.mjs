@@ -4,11 +4,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { meshGrid, writeGLB } from './voxel.mjs';
-import { buildLofi, buildNpc, LOFI_RES } from './lofi.mjs';
+import { buildAnchor, buildLofi, buildNpc, buildSanta, LOFI_RES } from './lofi.mjs';
 import { buildHabitat, CLIFF_VOXEL, HABITAT_VOXEL } from './habitat.mjs';
-import { BILLBOARD, BUNTING, COASTER, GRANDSTAND, KIT, LOFI, NPCS, PATHS, PLAZA, PROPS, RACE, RACERS, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
+import { buildWheel, WHEEL_VOXEL } from './wheel.mjs';
+import { BILLBOARD, BUNTING, CABINS, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, NPCS, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
 
-export const VOXEL = 0.025; // metres per voxel -> Lofi stands ~1.9 m tall
+export const VOXEL = 0.025;
+// voxel-art shading for the characters: undersides dark, sides slightly
+const CHAR_SHADE = [0.88, 0.88, 1, 0.62, 0.95, 0.85];
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'models');
 mkdirSync(out, { recursive: true });
@@ -24,10 +27,21 @@ const only = process.argv[2];
 if (!only || only === 'lofi') {
   const lofi = buildLofi();
   console.log(`lofi voxels: ${lofi.size}`);
-  save('lofi.glb', [{ name: 'Lofi', mesh: meshGrid(lofi, { scale: VOXEL / LOFI_RES, cavity: 9, cavityStrength: 0.5, greedy: true }), material: { roughness: 0.8 } }]);
+  save('lofi.glb', [{ name: 'Lofi', mesh: meshGrid(lofi, { scale: VOXEL / LOFI_RES, cavity: 6, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.8 } }]);
   // a lighter copy for when the camera is more than a few metres away
-  const FAR_RES = 0.9;
-  save('lofi_far.glb', [{ name: 'Lofi', mesh: meshGrid(buildLofi(FAR_RES), { scale: VOXEL / FAR_RES, cavity: 5, cavityStrength: 0.5, greedy: true }), material: { roughness: 0.8 } }]);
+  const FAR_RES = 0.7;
+  save('lofi_far.glb', [{ name: 'Lofi', mesh: meshGrid(buildLofi(FAR_RES), { scale: VOXEL / FAR_RES, cavity: 4, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.8 } }]);
+}
+
+if (!only || only === 'santa') {
+  // the plaza statue: shown 3x life size, so a medium resolution is plenty
+  const SANTA_RES = 1;
+  save('lofi_santa.glb', [{ name: 'SantaLofi', mesh: meshGrid(buildSanta(SANTA_RES), { scale: VOXEL / SANTA_RES, cavity: 6, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.7 } }]);
+}
+
+if (!only || only === 'anchor') {
+  // the LOFI NEWS 24 anchor in the prologue: Lofi in a suit
+  save('lofi_anchor.glb', [{ name: 'Lofi', mesh: meshGrid(buildAnchor(LOFI_RES), { scale: VOXEL / LOFI_RES, cavity: 6, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.75 } }]);
 }
 
 if (!only || only === 'npc') {
@@ -36,14 +50,28 @@ if (!only || only === 'npc') {
   const NPC_RES = 0.5;
   for (const [file, hat] of [['npc.glb', false], ['npc_hat.glb', true]]) {
     const g = buildNpc(NPC_RES, { hat });
-    save(file, [{ name: 'Npc', mesh: meshGrid(g, { scale: VOXEL / NPC_RES, greedy: true }), material: { roughness: 0.85 } }]);
+    save(file, [{ name: 'Npc', mesh: meshGrid(g, { scale: VOXEL / NPC_RES, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.85 } }]);
   }
 }
 
+if (!only || only === 'wheel') {
+  // the Glow Wheel: frame, turning wheel + lights, one cabin (see tools/wheel.mjs)
+  const { wheel, lights, frame, gondola } = buildWheel();
+  console.log(`wheel voxels: wheel ${wheel.size}, frame ${frame.size}, cabin ${gondola.size}, lights ${lights.size}`);
+  const shade = [0.9, 0.9, 1, 0.65, 0.96, 0.86];
+  save('wheel.glb', [
+    { name: 'Frame', mesh: meshGrid(frame, { scale: WHEEL_VOXEL, cavity: 3, cavityStrength: 0.4, greedy: true, faceShade: shade, skipFace: (x, y, z, n) => n[1] === -1 && y === 0 }), material: { roughness: 0.8 } },
+    { name: 'Wheel', mesh: meshGrid(wheel, { scale: WHEEL_VOXEL, cavity: 2, cavityStrength: 0.35, greedy: true, faceShade: shade }), material: { roughness: 0.7 } },
+    { name: 'WheelLights', mesh: meshGrid(lights, { scale: WHEEL_VOXEL, ao: false, occluders: wheel }), material: { unlit: true } },
+    { name: 'Gondola', mesh: meshGrid(gondola, { scale: WHEEL_VOXEL, cavity: 2, cavityStrength: 0.35, greedy: true, faceShade: shade }), material: { roughness: 0.75 } },
+  ]);
+}
+
 if (!only || only === 'habitat') {
-  const { cliff, ice, solid, lights, cliffHidden, treeHidden, anchors } = buildHabitat();
-  console.log(`habitat voxels: cliff ${cliff.size}, tree ${solid.size} (+${ice.size} ice, ${lights.size} lights)`);
+  const { cliff, ice, solid, lights, hills, cliffHidden, treeHidden, anchors } = buildHabitat();
+  console.log(`habitat voxels: cliff ${cliff.size}, hills ${hills.size}, tree ${solid.size} (+${ice.size} ice, ${lights.size} lights)`);
   save('habitat.glb', [
+    { name: 'Hills', mesh: meshGrid(hills, { scale: HILL_VOXEL, cavity: 2, cavityStrength: 0.35, skipFace: (x, y, z, n) => n[1] === -1, greedy: true, faceShade: [0.9, 0.9, 1, 0.6, 0.97, 0.84] }), material: { roughness: 0.95 } },
     { name: 'Cliff', mesh: meshGrid(cliff, { scale: CLIFF_VOXEL, cavity: 3, cavityStrength: 0.4, occluders: ice, skipFace: cliffHidden, greedy: true }), material: { roughness: 0.92 } },
     { name: 'Ice', mesh: meshGrid(ice, { scale: CLIFF_VOXEL, occluders: cliff, greedy: true }), material: { roughness: 0.18 } },
     { name: 'Tree', mesh: meshGrid(solid, { scale: HABITAT_VOXEL, cavity: 4, cavityStrength: 0.45, skipFace: treeHidden, greedy: true }), material: { roughness: 0.9 } },
@@ -51,8 +79,8 @@ if (!only || only === 'habitat') {
   ]);
   // the world layout the viewer draws (ground, paths, props) plus anchor
   // points for its dynamic lights, all in metres
-  const world = { worldHalf: WORLD_HALF, plaza: PLAZA, lofi: LOFI, paths: PATHS, zones: ZONES, anchors, props: PROPS, bunting: BUNTING, npcs: NPCS, signs: SIGNS, billboard: BILLBOARD, well: WELL,
-    race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, coaster: COASTER, kit: KIT };
+  const world = { worldHalf: WORLD_HALF, plaza: PLAZA, ring: RING, lofi: LOFI, paths: PATHS, zones: ZONES, lands: LANDS, cabins: CABINS, drops: DROPS, penguins: PENGUINS, valley: VALLEY, flakes: FLAKES, games: GAMES, wheel: WHEEL, anchors, props: PROPS, bunting: BUNTING, npcs: NPCS, signs: SIGNS, billboard: BILLBOARD, well: WELL,
+    race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z };
   writeFileSync(join(out, 'world.json'), JSON.stringify(world, null, 1));
   console.log(`world: ${PROPS.length} props, ${NPCS.length} npcs, ${BUNTING.length} bunting strings`);
 }

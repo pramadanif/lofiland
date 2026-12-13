@@ -6,8 +6,9 @@ export class VoxelGrid {
   constructor() {
     this.cells = new Map();
   }
+  // packed into one number (each axis in -4096..4095) so big grids stay small
   static key(x, y, z) {
-    return `${x},${y},${z}`;
+    return ((x + 4096) * 8192 + (y + 4096)) * 8192 + (z + 4096);
   }
   set(x, y, z, color) {
     this.cells.set(VoxelGrid.key(x, y, z), color);
@@ -23,8 +24,8 @@ export class VoxelGrid {
   }
   *entries() {
     for (const [k, c] of this.cells) {
-      const [x, y, z] = k.split(',').map(Number);
-      yield [x, y, z, c];
+      const z = (k % 8192) - 4096, xy = Math.floor(k / 8192);
+      yield [Math.floor(xy / 8192) - 4096, (xy % 8192) - 4096, z, c];
     }
   }
   get size() {
@@ -114,9 +115,11 @@ function occupancy(grids) {
 //   occluders  another grid whose voxels hide faces and cast AO
 //   skipFace   (x, y, z, normal) => true drops a face nobody will see
 //   greedy     merge coplanar neighbours whose four vertex colours match
+//   faceShade  per-direction brightness [+x, -x, +y, -y, +z, -z], baked in
+//              like a voxel-art render (undersides darker, sides a little)
 export function meshGrid(grid, {
   scale = 1, offset = [0, 0, 0], ao = true, cavity = 0, cavityStrength = 0.75,
-  occluders = null, skipFace = null, greedy = false,
+  occluders = null, skipFace = null, greedy = false, faceShade = null,
 } = {}) {
   const solid = occupancy(occluders ? [grid, occluders] : [grid]);
   const faces = []; // { f, x, y, z, rgb: [4][3] as 0..255 ints }
@@ -165,7 +168,7 @@ export function meshGrid(grid, {
           const cc = solid(bx + d[0] + e[0], by + d[1] + e[1], bz + d[2] + e[2]) ? 1 : 0;
           level = s1 && s2 ? 0 : 3 - (s1 + s2 + cc);
         }
-        const a = AO_LEVELS[level] * open;
+        const a = AO_LEVELS[level] * open * (faceShade ? faceShade[fi] : 1);
         rgb.push([...lin.map((c) => Math.round(Math.min(1, c * a) * 255)), tag]);
       }
       faces.push({ fi, x, y, z, rgb });

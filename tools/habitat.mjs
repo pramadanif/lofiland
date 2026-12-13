@@ -1,13 +1,13 @@
-// The two hand-built voxel pieces of Lofi's Winter Den: the terraced ice
-// cliff that closes off the north side (with Lofi's cave in the middle) and
-// the community Christmas tree. The flat ground, the paths and every other
+// The hand-built voxel pieces of Lofi's Winter Den: the terraced ice
+// mountain in the north (with Lofi's cave in the middle), the rolling snow
+// hills that ring the park, and the community Christmas tree. The flat ground, the paths and every other
 // prop come from tools/layout.mjs and are drawn by the viewer.
 //
 // The tree uses HABITAT_VOXEL (0.1 m, matching the ZaddyFi pack); the cliff
 // is a big backdrop, so it uses coarser CLIFF_VOXEL blocks. Voxel y = 0 sits
 // on the ground plane.
 import { VoxelGrid, noise3, rand3 } from './voxel.mjs';
-import { CAVE, CLIFF_Z, TREE, WELL, cliffFrontOffset, cliffTerrace } from './layout.mjs';
+import { CAVE, CLIFF_Z, HILL_VOXEL, MOUNTAIN_HALF, TREE, WELL, cliffFrontOffset, cliffTerrace, hillHeight, mountainEnvelope } from './layout.mjs';
 
 export const HABITAT_VOXEL = 0.1;
 export const CLIFF_VOXEL = 0.2;
@@ -44,7 +44,7 @@ const L = { warm: [255, 210, 130], red: [255, 80, 80], green: [110, 255, 140], b
 const FAIRY = [L.red, L.gold, L.green, L.blue, L.warm];
 
 // ---------------------------------------------------------------- cliff
-const X_HALF = MC(42);
+const X_HALF = MC(MOUNTAIN_HALF);
 const FRONT = MC(CLIFF_Z);
 const BACK = MC(CLIFF_Z - 16);
 
@@ -52,11 +52,12 @@ const BACK = MC(CLIFF_Z - 16);
 const frontAt = (x) => FRONT + cliffFrontOffset(x);
 
 // Three clean terraces stepping back from the front face; their edges wave
-// gently so the lines read as rock, not as a wall.
+// gently so the lines read as rock, not as a wall. Towards both ends the
+// whole mountain sinks into the hills.
 function cliffHeight(x, z) {
   const f = frontAt(x);
   if (z > f) return 0;
-  return MC(cliffTerrace(x, (f - z) * CLIFF_VOXEL)); // d: metres behind the front face
+  return MC(cliffTerrace(x, (f - z) * CLIFF_VOXEL) * mountainEnvelope(x * CLIFF_VOXEL)); // d: metres behind the front face
 }
 
 const CAVE_BACK = MC(CLIFF_Z - CAVE.depth);
@@ -71,6 +72,7 @@ const nearCave = (x, z) => Math.abs(x - MC(CAVE.x)) <= MC(CAVE.width / 2) + 6 &&
 
 export function buildHabitat() {
   const cliff = new VoxelGrid(); // CLIFF_VOXEL
+  const hills = new VoxelGrid(); // HILL_VOXEL
   const ice = new VoxelGrid(); // CLIFF_VOXEL
   const solid = new VoxelGrid(); // HABITAT_VOXEL: the tree
   const lights = new VoxelGrid(); // HABITAT_VOXEL
@@ -96,6 +98,47 @@ export function buildHabitat() {
         cliff.set(x, y, z, col);
       }
     }
+
+  // ------------------------------------------------------------ hills
+  // A heightfield of chunky snow voxels round the valley. Only the shell is
+  // filled (down to the lowest neighbour); wherever the mountain stands
+  // taller the hill gives way to it. Each step shows a thin band of packed
+  // snow under the fresh top layer, with grey rock breaking through here
+  // and there on the steeper slopes.
+  {
+    const HV = HILL_VOXEL, R = Math.round;
+    const top = (i, k) => {
+      const x = (i + 0.5) * HV, z = (k + 0.5) * HV;
+      const h = hillHeight(x, z);
+      if (!h) return 0;
+      const cx = Math.floor(x / CLIFF_VOXEL), cz = Math.floor(z / CLIFF_VOXEL);
+      if (cx >= -X_HALF && cx < X_HALF && z / CLIFF_VOXEL >= BACK && cliffHeight(cx, cz) * CLIFF_VOXEL >= h) return 0;
+      return R(h / HV);
+    };
+    const I = R(56 / HV), K0 = R((CLIFF_Z - 24) / HV), K1 = R(92 / HV);
+    const tops = new Map();
+    const T = (i, k) => {
+      const key = i * 4096 + k;
+      if (!tops.has(key)) tops.set(key, top(i, k));
+      return tops.get(key);
+    };
+    const HSNOW = [[246, 250, 255], [236, 243, 252]], HPACK = [[214, 226, 242], [204, 218, 238]], HROCK = [[132, 144, 166], [112, 124, 146]];
+    for (let i = -I; i < I; i++)
+      for (let k = K0; k < K1; k++) {
+        const h = T(i, k);
+        if (!h) continue;
+        const low = Math.max(0, Math.min(T(i + 1, k), T(i - 1, k), T(i, k + 1), T(i, k - 1)) - 1);
+        const steep = h - low > 3;
+        for (let y = Math.min(low, h - 1); y < h; y++) {
+          const r = rand3(i, y, k, 41);
+          let col;
+          if (y === h - 1) col = HSNOW[noise3(i * 0.15, 0, k * 0.15, 42) > 0.3 ? 1 : 0];
+          else if (steep && noise3(i * 0.12, y * 0.3, k * 0.12, 43) > 0.25) col = HROCK[r > 0.5 ? 1 : 0];
+          else col = HPACK[r > 0.6 ? 1 : 0];
+          hills.set(i, y, k, col);
+        }
+      }
+  }
 
   // ------------------------------------------------------------ LOFI
   // giant letters standing on the top terrace above the cave, Lofi blue with
@@ -136,7 +179,7 @@ export function buildHabitat() {
   }
 
   // frozen waterfalls cascading down every terrace face at a few spots
-  for (const [cx, hw] of [[MC(-12), 4], [MC(13.5), 5], [MC(-22), 3], [MC(22.5), 4]])
+  for (const [cx, hw] of [[MC(-10.5), 4], [MC(11), 4]])
     for (let x = cx - hw - 2; x <= cx + hw + 2; x++) {
       const w = hw + Math.round(1.5 * Math.sin(x * 0.9));
       if (Math.abs(x - cx) > w) continue;
@@ -252,7 +295,7 @@ export function buildHabitat() {
 
   const V = HABITAT_VOXEL;
   return {
-    cliff, ice, solid, lights, cliffHidden, treeHidden,
+    cliff, ice, solid, lights, hills, cliffHidden, treeHidden,
     anchors: {
       tree: [TREE[0], (starY + 0.5) * V, TREE[1]],
       cave: [CAVE.x, 0.7, CLIFF_Z - CAVE.depth + 2],

@@ -23,6 +23,9 @@ const need = (path) => {
 const ZADDY = join(vendor, 'zaddyfi-winter-holidays', 'Voxel_Christmas_Winter_Holidays', 'GLB');
 const COLD = join(vendor, 'makovice-cold-biome', 'ColdBiomFree');
 const COLD_DIRS = { MediumStone: 'Stones', DecoratedStone: 'Stones', Icycle: 'Icycles', AliveBush: 'Bushes' };
+const TOWN = join(vendor, 'zaddyfi-town-village', 'Voxel_Town_Village_Kit', 'GLB');
+const townOut = join(root, 'public', 'models', 'town');
+mkdirSync(townOut, { recursive: true });
 const KENNEY = join(vendor, 'kenney-coaster-kit', 'Models', 'GLB format');
 const kenneyOut = join(root, 'public', 'models', 'kenney');
 mkdirSync(join(kenneyOut, 'Textures'), { recursive: true });
@@ -30,7 +33,9 @@ mkdirSync(join(kenneyOut, 'Textures'), { recursive: true });
 const world = JSON.parse(readFileSync(join(root, 'public', 'models', 'world.json'), 'utf8'));
 const used = [...new Set(world.props.map((p) => p.model))].sort();
 for (const model of used) {
-  if (model.startsWith('kn:')) {
+  if (model.startsWith('tv:')) {
+    copyFileSync(need(join(TOWN, `${model.slice(3)}.glb`)), join(townOut, `${model.slice(3)}.glb`));
+  } else if (model.startsWith('kn:')) {
     copyFileSync(need(join(KENNEY, `${model.slice(3)}.glb`)), join(kenneyOut, `${model.slice(3)}.glb`));
   } else if (model.startsWith('cb:')) {
     // Makovice models are MagicaVoxel OBJ + MTL + palette PNG
@@ -40,6 +45,10 @@ for (const model of used) {
     copyFileSync(need(join(ZADDY, `${model}.glb`)), join(props, `${model}.glb`));
   }
 }
+// the penguins are posed part by part, so the viewer loads the rig-ready file
+const animalsOut = join(root, 'public', 'models', 'animals');
+mkdirSync(animalsOut, { recursive: true });
+copyFileSync(need(join(vendor, 'zaddyfi-animals', 'Voxel_Animals_Farm_Forest_Wild', 'GLB_Rigged', 'penguin.glb')), join(animalsOut, 'penguin.glb'));
 // the coaster itself (track tiles, supports, cars) is placed by the viewer
 for (const name of ['coaster-steel-track', 'support-small', 'coaster-train-front', 'coaster-train'])
   copyFileSync(need(join(KENNEY, `${name}.glb`)), join(kenneyOut, `${name}.glb`));
@@ -55,7 +64,7 @@ for y in range(256, 384):
         px[x, y] = (min(255, b + 30), int(g * 0.35), int(r * 0.45))
 im.save(sys.argv[2])
 `, need(join(KENNEY, 'Textures', 'colormap.png')), join(kenneyOut, 'Textures', 'colormap.png')]);
-console.log(`props: ${used.length} models -> public/models/props (+ Kenney coaster kit)`);
+console.log(`props: ${used.length} models -> public/models/{props,town,kenney}`);
 
 // ---------------------------------------------------------------- audio
 const TRACKS = {

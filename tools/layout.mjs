@@ -1,35 +1,60 @@
-// Static world layout for Lofi's Winter Den: one flat snowy valley, a round
-// plaza in the middle, four straight paths, one zone at the end of each, and
-// an ice cliff with Lofi's cave closing off the north side. Everything is in
-// metres on the ground plane (x east, z south, y up); Lofi faces +z, towards
-// the entrance and the default camera.
+// Static world layout for Lofi's Winter Den, laid out like a theme park:
+// a hub (Santa Plaza) with the statue and the community tree, a wide ring
+// promenade round it (the Flurry Loop), and six lands outside the ring, each
+// gathered round one landmark you can see from the loop. Main Street runs
+// south from the hub to the gate, the Well of Light sits on the north spoke
+// in front of Lofi's cave, and dense pine forest fills every gap between the
+// lands, the way the old snow-town maps did it. Everything is in metres on
+// the ground plane (x east, z south, y up); Lofi faces +z, towards the gate.
 //
-// Props are CC0 models (ZaddyFi winter pack, Makovice Cold Biome) the viewer
-// instances; this file only decides where each one stands. See CREDITS.md.
+// Rolling pine-covered snow hills ring the whole park; only the ice mountain
+// with Lofi's cave breaks through them in the north.
+//
+// Props are CC0 models (ZaddyFi winter pack and Town & Village kit, Makovice
+// Cold Biome, Kenney Coaster Kit) the viewer instances; this file only
+// decides where each one stands. See CREDITS.md.
+
+import { noise3 } from './voxel.mjs';
 
 export const WORLD_HALF = 30;
-export const PLAZA = { center: [0, 0], radius: 6 };
-export const LOFI = [0, 0.8];
+export const PLAZA = { center: [0, 0], radius: 8 }; // the hub: Santa statue and the community tree
+export const RING = { radius: 15, w: 1.3 }; // the Flurry Loop: centreline radius, half width
+export const LOFI = [0, 18]; // where the player starts: Main Street, facing the plaza
+export const SANTA = { pos: [0.6, 0.2], scale: 3, rot: Math.PI / 4 }; // Santa Lofi statue, faces south-east
 export const TREE = [-4.5, -3]; // the community Christmas tree
 export const CLIFF_Z = -22; // front face of the ice cliff
 export const CAVE = { x: 0, width: 4.4, height: 3.4, depth: 7 };
-export const PATH_HALF = 1;
-export const WELL = [7, -18.4]; // Lofi Foundation's Well of Light
-export const BILLBOARD = { pos: [-7, -19], w: 4.4, h: 2.4, y: 1.6 };
+export const PATH_HALF = 1.3; // spokes and Main Street
+const SPUR_HALF = 1; // ring -> land paths
+// Lofi Foundation's Well of Light: the point of the festival, so it sits on
+// the main axis (gate -> Santa statue -> well -> Lofi's cave, LOFI above),
+// where the north spoke meets the loop
+export const WELL = [0, -15];
+export const WELL_PLAZA = 3.8;
+export const BILLBOARD = { pos: [-7.5, -19], w: 4.4, h: 2.4, y: 1.6 };
 
 // ---------------------------------------------------------------- festival grounds
-// South of the gate: a sleigh-race stadium and the Avalanche roller coaster.
+// South of the gate, laid out like a fairground midway: a straight boulevard
+// from the gate to the Festival Stage, the Avalanche coaster in its own land
+// to the west, the sleigh-race stadium to the east with its grandstand
+// facing the track, so nothing crosses over anything else.
 // Stadium centreline: two straights of 2*half joined by half circles of radius r.
-export const RACE = { center: [6, 47], half: 9, radius: 7, width: 3.2 };
-export const GRANDSTAND = { x0: 1.5, x1: 14.5, z: 37.2, tiers: 3, step: [0.45, 0.8] }; // front edge z, tier rise/depth
-export const SCOREBOARD = { pos: [17.4, 36.8], w: 2.6, h: 1.4, y: 2.2 };
+export const RACE = { center: [18, 47], half: 5, radius: 6, width: 3.2 };
+export const GRANDSTAND = { x0: 12, x1: 24, z: 38.6, tiers: 3, step: [0.45, 0.8] }; // front edge z, tier rise/depth
+export const SCOREBOARD = { pos: [4.3, 47], rot: -Math.PI / 2, w: 2.6, h: 1.4, y: 2.2 }; // faces the boulevard
 export const STATION = { x0: -18.5, x1: -7.5, z: 31, deck: 0.48 }; // deck: height of the kit's platform tiles
 export const KIT = 1.6; // Kenney Coaster Kit units -> metres
-// Avalanche coaster: closed Catmull-Rom loop through these points (x, y, z)
+export const STAGE = [0, 61]; // the plaza at the end of the boulevard
+// the Glow Wheel (tools/wheel.mjs), east of the stage, its boarding steps
+// facing north up the boulevard; rot turns the model (built facing +z)
+export const WHEEL = { pos: [19, 61.5], rot: Math.PI };
+// Avalanche coaster: closed Catmull-Rom loop through these points (x, y, z):
+// out of the station, up the lift hill along the west edge, a big drop along
+// the south, a camel hump, an S-bend through the middle and home
 export const COASTER = [
-  [-7.5, 0.05, 31], [-18.5, 0.05, 31], [-23.5, 1.6, 33.2], [-25.6, 7.5, 38.5], [-25.6, 12, 44.5], [-24.8, 14.6, 50],
-  [-21.5, 12.8, 55.5], [-15.5, 3.2, 59.5], [-8, 2.6, 61], [-1.5, 7.2, 61.5], [5, 3.4, 61.5], [12, 8.6, 60.8],
-  [19, 4.4, 59.6], [25, 6.6, 55], [27.2, 10.2, 48], [26, 7.4, 40.5], [21, 4.2, 34.8], [13, 4.8, 32.4], [3, 3.6, 31.6],
+  [-7.5, 0.05, 31], [-18.5, 0.05, 31], [-23.5, 1.6, 33.2], [-26.6, 7, 38.5], [-27.2, 12, 45], [-26.2, 14.6, 51.5],
+  [-22.5, 12.5, 58], [-17, 3.5, 62], [-12, 2.6, 63], [-7.8, 6.8, 60], [-7, 4.2, 54], [-12, 6.5, 50],
+  [-16, 3, 44.5], [-11, 4.5, 39.5], [-6.6, 2.4, 36.5], [-5.8, 0.6, 33],
 ];
 export const RACERS = [
   { name: 'MINTY', fur: '#d6fff0', face: '#46c2b4', accent: '#2aa860' },
@@ -69,34 +94,99 @@ export const cliffTerrace = (x, d) => {
   return d < 3.6 + w ? 4.6 : d < 7.6 + w * 1.4 ? 8 : 11.5 + w * 1.6;
 };
 
-// straight paths (polyline + half width)
-export const PATHS = [
-  { name: 'entrance', pts: [[0, PLAZA.radius - 0.5], [0, 27]], w: PATH_HALF },
-  { name: 'cave', pts: [[0, -PLAZA.radius + 0.5], [0, CLIFF_Z - 1]], w: PATH_HALF },
-  { name: 'snowball', pts: [[-PLAZA.radius + 0.5, 0], [-13, 0]], w: PATH_HALF },
-  { name: 'rink', pts: [[PLAZA.radius - 0.5, 0], [12, 0]], w: PATH_HALF },
-  { name: 'sled', pts: [[-3.8, 4.6], [-12, 13]], w: 0.8 },
-  { name: 'market', pts: [[3.8, 4.6], [12, 13]], w: 0.8 },
-  { name: 'candy', pts: [[-PATH_HALF, -13], [-12, -13]], w: 0.8 },
-  { name: 'pen', pts: [[PATH_HALF, -13], [12, -13]], w: 0.8 },
-  { name: 'south', pts: [[-21, 20.4], [21, 20.4]], w: 0.8 },
-  // through the gate to the festival grounds: the grandstand and the coaster station
-  { name: 'festival', pts: [[0, 26], [0, 37.6]], w: PATH_HALF },
-  { name: 'station', pts: [[0, 29.2], [-18.5, 29.2]], w: 0.8 },
-  { name: 'promenade', pts: [[0, 37.6], [17, 37.6]], w: 0.8 },
-];
-
-// zones at the end of each path: x0, z0, x1, z1
-export const ZONES = {
-  snowball: [-22, -5, -13, 5], // Snowball Toss
-  rink: [12, -4, 22, 4], // Ice Glide
-  sled: [-17, 11, -9, 19], // Sled Dash
-  market: [9, 11, 17, 19], // gifts, cocoa, the reindeer
-  candy: [-22, -18, -12, -8], // gingerbread house and cookie friends
-  pen: [12, -18, 22, -8], // the fawns
-  marketRow: [4, 21.4, 22, 24.6], // Christmas market stalls along the south
-  parade: [-22, 21.4, -4, 24.6], // snowman parade
+// the ice mountain is only as wide as it needs to be for the cave and the
+// LOFI letters: full height within 10 m of the axis, sinking into the hills by 16 m
+export const MOUNTAIN_HALF = 16;
+export const mountainEnvelope = (xm) => {
+  const t = Math.min(1, Math.max(0, (Math.abs(xm) - 10) / (MOUNTAIN_HALF - 10)));
+  return 1 - t * t * (3 - 2 * t);
 };
+
+// ---------------------------------------------------------------- hills
+// Height (m) of the snow hills: zero inside the valley, rising to about
+// 10 m over the first 15 m outside it, with a slow roll so the skyline
+// isn't a ruler. The valley is a rounded box, a little wider round the
+// festival grounds. HILL_VOXEL: the hills' (chunky) voxel size.
+export const HILL_VOXEL = 0.4;
+export const VALLEY = [[-27.5, CLIFF_Z - 0.5], [27.5, CLIFF_Z - 0.5], [27.5, 22], [31.5, 32], [31.5, 67.5], [-31.5, 67.5], [-31.5, 32], [-27.5, 22]];
+export const hillOut = (x, z) => {
+  const s = Math.min(1, Math.max(0, (z - 22) / 10));
+  const dx = Math.abs(x) - (27.5 + 4 * s * s * (3 - 2 * s)), dz = Math.max(z - 67.5, CLIFF_Z - 0.5 - z);
+  return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
+};
+export const hillHeight = (x, z) => {
+  const d = hillOut(x, z);
+  if (d <= 0) return 0;
+  const roll = noise3(x * 0.07, 0, z * 0.07, 31) * 2.6 + noise3(x * 0.19, 0, z * 0.19, 32) * 0.8;
+  return Math.max(0, 10.5 * (1 - Math.exp(-d / 6)) + roll * Math.min(1, d / 6));
+};
+// the top of the hill voxel column under (x, z), for standing things on it
+export const hillTop = (x, z) => {
+  const cx = (Math.floor(x / HILL_VOXEL) + 0.5) * HILL_VOXEL, cz = (Math.floor(z / HILL_VOXEL) + 0.5) * HILL_VOXEL;
+  return Math.round(hillHeight(cx, cz) / HILL_VOXEL) * HILL_VOXEL;
+};
+
+// ---------------------------------------------------------------- lands
+// zones: x0, z0, x1, z1 (fenced or tiled areas)
+export const ZONES = {
+  snowball: [-25.5, -4.5, -18, 4.5], // Snowball Yard
+  rink: [17.5, -4, 25.5, 4], // Ice Rink
+  pen: [11.5, -20, 19.5, -12.5], // Reindeer Stable paddock
+  candy: [-22, -20, -12, -11], // Candy Corner: gingerbread cottage
+};
+// every named area, for the minimap and the "you are here" banner; the
+// viewer picks the smallest circle the player stands in
+export const LANDS = [
+  { id: 'plaza', name: 'Santa Plaza', center: [0, 0], r: PLAZA.radius, color: '#e0283a' },
+  { id: 'well', name: 'Well of Light', center: WELL, r: WELL_PLAZA + 0.6, color: '#5fc0f0' },
+  { id: 'cave', name: "Lofi's Cave", center: [0, CLIFF_Z - 3], r: 4, color: '#9fd0f0' },
+  { id: 'snowball', name: 'Snowball Yard', center: [-21.5, 0], r: 5.6, color: '#ffffff' },
+  { id: 'rink', name: 'Ice Rink', center: [21.5, 2], r: 6.5, color: '#8fe0ff' },
+  { id: 'stable', name: 'Reindeer Stable', center: [18.5, -16.2], r: 6.5, color: '#c8874a' },
+  { id: 'candy', name: 'Candy Corner', center: [-17, -15.5], r: 5.8, color: '#ff8fc8' },
+  { id: 'market', name: 'Christmas Market', center: [18.5, 19.5], r: 5.8, color: '#f2b632' },
+  { id: 'campfire', name: 'Campfire Hill', center: [-18.5, 19.5], r: 5.8, color: '#ff8a2a' },
+  { id: 'main', name: 'Main Street', center: [0, 21.5], r: 5.6, color: '#2aa860' },
+  { id: 'festival', name: 'Festival Grounds', center: [0, 46], r: 22, color: '#9a4ae0' },
+  { id: 'coaster', name: 'Avalanche Coaster', center: [-15, 44], r: 10, color: '#e0a050' },
+  { id: 'race', name: 'Sleigh Race', center: RACE.center, r: 11, color: '#9a4ae0' },
+  { id: 'stage', name: 'Festival Stage', center: STAGE, r: 5.5, color: '#f2b632' },
+  { id: 'wheel', name: 'Glow Wheel', center: WHEEL.pos, r: 6, color: '#ff8fc8' },
+];
+const land = (id) => LANDS.find((l) => l.id === id).center;
+
+// ---------------------------------------------------------------- paths
+// polyline + half width; a zero-length segment is drawn as a round plaza
+const R = RING.radius;
+const ringPts = Array.from({ length: 73 }, (_, i) => {
+  const a = (i / 72) * Math.PI * 2;
+  return [+(Math.cos(a) * R).toFixed(3), +(Math.sin(a) * R).toFixed(3)];
+});
+// from the loop straight out to a land, stopping `stop` metres short of (lx, lz)
+const spur = (name, [lx, lz], stop = 0) => {
+  const d = Math.hypot(lx, lz), ux = lx / d, uz = lz / d;
+  return { name, pts: [[+(ux * R).toFixed(3), +(uz * R).toFixed(3)], [+(lx - ux * stop).toFixed(3), +(lz - uz * stop).toFixed(3)]], w: SPUR_HALF };
+};
+const PEN_GATE = [15.5, -12.5];
+const CANDY_GATE = [-17, -11.4];
+export const PATHS = [
+  { name: 'loop', pts: ringPts, w: RING.w },
+  { name: 'main', pts: [[0, PLAZA.radius - 0.5], [0, 27]], w: PATH_HALF },
+  { name: 'cave', pts: [[0, -PLAZA.radius + 0.5], [0, CLIFF_Z - 1]], w: PATH_HALF },
+  { name: 'west', pts: [[-PLAZA.radius + 0.5, 0], [ZONES.snowball[2], 0]], w: PATH_HALF },
+  { name: 'east', pts: [[PLAZA.radius - 0.5, 0], [ZONES.rink[0], 0]], w: PATH_HALF },
+  { name: 'wellPlaza', pts: [WELL, WELL], w: WELL_PLAZA },
+  spur('stable', PEN_GATE),
+  spur('candy', CANDY_GATE),
+  spur('market', land('market'), 2.4),
+  spur('campfire', land('campfire'), 3.6),
+  // through the gate: the festival boulevard, the stage plaza, the coaster station
+  { name: 'festival', pts: [[0, 26], STAGE], w: PATH_HALF },
+  { name: 'stagePlaza', pts: [STAGE, STAGE], w: 4 },
+  { name: 'station', pts: [[0, 29.2], [-18.5, 29.2]], w: 0.8 },
+  { name: 'grandstand', pts: [[0, 40.2], [GRANDSTAND.x1, 40.2]], w: 0.7 },
+  { name: 'wheel', pts: [[1.3, 58.7], [WHEEL.pos[0], 58.7]], w: 0.9 },
+];
 
 const props = [];
 // rot: yaw; tilt: pitch about the model's own x axis (roof panels)
@@ -106,39 +196,92 @@ const place = (model, x, z, { rot = 0, scale = 1, y = 0, tilt = 0 } = {}) =>
 const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 // tiny deterministic jitter so rows don't look stamped
 const jitter = (i, k = 1) => (Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1) * 0.5;
+// a point (lx, lz) in the frame of something at (x, z) turned by rot
+const local = (x, z, rot, lx, lz) => [x + lx * Math.cos(rot) + lz * Math.sin(rot), z - lx * Math.sin(rot) + lz * Math.cos(rot)];
 
-// ---------------------------------------------------------------- plaza
+// ---------------------------------------------------------------- cabins
+// Log cabins from the Town & Village kit (4.4 x 5.5 m, door on the +z porch),
+// each dressed for Christmas. chimney: world position of the chimney top,
+// for the viewer's smoke.
+const CABIN = { model: 'tv:house_log_cabin', half: [2.2, 2.75], chimney: [1.4, 6.05, -1.25] };
+export const CABINS = [
+  { id: 'gift', name: 'Gift Shop', pos: [-5.7, 21], rot: Math.PI / 2 },
+  { id: 'cocoa', name: 'Cocoa Lodge', pos: [5.7, 21], rot: -Math.PI / 2 },
+  { id: 'skate', name: 'Skate Shack', pos: [21.5, 9.6], rot: Math.PI },
+  { id: 'stable', name: 'Reindeer Stable', pos: [22.9, -16.2], rot: -Math.PI / 2 },
+].map((c) => {
+  const [x, z] = c.pos, [cx, cz] = local(x, z, c.rot, CABIN.chimney[0], CABIN.chimney[2]);
+  return { ...c, half: CABIN.half, chimney: [+cx.toFixed(2), CABIN.chimney[1], +cz.toFixed(2)] };
+});
+for (const { pos: [x, z], rot } of CABINS) {
+  place(CABIN.model, x, z, { rot });
+  const at = (m, lx, lz, o = {}) => { const [px, pz] = local(x, z, rot, lx, lz); place(m, px, pz, { rot, ...o }); };
+  for (const lx of [-1, 1]) at('lights_string_multi', lx, 2.85, { y: 2.15 }); // along the porch roof
+  at('lantern_candle', 2, 3.2, { scale: 1.1 });
+  at('wreath_classic', 0, 2.8, { y: 4.1, scale: 1.1 });
+}
+
+// ---------------------------------------------------------------- santa plaza
 const GIFTS = ['gift_red_gold', 'gift_green_stripes', 'gift_blue_dots', 'gift_purple_tall', 'gift_teal_flat', 'gift_pink_small', 'gift_round_red', 'presents_pile_small'];
 GIFTS.forEach((m, i) => {
-  const a = Math.PI * (0.15 + (i / (GIFTS.length - 1)) * 0.75); // front arc of the tree
+  const a = Math.PI * (0.5 + (i / (GIFTS.length - 1)) * 0.9); // west arc of the tree, clear of the statue
   const r = 2.6 + (i % 2) * 0.5;
   place(m, TREE[0] + Math.cos(a) * r, TREE[1] + Math.sin(a) * r, { rot: i * 0.7, scale: 1.4 });
 });
-place('igloo', 5, -3.4, { rot: facing(5, -3.4, 0, 2), scale: 1 });
-// the plaza rim: little decorated trees and giant baubles between the paths
-// (paths leave at 0°, 45°, 90°, 135°, 180° and 270°)
+// the plaza rim: little decorated trees and giant baubles between the spokes
 [[22, 'xmas_tree_small'], [67, 'ornament_ball_red'], [112, 'ornament_ball_gold'], [158, 'xmas_tree_small'],
- [292, 'xmas_tree_small'], [315, 'ornament_ball_striped'], [338, 'xmas_tree_small'], [247, 'ornament_ball_blue']].forEach(([deg, m]) => {
+ [202, 'xmas_tree_small'], [247, 'ornament_ball_blue'], [292, 'ornament_ball_striped'], [338, 'xmas_tree_small']].forEach(([deg, m]) => {
   const a = (deg * Math.PI) / 180, r = PLAZA.radius + 0.7;
-  const ball = m.startsWith('ornament');
-  place(m, Math.cos(a) * r, Math.sin(a) * r, { rot: a, scale: ball ? 6 : 1.25 });
+  place(m, Math.cos(a) * r, Math.sin(a) * r, { rot: a, scale: m.startsWith('ornament') ? 6 : 1.25 });
 });
 
-// ---------------------------------------------------------------- paths
-for (const z of [9, 14, 19, 24]) for (const s of [-1, 1]) place('lantern_post', s * 2, z, { rot: -s * Math.PI / 2, scale: 0.6 });
-for (const z of [-9, -14, -19]) for (const s of [-1, 1]) place('lantern_post', s * 2, z, { rot: -s * Math.PI / 2, scale: 0.6 });
-// candy lane: giant lollipops between the entrance lanterns
-for (const z of [11.5, 16.5, 21.5]) for (const s of [-1, 1]) place('lollipop_swirl', s * 2.1, z, { rot: s > 0 ? 0 : Math.PI, scale: 4 });
-// entrance gate: a pair of big candy canes
+// ---------------------------------------------------------------- the flurry loop
+// street lamps along the inner edge, and between the plaza and the loop an
+// open snow lawn with a decorated tree and presents in each quarter
+for (let k = 0; k < 12; k++) {
+  if (k === 8 || k === 9) continue; // the well plaza has its own lanterns
+  const a = ((15 + k * 30) * Math.PI) / 180, r = R - RING.w - 0.5;
+  place('tv:street_lamp', Math.cos(a) * r, Math.sin(a) * r, { rot: -a - Math.PI / 2, scale: 0.8 });
+}
+for (const deg of [45, 135, 225, 315]) {
+  const a = (deg * Math.PI) / 180, x = Math.cos(a) * 11, z = Math.sin(a) * 11;
+  place('xmas_tree_small', x, z, { rot: a, scale: 1.5 });
+  place(deg % 180 === 45 ? 'gift_red_gold' : 'gift_blue_dots', x + Math.cos(a + 1.2) * 1.2, z + Math.sin(a + 1.2) * 1.2, { rot: a, scale: 1.3 });
+  place('presents_pile_small', x + Math.cos(a - 1.3) * 1.2, z + Math.sin(a - 1.3) * 1.2, { rot: -a, scale: 1.2 });
+  place('snow_bush', x - Math.cos(a) * 1.6, z - Math.sin(a) * 1.6, { rot: deg, scale: 0.6 });
+}
+
+// ---------------------------------------------------------------- main street
+// gate -> plaza, lined with lanterns, giant lollipops and the two cabins
+for (const z of [16, 25.5]) for (const s of [-1, 1]) place('lantern_post', s * 2, z, { rot: -s * Math.PI / 2, scale: 0.6 });
+for (const z of [18, 23.8]) for (const s of [-1, 1]) place('lollipop_swirl', s * 2.1, z, { rot: s > 0 ? 0 : Math.PI, scale: 4 });
 place('candy_cane_yard', -1.8, 26.5, { rot: 0, scale: 2.2 });
 place('candy_cane_yard', 1.8, 26.5, { rot: Math.PI, scale: 2.2 });
-// cave mouth and the hearth inside
+// outside the Gift Shop and the Cocoa Lodge
+place('presents_pile_small', -2.7, 17.6, { rot: 0.4, scale: 1.2 });
+place('gift_bag_red', -3, 24.3, { rot: 0.6, scale: 1.3 });
+place('festive_table', 3.1, 23.8, { rot: -Math.PI / 2 });
+place('hot_cocoa_mug', 3.0, 23.5, { y: 1.02, scale: 2 });
+place('hot_cocoa_whipped', 3.2, 24.1, { y: 1.02, scale: 2, rot: 2 });
+place('snowman_earmuffs', 3, 17.4, { rot: -Math.PI / 2, scale: 0.7 });
+
+// ---------------------------------------------------------------- cave and well
 place('lantern_candle', -CAVE.width / 2 - 0.7, CLIFF_Z + 0.6, { scale: 1.4 });
 place('lantern_candle', CAVE.width / 2 + 0.7, CLIFF_Z + 0.6, { scale: 1.4 });
 place('fireplace_stone', 0, CLIFF_Z - CAVE.depth + 1.2, { scale: 1.1 });
 place('wreath_classic', 0, CLIFF_Z + 0.12, { y: CAVE.height + 0.25, scale: 1.2 });
+for (const s of [-1, 1]) place('lantern_post', s * 2, -19.9, { rot: -s * Math.PI / 2, scale: 0.6 });
+// the well itself is voxels (tools/habitat.mjs); round it, the lanterns that
+// light up when you light the well
+for (let i = 0; i < 6; i++) {
+  const a = (i / 6) * Math.PI * 2 + 0.3;
+  place('lantern_candle', WELL[0] + Math.cos(a) * 2.6, WELL[1] + Math.sin(a) * 2.6, { scale: 1.2, rot: -a });
+}
+// the notice board: a wreath on top and garland along the snowy frame
+place('wreath_classic', BILLBOARD.pos[0], BILLBOARD.pos[1] + 0.22, { y: BILLBOARD.y + BILLBOARD.h + 0.22, scale: 0.9 });
+for (const dx of [-1.28, 1.28]) place('garland_lit', BILLBOARD.pos[0] + dx, BILLBOARD.pos[1] + 0.2, { y: BILLBOARD.y + BILLBOARD.h + 0.18, scale: 1 });
 
-// ---------------------------------------------------------------- snowball yard
+// ---------------------------------------------------------------- snowball yard (west)
 {
   const [x0, z0, x1, z1] = ZONES.snowball;
   place('snowman_top_hat', x0 + 2, 0, { rot: Math.PI / 2, scale: 0.85 });
@@ -148,15 +291,17 @@ place('wreath_classic', 0, CLIFF_Z + 0.12, { y: CAVE.height + 0.25, scale: 1.2 }
   place('snow_fort_wall', x1 - 2, 2.6, { rot: Math.PI / 2 });
   place('snowball_pile', x1 - 1, -1.4, { scale: 1.5 });
   place('snowball_pile', x1 - 1, 1.4, { scale: 1.5 });
-  // picket fence on three sides, open towards the plaza
+  // picket fence on three sides, open towards the loop
   for (let x = x0 + 1.1; x < x1; x += 2.2) {
     place('fence_picket_snow', x, z0 - 0.3);
     place('fence_picket_snow', x, z1 + 0.3);
   }
   for (let z = z0 + 1.1; z < z1; z += 2.2) place('fence_picket_snow', x0 - 0.3, z, { rot: Math.PI / 2 });
+  // the landmark: an igloo just north of the yard
+  place('igloo', -22.6, -7.8, { rot: facing(-22.6, -7.8, -15, -3), scale: 1.2 });
 }
 
-// ---------------------------------------------------------------- ice rink
+// ---------------------------------------------------------------- ice rink (east)
 {
   const [x0, z0, x1, z1] = ZONES.rink;
   for (let x = x0 + 1; x < x1; x += 2) {
@@ -168,36 +313,35 @@ place('wreath_classic', 0, CLIFF_Z + 0.12, { y: CAVE.height + 0.25, scale: 1.2 }
     place('rink_border_straight', x1 + 0.15, z, { rot: -Math.PI / 2 });
     if (Math.abs(z) > 1.5) place('rink_border_straight', x0 - 0.15, z, { rot: Math.PI / 2 }); // gap = entrance
   }
-  place('rink_bench', (x0 + x1) / 2 - 2, z1 + 1.6, { rot: Math.PI });
-  place('rink_bench', (x0 + x1) / 2 + 2, z1 + 1.6, { rot: Math.PI });
-  place('ice_skates', (x0 + x1) / 2, z1 + 1.4, { rot: 0.4, scale: 1.3 });
-  // coloured string lights along the long borders
+  place('rink_bench', (x0 + x1) / 2 - 2.6, z1 + 1.3, { rot: Math.PI });
+  place('ice_skates', (x0 + x1) / 2 + 2.4, z1 + 1.3, { rot: 0.4, scale: 1.3 });
   for (let x = x0 + 1; x < x1; x += 2) {
     place('lights_string_multi', x, z0 - 0.15, { y: 0.8 });
     place('lights_string_multi', x, z1 + 0.15, { y: 0.8, rot: Math.PI });
   }
 }
 
-// ---------------------------------------------------------------- sled station
+// ---------------------------------------------------------------- reindeer stable (north-east)
 {
-  const [x0, z0, x1, z1] = ZONES.sled;
-  place('sleigh', x0 + 2.5, z0 + 3, { rot: facing(x0 + 2.5, z0 + 3, 0, 0), scale: 1.3 });
-  place('toboggan_red', x0 + 5.5, z0 + 5.5, { rot: 0.9, scale: 1.2 });
-  place('sled_wood', x0 + 6, z0 + 2, { rot: 0.5, scale: 1.2 });
-  place('presents_pile_small', x0 + 1.6, z0 + 5.8, { rot: 0.3, scale: 1.3 });
+  const [x0, z0, x1, z1] = ZONES.pen;
+  for (let x = x0 + 1.1; x < x1; x += 2.2) {
+    place('fence_rail_snow', x, z0);
+    if (Math.abs(x - PEN_GATE[0]) > 1.2) place('fence_rail_snow', x, z1); // gate on the path
+  }
+  for (let z = z0 + 1.1; z < z1; z += 2.2) {
+    place('fence_rail_snow', x0, z, { rot: Math.PI / 2 });
+    place('fence_rail_snow', x1, z, { rot: Math.PI / 2 });
+  }
+  place('reindeer_fawn', x0 + 2.4, z0 + 2.6, { rot: 0.8, scale: 1.5 });
+  place('reindeer_fawn', x0 + 5.6, z0 + 5.4, { rot: -2.2, scale: 1.5 });
+  place('reindeer_fawn', x0 + 6.2, z0 + 1.8, { rot: 3.6, scale: 1.4 });
+  place('tv:hay_bales', x0 + 1.6, z1 - 1.4, { rot: 0.3 });
+  place('tv:water_trough', x1 - 1.4, z0 + 4.2, { rot: Math.PI / 2 });
+  place('tv:cart_hay', 24.2, -11.4, { rot: -0.4 });
+  place('tv:woodpile', 25, -20.4, { rot: -Math.PI / 2 });
 }
 
-// ---------------------------------------------------------------- market
-{
-  const [x0, z0, x1, z1] = ZONES.market;
-  place('market_cart', x0 + 2.5, z0 + 2.5, { rot: facing(x0 + 2.5, z0 + 2.5, 0, 0), scale: 1.3 });
-  place('festive_table', x0 + 5.5, z0 + 4.5, { rot: facing(x0 + 5.5, z0 + 4.5, 0, 0) });
-  place('reindeer_fawn', x0 + 2, z0 + 5.8, { rot: facing(x0 + 2, z0 + 5.8, 0, 0), scale: 1.5 });
-  place('hot_cocoa_mug', x0 + 5.1, z0 + 4.4, { y: 1.02, scale: 2 });
-  place('hot_cocoa_mug', x0 + 5.9, z0 + 4.7, { y: 1.02, scale: 2, rot: 2 });
-}
-
-// ---------------------------------------------------------------- candy corner
+// ---------------------------------------------------------------- candy corner (north-west)
 // A gingerbread cottage assembled from the ZaddyFi kit pieces (real cookie
 // size, scaled up K times), ringed by candy fence, lollipop trees and gumdrops.
 {
@@ -215,100 +359,64 @@ place('wreath_classic', 0, CLIFF_Z + 0.12, { y: CAVE.height + 0.25, scale: 1.2 }
   at('gb_chimney', 0.08, B + 0.29, -0.07);
   at('gb_gumdrops', -0.12, B, 0.19);
   at('gb_gumdrops', 0.12, B, 0.19, { rot: Math.PI });
-  // candy fence along the front, open in the middle for the path
   for (const lx of [-3.8, -2.3, 2.3, 3.8]) place('gb_candy_fence', hx + lx, z1 - 0.4, { scale: 6 });
   for (const [lx, lz] of [[-4.2, -3.2], [4.2, -3.2], [-4.2, 1], [4.2, 1]]) place('gb_lollipop_tree', hx + lx, hz + lz, { scale: 6, rot: lx });
-  // cookie friends standing guard
   place('gingerbread_man', hx - 2.6, z1 - 1.6, { scale: 6, rot: 0.3 });
   place('gingerbread_woman', hx + 2.6, z1 - 1.6, { scale: 6, rot: -0.3 });
   place('gingerbread_kid', hx + 3.6, z1 - 2.6, { scale: 6, rot: -0.6 });
 }
 
-// ---------------------------------------------------------------- fawn pen
+// ---------------------------------------------------------------- christmas market (south-east)
+// five stalls in a horseshoe round a big tree, open towards the loop
 {
-  const [x0, z0, x1, z1] = ZONES.pen;
-  for (let x = x0 + 1.1; x < x1; x += 2.2) {
-    place('fence_rail_snow', x, z0);
-    place('fence_rail_snow', x, z1);
+  const [cx, cz] = land('market');
+  const open = Math.atan2(-cz, -cx);
+  ['market_cart', 'festive_table', 'tv:market_stall_pottery', 'festive_table', 'market_cart'].forEach((m, i) => {
+    const a = open + ((70 + i * 55) * Math.PI) / 180, x = cx + Math.cos(a) * 4, z = cz + Math.sin(a) * 4;
+    place(m, x, z, { rot: facing(x, z, cx, cz), scale: m === 'market_cart' ? 1.4 : 1 });
+    if (m === 'festive_table') {
+      place(i === 1 ? 'cookies_and_milk' : 'hot_cocoa_whipped', x, z, { y: 1.02, scale: 1.8, rot: facing(x, z, cx, cz) });
+      place('candle_trio', x + Math.cos(a + 1.6) * 0.5, z + Math.sin(a + 1.6) * 0.5, { y: 1.02, scale: 1.6 });
+    }
+  });
+  place('xmas_tree_medium', cx, cz, { scale: 1.6 });
+  for (const [dx, dz, m] of [[-1.5, 1.2, 'presents_pile_small'], [1.4, 1.3, 'gift_round_red'], [1.3, -1.4, 'gift_purple_tall']]) place(m, cx + dx, cz + dz, { rot: dx, scale: 1.4 });
+  for (const k of [-1, 1]) {
+    const a = open + k * 0.55, x = cx + Math.cos(a) * 4.6, z = cz + Math.sin(a) * 4.6;
+    place('lantern_post', x, z, { rot: a, scale: 0.6 });
   }
-  for (let z = z0 + 1.1; z < z1; z += 2.2) {
-    place('fence_rail_snow', x1, z, { rot: Math.PI / 2 });
-    if (Math.abs(z + 13) > 1.4) place('fence_rail_snow', x0, z, { rot: Math.PI / 2 }); // gate on the path
+}
+
+// ---------------------------------------------------------------- campfire hill (south-west)
+// a bonfire ringed by benches, the sleds parked behind, and the snowman parade
+{
+  const [cx, cz] = land('campfire');
+  const open = Math.atan2(-cz, -cx);
+  place('tv:bonfire', cx, cz, { scale: 1.1 });
+  for (let i = 0; i < 4; i++) {
+    const a = open + ((72 + i * 72) * Math.PI) / 180, x = cx + Math.cos(a) * 2.7, z = cz + Math.sin(a) * 2.7;
+    place('rink_bench', x, z, { rot: facing(x, z, cx, cz) });
   }
-  place('reindeer_fawn', x0 + 4, z0 + 3, { rot: 0.8, scale: 1.5 });
-  place('reindeer_fawn', x0 + 7, z0 + 6.5, { rot: -2.2, scale: 1.5 });
-  place('reindeer_fawn', x0 + 8, z0 + 2.4, { rot: 3.6, scale: 1.4 });
-  place('snowball_pile', x0 + 2, z1 - 1.5, { scale: 1.3 });
-  place('xmas_tree_small', x1 - 1.4, z1 - 1.4, { scale: 1.2 });
+  const back = open + Math.PI;
+  [['sleigh', 1.3, -0.9], ['toboggan_red', 1.2, -0.35], ['sled_wood', 1.2, 0.35]].forEach(([m, s, da]) => {
+    const a = back + da, x = cx + Math.cos(a) * 4.6, z = cz + Math.sin(a) * 4.6;
+    place(m, x, z, { rot: facing(x, z, cx, cz) + 0.3, scale: s });
+  });
+  place('tv:woodpile', cx + Math.cos(back + 0.95) * 4.4, cz + Math.sin(back + 0.95) * 4.4, { rot: facing(cx, cz, 0, 0) });
+  // two snowmen greeting you at the way in, lanterns just inside
+  for (const [k, m] of [[-1, 'snowman_classic'], [1, 'snowman_top_hat']]) {
+    const a = open + k * 0.8, x = cx + Math.cos(a) * 5, z = cz + Math.sin(a) * 5;
+    place(m, x, z, { rot: facing(x, z, 0, 0), scale: 0.75 });
+    const b = open + k * 0.36;
+    place('lantern_post', cx + Math.cos(b) * 3.9, cz + Math.sin(b) * 3.9, { rot: b, scale: 0.6 });
+  }
 }
 
-// ---------------------------------------------------------------- borders
-// pines in tidy rows along the west, east and south edges
-const pine = (i, x, z) => {
-  const m = i % 3 === 0 ? 'snow_pine_large' : 'snow_pine_medium';
-  place(m, x + jitter(i, 1), z + jitter(i, 2), { rot: i * 1.3, scale: m === 'snow_pine_large' ? 0.8 : 1 });
-};
-let n = 0;
-for (let z = CLIFF_Z + 3; z <= 26; z += 4) {
-  pine(n++, -27, z);
-  pine(n++, 27, z);
-}
-for (let z = 30; z <= 64; z += 4) {
-  pine(n++, -30.5, z);
-  pine(n++, 30.5, z);
-}
-for (let x = -27; x <= 27; x += 4) pine(n++, x, 66);
-// low hedge separating the den from the festival grounds, open at the gate
-for (let x = -25; x <= 25; x += 2.2) if (Math.abs(x) > 3) place('snow_bush', x, 27.6, { rot: x, scale: 0.6 });
-// small pines framing the cliff foot and the corners of each zone
-for (const x of [-25, -20, -15, -9, 9, 15, 20, 25]) place('snow_pine_small', x + jitter(x), CLIFF_Z + 1.6, { rot: x, scale: 1.1 });
-for (const [x, z] of [[-24, -8], [-24, 8], [24, -7], [24, 7]]) place('snow_pine_small', x, z, { rot: x + z });
-// ice spikes and boulders at the cliff foot, mirrored left and right
-for (const s of [-1, 1]) {
-  place('cb:Icycle', s * 6.5, CLIFF_Z + 0.8, { rot: s, scale: 0.35 });
-  place('cb:Icycle', s * 17.5, CLIFF_Z + 0.8, { rot: s * 2, scale: 0.45 });
-  place('snow_rock_large', s * 12, CLIFF_Z + 1.4, { rot: s * 0.7 });
-  place('snow_rock_small', s * 23, 22, { rot: s });
-}
-
-// ---------------------------------------------------------------- market row
-{
-  const z = 23.4;
-  [[6, 'market_cart'], [9.5, 'festive_table'], [13, 'market_cart'], [16.5, 'festive_table'], [20, 'market_cart']].forEach(([x, m], i) =>
-    place(m, x, z, { rot: Math.PI, scale: m === 'market_cart' ? 1.4 : 1 }));
-  for (const [x, m, y] of [[9.1, 'cookies_and_milk', 1.02], [9.9, 'hot_cocoa_whipped', 1.02], [16.1, 'xmas_tree_tabletop', 1.02], [16.9, 'candle_trio', 1.02]])
-    place(m, x, z, { y, scale: 1.8, rot: Math.PI });
-  for (const x of [7.8, 11.3, 14.8, 18.3]) place('presents_pile_small', x, z + 0.4, { rot: x, scale: 1.1 });
-  // a garland of lights strung over the stalls
-  for (let x = 5; x <= 21; x += 2.55) place('garland_lit', x, z + 1, { y: 2.3, rot: Math.PI });
-}
-
-// ---------------------------------------------------------------- snowman parade
-{
-  const z = 23.2;
-  const MEN = ['snowman_classic', 'snowman_earmuffs', 'snowman_top_hat', 'snowman_small_beanie'];
-  [-20, -16, -12, -8].forEach((x, i) => place(MEN[i], x, z, { rot: Math.PI + (i - 1.5) * 0.12, scale: 0.75 + (i % 2) * 0.1 }));
-  for (const x of [-18, -14, -10, -6]) place('snowball_giant', x, z + 0.6, { scale: 0.45 + (x % 4 === 0 ? 0.1 : 0) });
-  for (const x of [-21.5, -5]) place('snowball_pile', x, z - 1, { scale: 1.4 });
-}
-
-// ---------------------------------------------------------------- well of light
-// the well itself is voxels (tools/habitat.mjs); round it, the lanterns that
-// light up as donations arrive
-for (let i = 0; i < 6; i++) {
-  const a = (i / 6) * Math.PI * 2 + 0.3;
-  place('lantern_candle', WELL[0] + Math.cos(a) * 2.6, WELL[1] + Math.sin(a) * 2.6, { scale: 1.2, rot: -a });
-}
-place('holly_sprig', WELL[0] - 1.1, WELL[1] + 1.1, { scale: 6 });
-// the notice board: a wreath on top and garland along the snowy frame
-place('wreath_classic', BILLBOARD.pos[0], BILLBOARD.pos[1] + 0.22, { y: BILLBOARD.y + BILLBOARD.h + 0.22, scale: 0.9 });
-for (const dx of [-1.28, 1.28]) place('garland_lit', BILLBOARD.pos[0] + dx, BILLBOARD.pos[1] + 0.2, { y: BILLBOARD.y + BILLBOARD.h + 0.18, scale: 1 });
-
-// ---------------------------------------------------------------- cliff terraces
+// ---------------------------------------------------------------- cliff
 // little snowy pines on every ledge break up the rock walls
 {
   const ledge = [[1.6, 4.6], [5.4, 8]];
-  for (let x = -26; x <= 26; x += 2.6) {
+  for (let x = -10.4; x <= 10.4; x += 2.6) {
     const xv = x / CLIFF_VOXEL;
     const front = CLIFF_Z + cliffFrontOffset(xv) * CLIFF_VOXEL;
     ledge.forEach(([d, y], k) => {
@@ -316,78 +424,16 @@ for (const dx of [-1.28, 1.28]) place('garland_lit', BILLBOARD.pos[0] + dx, BILL
       if ((Math.round(x / 2.6) + k) % 3 === 0) return; // gaps
       place(k ? 'snow_pine_medium' : 'snow_pine_small', x + jitter(x * 3, k) - 0.25, front - d, { y, rot: x + k, scale: k ? 0.7 : 0.9 });
     });
-    if (Math.abs(x) > 8 && Math.round(x / 2.6) % 2 === 0) {
+    if (Math.abs(x) > 8 && Math.abs(x) < 10) {
       const d = 11;
       place('snow_pine_medium', x + 0.6, front - d, { y: Math.round(cliffTerrace(xv, d) / CLIFF_VOXEL) * CLIFF_VOXEL, rot: x, scale: 0.9 });
     }
   }
 }
-
-// ---------------------------------------------------------------- path edging
-// snowy hedges along the side paths, candy canes along the diagonals
-for (const [ax, az, bx, bz] of [[-6.5, 0, -12.5, 0], [6.5, 0, 11.5, 0], [-1.5, -13, -11.5, -13], [1.5, -13, 11.5, -13]]) {
-  const len = Math.hypot(bx - ax, bz - az);
-  for (let t = 1; t < len; t += 2.2) {
-    const x = ax + ((bx - ax) * t) / len, z = az + ((bz - az) * t) / len;
-    for (const s of [-1, 1]) place('snow_bush', x, z + s * 1.7, { rot: t * 2 + s, scale: 0.55 });
-  }
-}
-for (const [ax, az, bx, bz] of [[-4.6, 5.6, -11, 12], [4.6, 5.6, 11, 12]]) {
-  for (let f = 0.15; f < 1; f += 0.22) {
-    const x = ax + (bx - ax) * f, z = az + (bz - az) * f;
-    for (const s of [-1, 1]) place('candy_cane', x + s * 1.1, z - s * 1.1, { rot: s * 0.5, scale: 3.2 });
-  }
-}
-
-// ---------------------------------------------------------------- groves
-// small clumps of pines with rocks filling the open corners of the valley
-for (const [cx, cz, seed] of [[-22, 13, 1], [22, 13, 2], [-6.5, 15, 3], [6.5, 15, 4], [-8, -8.5, 5], [8, -8.5, 6]]) {
-  const big = Math.abs(cx) > 15;
-  for (let k = 0; k < (big ? 5 : 3); k++) {
-    const a = seed * 2.3 + k * 2.1, r = k ? (big ? 1.9 : 1.4) : 0;
-    place(k ? 'snow_pine_small' : big ? 'snow_pine_medium' : 'xmas_tree_small', cx + Math.cos(a) * r, cz + Math.sin(a) * r, { rot: a, scale: k ? 0.9 + (k % 2) * 0.2 : big ? 1 : 1.3 });
-  }
-  place('snow_rock_small', cx + 1.3, cz + 1.6, { rot: seed, scale: 0.8 });
-}
-
-// ---------------------------------------------------------------- ground cover
-// Fill the open snow between zones with a scattered mix of bushes, rocks,
-// stumps and treats, on a jittered grid that keeps clear of paths, zones and
-// everything already standing.
-{
-  const RADIUS = {
-    snow_pine_large: 1.4, snow_pine_medium: 1.1, igloo: 2, snowman_top_hat: 1, snowman_classic: 1, snowman_earmuffs: 1,
-    market_cart: 1, festive_table: 1.3, sleigh: 1.3, xmas_tree_small: 0.6, lantern_post: 0.4, fireplace_stone: 1.2,
-  };
-  const standing = props.filter((p) => !p.pos[1]).map((p) => [p.pos[0], p.pos[2], RADIUS[p.model] ?? 0.7]);
-  const segDist = (x, z, [ax, az], [bx, bz]) => {
-    const dx = bx - ax, dz = bz - az;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-    return Math.hypot(x - ax - dx * t, z - az - dz * t);
-  };
-  const free = (x, z, r) => {
-    if (z < CLIFF_Z + 2 || Math.abs(x) > 25.5 || z > 26) return false;
-    if (Math.hypot(x, z) < PLAZA.radius + 1.6) return false;
-    if (Object.values(ZONES).some(([x0, z0, x1, z1]) => x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1)) return false;
-    if (PATHS.some(({ pts, w }) => pts.some((p, i) => i && segDist(x, z, pts[i - 1], p) < w + 0.7 + r))) return false;
-    if (Math.hypot(x - WELL[0], z - WELL[1]) < 3.6 || Math.abs(x - BILLBOARD.pos[0]) < 3 && Math.abs(z - BILLBOARD.pos[1]) < 2) return false;
-    return !standing.some(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) < sr + r + 0.4);
-  };
-  const MIX = [
-    ['snow_bush', 0.5, 0.8], ['snow_bush', 0.5, 0.65], ['snow_rock_small', 0.5, 0.9], ['snow_pine_small', 0.6, 1],
-    ['snow_stump', 0.6, 0.7], ['snowball_pile', 0.3, 1.2], ['snow_rock_large', 0.7, 0.6],
-    ['xmas_tree_small', 0.5, 0.9], ['snow_bush', 0.5, 0.7],
-  ];
-  const h = (x, z, k) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453) % 1;
-  for (let gx = -25; gx <= 25; gx += 1.8)
-    for (let gz = CLIFF_Z + 2; gz <= 26; gz += 1.8) {
-      if (h(gx, gz, 1) < 0.15) continue;
-      const x = gx + (h(gx, gz, 2) - 0.5) * 1.4, z = gz + (h(gx, gz, 3) - 0.5) * 1.4;
-      const [model, r, scale] = MIX[Math.floor(h(gx, gz, 4) * MIX.length)];
-      if (!free(x, z, r)) continue;
-      place(model, x, z, { rot: h(gx, gz, 5) * 6.28, scale: scale * (0.85 + h(gx, gz, 6) * 0.3) });
-      standing.push([x, z, r]);
-    }
+// ice spikes and boulders at the cliff foot, mirrored left and right
+for (const s of [-1, 1]) {
+  place('cb:Icycle', s * 6.5, CLIFF_Z + 0.8, { rot: s, scale: 0.35 });
+  place('snow_rock_large', s * 9.6, CLIFF_Z + 1.3, { rot: s * 0.7 });
 }
 
 // ---------------------------------------------------------------- sleigh race
@@ -421,38 +467,176 @@ for (const [cx, cz, seed] of [[-22, 13, 1], [22, 13, 2], [-6.5, 15, 3], [6.5, 15
     place(i === Math.floor(n / 2) ? 'kn:station-gate' : 'kn:station', x, z + 0.6 + tileD / 2, { scale: KIT });
     place('kn:station-fence', x, z + 0.6 + tileD * 1.5, { scale: KIT, rot: Math.PI });
   }
-  // the ride entrance at the east end, with a short queue leading to the gate
-  place('kn:ride-entrance', x1 + 1.2, z + 2.4, { scale: KIT, rot: -Math.PI / 2 });
-  for (let k = 0; k < 3; k++) place('kn:queue-straight', x1 + 2.8 + k * KIT, z + 2.4, { scale: KIT, rot: Math.PI / 2 });
-  place('candy_cane_yard', x1 + 0.4, z - 1.4, { scale: 1.6 });
+  place('kn:ride-entrance', x1 + 0.6, z - 1.4, { scale: KIT, rot: Math.PI });
+  place('candy_cane_yard', x0 - 0.4, z - 1.4, { scale: 1.6 });
   for (const x of [x0 + 1, (x0 + x1) / 2]) place('lantern_post', x, z - 1.6, { scale: 0.55 });
+  // under the track: a few decorated trees and snowmen so the coaster land isn't bare
+  for (const [x, zz, m, sc] of [[-17, 40.5, 'xmas_tree_small', 1.5], [-20.5, 48, 'xmas_tree_small', 1.3], [-13, 56, 'xmas_tree_small', 1.4],
+    [-9.5, 45, 'snowman_classic', 0.7], [-19.5, 55, 'snowman_top_hat', 0.7], [-22.5, 42, 'presents_pile_small', 1.3], [-11, 58.5, 'gift_red_gold', 1.4]])
+    place(m, x, zz, { scale: sc, rot: x + zz });
 }
-// festival gate across the path, food and drink stalls, benches and bins
-place('kn:park-entrance', 0, 28.6, { scale: KIT });
-place('kn:stall-food', 4.6, 30.4, { scale: KIT, rot: -Math.PI / 2 });
-place('kn:stall-drinks', 4.6, 33.4, { scale: KIT, rot: -Math.PI / 2 });
-for (const [x, zz, r] of [[-2.2, 33, Math.PI / 2], [-2.2, 35.4, Math.PI / 2], [16.4, 33.6, Math.PI]]) place('kn:bench', x, zz, { scale: KIT, rot: r });
-for (const [x, zz] of [[-2.2, 31.6], [3.4, 36.6]]) place('kn:trash', x, zz, { scale: KIT });
+// the midway: food and drink stalls, benches, lamps and bins along the boulevard
+place('kn:stall-food', 4.2, 30.6, { scale: KIT, rot: -Math.PI / 2 });
+place('kn:stall-drinks', 4.2, 33.6, { scale: KIT, rot: -Math.PI / 2 });
+place('tv:market_stall_pottery', 3.9, 56.4, { rot: -Math.PI / 2 });
+place('market_cart', 3.6, 54, { rot: -Math.PI / 2, scale: 1.3 });
+for (const zz of [34, 43, 51]) place('kn:bench', -2.3, zz, { scale: KIT, rot: Math.PI / 2 });
+for (const [x, zz] of [[-2.3, 31.6], [2.4, 36.4], [-2.3, 48.6]]) place('kn:trash', x, zz, { scale: KIT });
+for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp', sd * 2.05, zz, { scale: 0.8, rot: sd * Math.PI / 2 });
+
+// ---------------------------------------------------------------- festival stage
+// the boulevard's end: an arch into a round plaza and the stage facing it,
+// flanked by two big trees
+{
+  const [sx, sz] = STAGE;
+  place('tv:festival_arch', sx, sz - 4.6, { scale: 1.15 });
+  place('tv:festival_stage', sx, sz + 4.4, { rot: Math.PI, scale: 1.3 });
+  for (const sd of [-1, 1]) {
+    place('xmas_tree_medium', sx + sd * 6, sz + 2.6, { scale: 1.5 });
+    place('presents_pile_small', sx + sd * 4.6, sz + 3.6, { rot: sd, scale: 1.3 });
+    place('lantern_post', sx + sd * 3.3, sz - 3, { rot: sd, scale: 0.6 });
+  }
+  place('snowman_earmuffs', sx - 4.4, sz - 1, { rot: Math.PI / 2, scale: 0.75 });
+  place('snowman_small_beanie', sx + 4.4, sz - 1, { rot: -Math.PI / 2, scale: 0.75 });
+}
+
+// ---------------------------------------------------------------- hill forest
+// pines all over the hills: thick along the foot, thinning towards the crests
+// so the rolling snow still shows; none in front of the ice mountain
+{
+  const h = (x, z, k) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453) % 1;
+  // mostly small pines scaled up: a quarter of the triangles of the big ones,
+  // and from the valley floor they read the same
+  const MIX = [['snow_pine_small', 1.6], ['snow_pine_small', 1.9], ['snow_pine_medium', 1.15], ['snow_pine_small', 1.4], ['snow_pine_small', 2.1]];
+  for (let gx = -52; gx <= 52; gx += 2.7)
+    for (let gz = CLIFF_Z - 22; gz <= 88; gz += 2.7) {
+      const x = gx + (h(gx, gz, 2) - 0.5) * 1.6, z = gz + (h(gx, gz, 3) - 0.5) * 1.6;
+      const d = hillOut(x, z);
+      if (d < 0.9 || d > 15 || h(gx, gz, 7) < (d - 2) / 15) continue;
+      if (z < CLIFF_Z + 1 && mountainEnvelope(x) > 0.05 && z > CLIFF_Z - 18) continue;
+      const [model, scale] = MIX[Math.floor(h(gx, gz, 4) * MIX.length)];
+      place(model, x, z, { y: hillTop(x, z) - 0.12, rot: h(gx, gz, 5) * 6.28, scale: scale * (0.85 + h(gx, gz, 6) * 0.3) });
+    }
+}
+// low hedge separating the den from the festival grounds, open at the gate
+for (let x = -25; x <= 25; x += 2.2) if (Math.abs(x) > 3) place('snow_bush', x, 27.6, { rot: x, scale: 0.6 });
+
+// ---------------------------------------------------------------- forest
+// Every gap between the lands is pine forest: a jittered grid of mixed pines
+// that keeps clear of the loop, the paths, the lands and the cabins, so each
+// land reads as a clearing you walk into.
+{
+  const RADIUS = { igloo: 2, fireplace_stone: 1.2, sleigh: 1.3, market_cart: 1, festive_table: 1.3, 'tv:market_stall_pottery': 1.4, xmas_tree_medium: 1.4 };
+  const standing = props.filter((p) => !p.pos[1]).map((p) => [p.pos[0], p.pos[2], RADIUS[p.model] ?? 0.6]);
+  const segDist = (x, z, [ax, az], [bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+    const t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+    return Math.hypot(x - ax - dx * t, z - az - dz * t);
+  };
+  const free = (x, z, r) => {
+    if (Math.abs(x) > 25.4 || z > 25.8) return false;
+    if (z < CLIFF_Z + cliffFrontOffset(x / CLIFF_VOXEL) * CLIFF_VOXEL + 1.4 + r) return false;
+    if (Math.hypot(x, z) < R + RING.w + 1.1 + r) return false;
+    if (PATHS.some(({ pts, w }) => pts.some((p, i) => i && segDist(x, z, pts[i - 1], p) < w + 0.9 + r))) return false;
+    if (Object.values(ZONES).some(([x0, z0, x1, z1]) => x > x0 - 1.2 - r && x < x1 + 1.2 + r && z > z0 - 1.2 - r && z < z1 + 1.2 + r)) return false;
+    if (LANDS.some(({ id, center: [lx, lz], r: lr }) => id !== 'festival' && Math.hypot(x - lx, z - lz) < lr + r)) return false;
+    if (CABINS.some(({ pos: [cx, cz] }) => Math.hypot(x - cx, z - cz) < 4.4 + r)) return false;
+    if (Math.abs(x - BILLBOARD.pos[0]) < 3.2 + r && Math.abs(z - BILLBOARD.pos[1]) < 1.6 + r) return false;
+    return !standing.some(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) < sr + r + 0.3);
+  };
+  const h = (x, z, k) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453) % 1;
+  const MIX = [['snow_pine_large', 1.1, 0.8], ['snow_pine_medium', 0.85, 1], ['snow_pine_medium', 0.85, 1.15], ['snow_pine_small', 0.55, 1.2], ['snow_pine_large', 1.1, 0.95]];
+  for (let gx = -25; gx <= 25; gx += 2)
+    for (let gz = CLIFF_Z + 1; gz <= 26; gz += 2) {
+      const x = gx + (h(gx, gz, 2) - 0.5) * 1.3, z = gz + (h(gx, gz, 3) - 0.5) * 1.3;
+      const [model, r, scale] = MIX[Math.floor(h(gx, gz, 4) * MIX.length)];
+      if (!free(x, z, r)) continue;
+      place(model, x, z, { rot: h(gx, gz, 5) * 6.28, scale: scale * (0.9 + h(gx, gz, 6) * 0.25) });
+      standing.push([x, z, r]);
+    }
+  // a fringe of bushes and rocks where the forest meets each clearing
+  for (const { id, center: [lx, lz], r } of LANDS) {
+    if (['plaza', 'festival', 'well', 'cave', 'main'].includes(id)) continue;
+    for (let k = 0; k < 10; k++) {
+      const a = k * 0.63 + lx, x = lx + Math.cos(a) * (r + 0.6), z = lz + Math.sin(a) * (r + 0.6);
+      if (!free(x, z, 0.4)) continue;
+      place(k % 3 ? 'snow_bush' : 'snow_rock_small', x, z, { rot: a, scale: k % 3 ? 0.65 : 0.9 });
+      standing.push([x, z, 0.5]);
+    }
+  }
+}
 
 export const PROPS = props;
 
+// ---------------------------------------------------------------- glow drops
+// twelve collectibles, one in every land plus a few hidden corners [x, y, z]
+export const DROPS = [
+  [-20.6, 0.9, 0], [21.5, 0.9, 0], [16.2, 0.9, -17.6], [-20.6, 0.9, -13.4], [18.5, 0.9, 16.6], [-21.8, 0.9, 21.6],
+  [-9.6, 0.9, 21], [9.6, 0.9, 21], [0, 0.9, CLIFF_Z - 5], [8, 0.9, -8.2], [-12.5, 0.9, 29.4], [3.4, 0.9, 61.4],
+];
+
+// ---------------------------------------------------------------- minigames
+// where each minigame starts ([E] at pos), Club Penguin style: one per land
+export const GAMES = {
+  smash: { name: 'Snowball Smash', pos: [-17.4, -2.6], stand: [-17.6, 0], area: ZONES.snowball },
+  catch: { name: 'Gift Catch', pos: [14.4, 14.2], center: [15.9, 16.3], r: 3.3 },
+  coaster: { name: 'Avalanche Ride', pos: [-11.6, 29.2] },
+  wheel: { name: 'Glow Wheel', pos: [WHEEL.pos[0] - 1.6, 58.4] },
+};
+
+// ---------------------------------------------------------------- snowflakes
+// The currency: trails of snowflakes along every path, like coins in a
+// platformer, pulling you round the loop and into each land. Every ninth is
+// golden (worth five). [x, z, golden]
+export const FLAKES = (() => {
+  const out = [];
+  const add = (x, z) => out.push([+x.toFixed(2), +z.toFixed(2), out.length % 9 === 4 ? 1 : 0]);
+  for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2 + 0.04; add(Math.cos(a) * R, Math.sin(a) * R); }
+  for (const { name, pts } of PATHS) {
+    if (['loop', 'wellPlaza', 'stagePlaza'].includes(name)) continue;
+    pts.forEach((b, i) => {
+      if (!i) return;
+      const a = pts[i - 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let d = 1.2; d < len - 0.6; d += 2.2) {
+        const x = a[0] + ((b[0] - a[0]) * d) / len, z = a[1] + ((b[1] - a[1]) * d) / len;
+        if (Math.hypot(x, z) < PLAZA.radius + 0.5 || Math.abs(Math.hypot(x, z) - R) < RING.w + 0.6) continue; // the plaza, the loop
+        if (Math.hypot(x - WELL[0], z - WELL[1]) < WELL_PLAZA) continue;
+        add(x, z);
+      }
+    });
+  }
+  // little golden rewards for poking about
+  for (const [x, z] of [[-9.6, 18.4], [9.6, 23.4], [-24.4, -9.6], [24.6, -9.4], [1.1, CLIFF_Z - 6.4], [-24, 22.6], [24, 23.6], [6, 64.6], [-22, 64]])
+    out.push([x, z, 1]);
+  return out;
+})();
+
 // ---------------------------------------------------------------- signs
 // wooden boards with painted names; pos is the foot of the post
-const sign = (text, x, z, o = {}) => ({ text, pos: [x, z], rot: o.rot ?? facing(x, z, 0, 2), w: o.w ?? 1.9, y: o.y ?? 1.25, post: o.post ?? true });
+const sign = (text, x, z, o = {}) => ({ text, pos: [x, z], rot: o.rot ?? facing(x, z, 0, 0), w: o.w ?? 1.9, y: o.y ?? 1.25, post: o.post ?? true });
+// a sign beside a spur, `back` metres in from the land end, on the side `side`
+const spurSign = (text, name, back, side = 1) => {
+  const { pts: [[ax, az], [bx, bz]], w } = PATHS.find((p) => p.name === name);
+  const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, t = len - back;
+  return sign(text, ax + ux * t - uz * side * (w + 0.7), az + uz * t + ux * side * (w + 0.7), { rot: Math.atan2(-ux, -uz) });
+};
 export const SIGNS = [
-  sign('Snowball Yard', -12.4, 2.2),
-  sign('Ice Rink', 11.6, 2.2),
-  sign('Sled Hill', -9.6, 9.2),
-  sign('Market', 9.6, 9.2),
-  sign('Candy Corner', -11.4, -10.6),
-  sign('Fawn Pen', 11.4, -10.6),
+  sign('Snowball Yard', -17.4, 2.4, { rot: Math.PI / 2 }),
+  sign('Ice Rink', 17, 2.4, { rot: -Math.PI / 2 }),
+  spurSign('Reindeer Stable', 'stable', 1.2),
+  spurSign('Candy Corner', 'candy', 1.2, -1),
+  spurSign('Christmas Market', 'market', 1.4, -1),
+  spurSign('Campfire Hill', 'campfire', 1.4),
+  sign('Gift Shop', -2.4, 18.6, { rot: Math.PI / 2 }),
+  sign('Cocoa Lodge', 2.4, 18.6, { rot: -Math.PI / 2 }),
   sign("Lofi's Cave", 2.9, CLIFF_Z + 1.4, { rot: 0 }),
-  sign('Well of Light', WELL[0] - 2.8, WELL[1] + 3.4),
-  sign('Christmas Market', 3.6, 21.2, { rot: Math.PI }),
-  sign('Snowman Parade', -3.6, 21.2, { rot: Math.PI }),
+  // the name plaque sits right on the front of the well's stone ring
+  sign('Well of Light', WELL[0], WELL[1] + 1.02, { rot: 0, w: 1.7, y: 0.42, post: false }),
+  sign('Merry Christmas, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
   sign('Festival Grounds', 1.9, 27.8, { rot: 0 }),
-  sign('Sleigh Race', 1.9, 36.2, { rot: 0 }),
-  sign('Avalanche Coaster', -6.2, 28.2, { rot: 0, w: 2.2 }),
+  sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
+  sign('Festival Stage', 2.4, 55.6, { rot: Math.PI / 2 }),
+  sign('Avalanche Coaster', -5.4, 28.2, { rot: 0, w: 2.2 }),
   sign("Lofi's Winter Den", 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
 ];
 
@@ -461,14 +645,17 @@ export const SIGNS = [
 const LANTERN_TOP = 2.15;
 export const BUNTING = [
   { from: [-1.8, 2.05, 26.5], to: [1.8, 2.05, 26.5], sag: 0.3 },
-  ...[9, 14, 19, 24, -9, -14, -19].map((z) => ({ from: [-2, LANTERN_TOP, z], to: [2, LANTERN_TOP, z], sag: 0.35 })),
+  ...[38, 46, 54].map((z) => ({ from: [-2.05, 2.6, z], to: [2.05, 2.6, z], sag: 0.35 })),
+  ...[16, 25.5, -19.9].map((z) => ({ from: [-2, LANTERN_TOP, z], to: [2, LANTERN_TOP, z], sag: 0.35 })),
   // from the tree's crown out to the plaza rim, like a maypole
-  // over the market stalls and along the parade
-  { from: [4.6, 2.6, 22.2], to: [21.4, 2.6, 22.2], sag: 0.45 },
-  { from: [-21.4, 2.2, 22], to: [-4.6, 2.2, 22], sag: 0.45 },
-  ...[60, 100, 140, 20].map((deg) => {
+  ...[100, 140].map((deg) => {
     const a = (deg * Math.PI) / 180;
     return { from: [TREE[0], 4.6, TREE[1]], to: [TREE[0] + Math.cos(a) * 7.2, 1.2, TREE[1] + Math.sin(a) * 7.2], sag: 0.5 };
+  }),
+  // from the market tree out to the stalls
+  ...[0, 1, 2].map((k) => {
+    const [cx, cz] = land('market'), a = Math.atan2(-cz, -cx) + ((125 + k * 55) * Math.PI) / 180;
+    return { from: [cx, 3.2, cz], to: [cx + Math.cos(a) * 3.6, 2, cz + Math.sin(a) * 3.6], sag: 0.3 };
   }),
 ];
 
@@ -480,65 +667,98 @@ const FACE = { blue: '#76b6e2', teal: '#46c2b4', violet: '#9a7ae0', rose: '#e486
 const ACC = { red: '#e0283a', green: '#2aa860', gold: '#f2b632', blue: '#3a7ae0', purple: '#9a4ae0', orange: '#ff8a2a' };
 const npc = (mesh, fur, face, accent, scale, act) => ({ mesh, fur: FUR[fur], face: FACE[face], accent: ACC[accent], scale, act });
 const loop = (pts, speed = 1.1) => ({ type: 'walk', route: pts, speed });
+// a lap of the Flurry Loop, `off` metres out from the centreline, either way round
+const lap = (off, dir, start) => Array.from({ length: 24 }, (_, i) => {
+  const a = start + dir * (i / 24) * Math.PI * 2;
+  return [+(Math.cos(a) * (R + off)).toFixed(2), +(Math.sin(a) * (R + off)).toFixed(2)];
+});
+const [mx, mz] = land('market'), [fx, fz] = land('campfire');
 
 export const NPCS = [
-  // strollers along the paths (out and back on either side)
-  npc('npc_hat', 'cream', 'teal', 'red', 0.82, loop([[0.55, 25], [0.55, 6.5], [-0.55, 6.5], [-0.55, 25]])),
-  npc('npc', 'lilac', 'violet', 'gold', 0.8, loop([[-0.55, -6.5], [-0.55, -20.5], [0.55, -20.5], [0.55, -6.5]], 0.9)),
-  npc('npc_hat', 'mint', 'navy', 'purple', 0.78, loop([[6.5, 0.5], [11.5, 0.5], [11.5, -0.5], [6.5, -0.5]], 1.0)),
-  npc('npc', 'honey', 'amber', 'green', 0.8, loop([[-6.5, -0.5], [-12.5, -0.5], [-12.5, 0.5], [-6.5, 0.5]], 1.0)),
-  npc('npc_hat', 'pink', 'rose', 'green', 0.6, loop([[-4.4, 5.2], [-11.4, 12.4], [-11.4, 13.6], [-4.4, 6]], 1.3)),
-  npc('npc', 'frost', 'sky', 'orange', 0.84, loop([[4.4, 5.2], [11.4, 12.4], [11.4, 13.6], [4.4, 6]], 0.9)),
-  npc('npc_hat', 'ash', 'blue', 'blue', 0.8, loop([[-1, -13.4], [-11.5, -13.4], [-11.5, -12.6], [-1, -12.6]], 0.9)),
+  // strolling the loop and Main Street
+  npc('npc', 'lilac', 'violet', 'gold', 0.8, loop(lap(0.55, 1, 0.3), 1.0)),
+  npc('npc_hat', 'mint', 'navy', 'purple', 0.78, loop(lap(-0.55, -1, 2.4), 0.95)),
+  npc('npc', 'honey', 'amber', 'green', 0.62, loop(lap(0.5, 1, 4.1), 1.15)),
+  npc('npc_hat', 'frost', 'teal', 'gold', 0.8, loop([[0.6, 9], [0.6, 25], [-0.6, 25], [-0.6, 9]], 0.9)),
   // skaters on the rink
-  ...[[0, 1.1, 'pink', 'rose', 'red', 0.62], [2.1, 0.9, 'mint', 'teal', 'gold', 0.8], [4.2, 1.25, 'snow', 'violet', 'purple', 0.58]].map(([phase, speed, f, c, a, s], i) =>
-    npc(i === 1 ? 'npc' : 'npc_hat', f, c, a, s, { type: 'skate', center: [17, 0], radius: [3.3 - i * 0.4, 2.1 - i * 0.3], phase, speed })),
+  ...[[0, 1.1, 'pink', 'rose', 'red', 0.62], [2.1, 0.9, 'mint', 'teal', 'gold', 0.8]].map(([phase, speed, f, c, a, s], i) =>
+    npc(i ? 'npc' : 'npc_hat', f, c, a, s, { type: 'skate', center: [21.5, 0], radius: [3 - i * 0.4, 2.6 - i * 0.4], phase, speed })),
   // two kids pelting the snowman
-  npc('npc_hat', 'honey', 'teal', 'blue', 0.55, { type: 'throw', pos: [-16.6, -0.9], target: [-20, 0.2, 1.6], period: 2.1, phase: 0 }),
-  npc('npc', 'lilac', 'rose', 'orange', 0.52, { type: 'throw', pos: [-17.4, 3.4], target: [-20, 0.2, 1.6], period: 2.6, phase: 1.1 }),
-  // standing about: admiring the tree, the market, the cave fire, the fawns, the cottage
-  npc('npc_hat', 'pink', 'violet', 'gold', 0.82, { type: 'idle', pos: [-2.4, -0.2], look: [TREE[0], TREE[1]] }),
-  npc('npc', 'mint', 'teal', 'red', 0.54, { type: 'idle', pos: [-6.6, 0.6], look: [TREE[0], TREE[1]] }),
-  npc('npc_hat', 'cream', 'amber', 'red', 0.86, { type: 'idle', pos: [12.6, 14.6], look: [0, 0] }),
-  npc('npc', 'frost', 'navy', 'green', 0.8, { type: 'idle', pos: [10.2, 12], look: [11.5, 13.5] }),
-  npc('npc_hat', 'ash', 'sky', 'orange', 0.78, { type: 'idle', pos: [0.9, CLIFF_Z - 4], look: [0, CLIFF_Z - 6] }),
-  npc('npc', 'honey', 'rose', 'purple', 0.8, { type: 'idle', pos: [14.6, -12.4], look: [16, -15] }),
-  npc('npc_hat', 'lilac', 'blue', 'green', 0.6, { type: 'idle', pos: [-15.6, -9.6], look: [0, 0] }),
-  npc('npc', 'snow', 'teal', 'gold', 0.56, { type: 'idle', pos: [-12.2, 15.6], look: [-14.5, 14] }),
-  // dancing in a ring round the community tree
-  ...['pink', 'mint', 'honey', 'lilac', 'cream', 'frost'].map((f, i) =>
-    npc(i % 2 ? 'npc' : 'npc_hat', f, ['rose', 'teal', 'amber', 'violet', 'navy', 'sky'][i], ['red', 'green', 'gold', 'purple', 'blue', 'orange'][i], 0.56 + (i % 3) * 0.06,
-      { type: 'circle', center: TREE, radius: 3.9, speed: 0.35, phase: (i / 6) * Math.PI * 2 })),
-  // shoppers at the market stalls, admirers at the parade
-  npc('npc_hat', 'snow', 'violet', 'red', 0.8, { type: 'idle', pos: [6.2, 21.6], look: [6, 23.4] }),
-  npc('npc', 'pink', 'blue', 'green', 0.56, { type: 'idle', pos: [13.6, 21.4], look: [13, 23.4] }),
-  npc('npc_hat', 'honey', 'navy', 'purple', 0.82, { type: 'idle', pos: [17, 21.5], look: [16.5, 23.4] }),
-  npc('npc', 'lilac', 'amber', 'orange', 0.78, { type: 'idle', pos: [-15.4, 21.4], look: [-16, 23.2] }),
-  npc('npc_hat', 'mint', 'rose', 'blue', 0.54, { type: 'idle', pos: [-9.2, 21.6], look: [-8, 23.2] }),
-  // a stroll along the south lane and the pen path
-  npc('npc_hat', 'frost', 'teal', 'gold', 0.8, loop([[-20, 20.8], [20, 20.8], [20, 20], [-20, 20]], 1.0)),
-  npc('npc', 'cream', 'violet', 'green', 0.6, loop([[1.5, -12.6], [11.5, -12.6], [11.5, -13.4], [1.5, -13.4]], 1.2)),
-  npc('npc_hat', 'ash', 'rose', 'purple', 0.78, loop([[-0.55, 25], [-0.55, 7], [0.55, 7], [0.55, 25]], 0.8)),
+  npc('npc_hat', 'honey', 'teal', 'blue', 0.55, { type: 'throw', pos: [-20.2, -1], target: [-23.5, 0.2, 1.6], period: 2.1, phase: 0 }),
+  npc('npc', 'lilac', 'rose', 'orange', 0.52, { type: 'throw', pos: [-20.6, 3.2], target: [-23.5, 0.2, 1.6], period: 2.6, phase: 1.1 }),
+  // standing about: the statue, the shops, the cave fire, the fawns, the cottage, the well, the campfire, the market
+  npc('npc', 'mint', 'teal', 'red', 0.54, { type: 'idle', pos: [-2.6, 5.6], look: SANTA.pos, cheer: true }),
+  npc('npc_hat', 'pink', 'violet', 'gold', 0.82, { type: 'idle', pos: [2.9, 5.3], look: SANTA.pos }),
+  npc('npc_hat', 'cream', 'amber', 'red', 0.86, { type: 'idle', pos: [2.3, 22.6], look: [3.1, 23.8] }),
+  npc('npc_hat', 'ash', 'sky', 'orange', 0.78, { type: 'idle', pos: [1.2, CLIFF_Z - 5.9], look: [0, CLIFF_Z - 5.9] }), // warming up by Lofi's fire
+  npc('npc', 'honey', 'rose', 'purple', 0.8, { type: 'idle', pos: [16.4, -11.4], look: [15, -15] }),
+  npc('npc_hat', 'lilac', 'blue', 'green', 0.6, { type: 'idle', pos: [-15.8, -10.2], look: [-17, -15] }),
+  npc('npc_hat', 'pink', 'sky', 'gold', 0.8, { type: 'idle', pos: [WELL[0] - 2.4, WELL[1] - 1.6], look: WELL }),
+  npc('npc', 'mint', 'amber', 'orange', 0.66, { type: 'idle', pos: [fx + 1.6, fz - 1.2], look: [fx, fz] }),
+  npc('npc_hat', 'cream', 'navy', 'red', 0.8, { type: 'idle', pos: [fx - 1.7, fz + 1.1], look: [fx, fz], cheer: true }),
+  npc('npc', 'pink', 'teal', 'gold', 0.76, { type: 'idle', pos: [mx - 1.2, mz - 2.2], look: [mx + 1, mz - 3.5] }),
   // racers: one Lofi friend driving each sleigh
   ...RACERS.map((r, i) => ({ mesh: i % 2 ? 'npc' : 'npc_hat', fur: r.fur, face: r.face, accent: r.accent, scale: 0.5, act: { type: 'racer', index: i } })),
-  // coaster riders: two per car, four cars
-  ...[0, 1, 2, 3].flatMap((car) => [-1, 1].map((seat, k) => npc((car + k) % 2 ? 'npc' : 'npc_hat', ['pink', 'mint', 'honey', 'lilac', 'cream', 'frost', 'snow', 'ash'][car * 2 + k],
-    ['rose', 'teal', 'amber', 'violet', 'navy', 'sky', 'blue', 'teal'][car * 2 + k], ['red', 'green', 'gold', 'purple', 'blue', 'orange', 'red', 'gold'][car * 2 + k], 0.42, { type: 'coaster', car, seat }))),
-  // spectators on the grandstand, cheering
-  ...Array.from({ length: 14 }, (_, i) => {
-    const tier = i % 3, x = 2.3 + ((i * 7) % 13) * 0.9 + (tier % 2) * 0.4;
-    return npc(i % 2 ? 'npc' : 'npc_hat', ['pink', 'mint', 'honey', 'lilac', 'cream', 'frost', 'snow'][i % 7], ['rose', 'teal', 'amber', 'violet', 'navy', 'sky', 'blue'][(i * 3) % 7],
-      ['red', 'green', 'gold', 'purple', 'blue', 'orange'][(i * 5) % 6], 0.48 + (i % 4) * 0.04,
+  // coaster riders, one per car, arms up
+  ...[0, 1, 2, 3].map((car) => npc(car % 2 ? 'npc' : 'npc_hat', ['pink', 'mint', 'honey', 'lilac'][car], ['rose', 'teal', 'amber', 'violet'][car],
+    ['red', 'green', 'gold', 'purple'][car], 0.42, { type: 'coaster', car, seat: 0 })),
+  // a few spectators cheering on the grandstand
+  ...Array.from({ length: 5 }, (_, i) => {
+    const tier = i % 3, x = GRANDSTAND.x0 + 1.6 + i * 2.2;
+    return npc(i % 2 ? 'npc' : 'npc_hat', ['pink', 'mint', 'honey', 'lilac', 'cream'][i], ['rose', 'teal', 'amber', 'violet', 'navy'][i],
+      ['red', 'green', 'gold', 'purple', 'blue'][i], 0.5,
       { type: 'idle', pos: [x, GRANDSTAND.z - 0.45 - tier * GRANDSTAND.step[1]], y: (tier + 1) * GRANDSTAND.step[0], look: [RACE.center[0], RACE.center[1]], cheer: true });
   }),
-  // queueing for the coaster, on the platform and in the queue lane
-  ...[0, 1, 2].map((i) => npc(i % 2 ? 'npc' : 'npc_hat', ['mint', 'pink', 'honey'][i], ['navy', 'violet', 'teal'][i], ['gold', 'green', 'red'][i], 0.5,
-    { type: 'idle', pos: [STATION.x1 - 1.6 - i * 1.4, STATION.z + 1.6], y: STATION.deck, look: [STATION.x0, STATION.z], cheer: true })),
-  ...[0, 1].map((i) => npc(i ? 'npc' : 'npc_hat', ['lilac', 'frost'][i], ['rose', 'amber'][i], ['blue', 'purple'][i], 0.55,
-    { type: 'idle', pos: [STATION.x1 + 3 + i * 1.5, STATION.z + 2.4], look: [STATION.x1, STATION.z + 2.4] })),
-  // visitors at the Well of Light and the billboard
-  npc('npc_hat', 'pink', 'sky', 'gold', 0.8, { type: 'idle', pos: [WELL[0] + 1.6, WELL[1] + 2.4], look: WELL }),
-  npc('npc', 'honey', 'teal', 'red', 0.55, { type: 'idle', pos: [WELL[0] - 0.6, WELL[1] + 2.6], look: WELL }),
-  npc('npc', 'mint', 'navy', 'orange', 0.8, { type: 'idle', pos: [-7.8, -15.6], look: [-7, -19] }),
-  npc('npc_hat', 'lilac', 'teal', 'green', 0.58, { type: 'idle', pos: [-6, -15.9], look: [-7, -19] }),
+  // waiting for the coaster
+  npc('npc_hat', 'mint', 'navy', 'gold', 0.5, { type: 'idle', pos: [STATION.x1 - 1.6, STATION.z + 1.6], y: STATION.deck, look: [STATION.x0, STATION.z], cheer: true }),
+  // the queue for the Avalanche, along the station path
+  ...[['pink', 'rose', 'red'], ['honey', 'teal', 'blue'], ['lilac', 'amber', 'green'], ['frost', 'violet', 'orange'], ['cream', 'sky', 'purple']].map(([f, c, a], i) =>
+    npc(i % 2 ? 'npc' : 'npc_hat', f, c, a, 0.62 + (i % 3) * 0.1, { type: 'idle', pos: [-6.2 - i * 0.95, 29.55 + (i % 2) * 0.25], look: [-20, 29.4], cheer: i === 0 })),
+  // strolling the festival boulevard and Main Street
+  npc('npc', 'mint', 'rose', 'gold', 0.8, loop([[0.6, 28], [0.6, 57], [-0.6, 57], [-0.6, 28]], 1.0)),
+  npc('npc_hat', 'honey', 'navy', 'red', 0.66, loop([[-0.55, 56], [-0.55, 29], [0.55, 29], [0.55, 56]], 0.85)),
+  npc('npc', 'pink', 'sky', 'green', 0.55, loop([[0.5, 30.5], [0.5, 50], [-0.5, 50], [-0.5, 30.5]], 1.2)),
+  npc('npc_hat', 'lilac', 'teal', 'orange', 0.78, loop([[-0.6, 25], [-0.6, 9], [0.6, 9], [0.6, 25]], 0.95)),
+  // a breather on the benches
+  ...[34, 43, 51].map((z, i) => npc(i % 2 ? 'npc_hat' : 'npc', ['cream', 'frost', 'honey'][i], ['amber', 'rose', 'teal'][i], ['red', 'gold', 'purple'][i], 0.72, { type: 'idle', pos: [-2.75, z], look: [3, z] })),
+  // posing for photos at the statue, watching the stage
+  npc('npc_hat', 'honey', 'violet', 'green', 0.58, { type: 'idle', pos: [4.6, 3.8], look: SANTA.pos, cheer: true }),
+  npc('npc', 'frost', 'amber', 'red', 0.8, { type: 'idle', pos: [-1.2, 7], look: SANTA.pos }),
+  ...[-2.2, -0.7, 0.8, 2.3].map((x, i) => npc(i % 2 ? 'npc' : 'npc_hat', ['pink', 'mint', 'lilac', 'honey'][i], ['teal', 'rose', 'navy', 'violet'][i], ['gold', 'red', 'green', 'blue'][i],
+    0.55 + (i % 2) * 0.2, { type: 'idle', pos: [x, STAGE[1] + 1.2 + (i % 2) * 0.5], look: [x * 0.6, STAGE[1] + 5], cheer: true })),
+  // two more on the loop and skating
+  npc('npc_hat', 'pink', 'teal', 'purple', 0.74, loop(lap(0.55, -1, 1.2), 1.05)),
+  npc('npc', 'cream', 'navy', 'gold', 0.58, loop(lap(-0.5, 1, 5.3), 1.2)),
+  npc('npc_hat', 'lilac', 'rose', 'green', 0.6, { type: 'skate', center: [21.5, 0], radius: [2.2, 1.5], phase: 4.2, speed: 1.3 }),
+  // the Flurry Parade's marching band: hidden until the parade comes round
+  ...Array.from({ length: 8 }, (_, i) => npc(i % 2 ? 'npc_hat' : 'npc', ['snow', 'pink', 'mint', 'honey', 'lilac', 'cream', 'frost', 'snow'][i], ['blue', 'rose', 'teal', 'amber', 'violet', 'navy', 'sky', 'blue'][i],
+    ['red', 'gold', 'green', 'red', 'purple', 'gold', 'blue', 'green'][i], 0.78, { type: 'parade', slot: i })),
+];
+
+// ---------------------------------------------------------------- penguins
+// ZaddyFi's rig-ready penguin, posed by the viewer. act: 'walk' follows a
+// closed route (gap: metres behind the route's start, for single file),
+// 'slide' belly-slides round an ellipse, 'idle' stands about and flaps.
+const loopPts = (off, n = 48) => Array.from({ length: n }, (_, i) => {
+  const a = -(i / n) * Math.PI * 2;
+  return [+(Math.cos(a) * (R + off)).toFixed(2), +(Math.sin(a) * (R + off)).toFixed(2)];
+});
+const IGLOO = [-22.6, -7.8];
+export const PENGUINS = [
+  // a mother and her chicks waddling round the Flurry Loop in single file
+  ...[0.42, 0.27, 0.25, 0.23].map((scale, i) => ({ act: 'walk', route: loopPts(-0.45), speed: 0.6, gap: i ? 0.9 + i * 0.75 : 0, scale })),
+  // a second family going the other way round on the outer lane
+  ...[0.4, 0.26].map((scale, i) => ({ act: 'walk', route: loopPts(0.5).reverse(), speed: 0.55, gap: 30 + i * 1.1, scale })),
+  // belly-sliding laps of the ice rink
+  { act: 'slide', center: [21.5, 0], radius: [2.6, 1.9], speed: 1.7, phase: 0, scale: 0.34 },
+  { act: 'slide', center: [21.5, 0], radius: [2.6, 1.9], speed: 1.7, phase: 3.1, scale: 0.3 },
+  // the colony at the igloo
+  { act: 'walk', route: [[-19.6, -9.4], [-18.4, -7.4], [-19.6, -5.9], [-20.9, -7.2]], speed: 0.45, gap: 0, scale: 0.36 },
+  { act: 'idle', pos: [IGLOO[0] + 2.2, IGLOO[1] + 1.4], look: [-15, -3], scale: 0.4 },
+  { act: 'idle', pos: [IGLOO[0] + 1.3, IGLOO[1] + 2.2], look: [-15, -3], scale: 0.26 },
+  // and two watching the well
+  { act: 'idle', pos: [WELL[0] + 2.7, WELL[1] - 1.5], look: WELL, scale: 0.34 },
+  { act: 'idle', pos: [WELL[0] + 3.3, WELL[1] - 0.8], look: WELL, scale: 0.24 },
+  // the penguin troupe in the Flurry Parade
+  ...Array.from({ length: 8 }, (_, i) => ({ act: 'parade', slot: i, scale: i % 3 ? 0.3 : 0.42 })),
 ];

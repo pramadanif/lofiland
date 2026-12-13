@@ -22,7 +22,7 @@
 <div id="grid"></div>
 <script type="module">
   // Renders lofi.glb from the same four angles as the reference sheet.
-  // ?view=face zooms on the head.
+  // ?view=face zooms on the head; ?model=lofi_anchor shows another model.
   import * as THREE from 'three';
   import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -37,7 +37,7 @@
   const loader = new GLTFLoader();
   const gltf = window.LOFI_GLB
     ? await loader.parseAsync(Uint8Array.from(atob(window.LOFI_GLB), (c) => c.charCodeAt(0)).buffer, '')
-    : await loader.loadAsync('public/models/lofi.glb');
+    : await loader.loadAsync(`/models/${params.get('model') || 'lofi'}.glb`);
   const grid = document.getElementById('grid');
   if (faceOnly) grid.style.cssText = 'grid-template-columns:1fr;grid-template-rows:1fr';
 

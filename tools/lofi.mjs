@@ -41,14 +41,15 @@ function capsule(p, a, b, ra, rb) {
   return len3(...q) - (ra + (rb - ra) * t);
 }
 
-// Clumpy fur in hanging layers: each ~4.5-voxel band flares out at its lower
-// edge, like overlapping shingles of hair.
+// Fur in big hanging layers, like the reference: each ~5-unit band flares out
+// at its lower edge (overlapping shingles of hair) with only broad, gentle
+// clumping, so the surface reads as a few large tufts rather than noise.
 function fur(p, amp = 1.2) {
   const [x, y, z] = p;
-  const clumps = 0.7 * noise3(x * 0.3, y * 0.3, z * 0.3, 11) + 0.3 * noise3(x * 0.8, y * 0.8, z * 0.8, 12);
-  const band = (y + 2.5 * noise3(x * 0.18, 0.5, z * 0.18, 13)) / 4.5;
+  const clumps = noise3(x * 0.22, y * 0.16, z * 0.22, 11);
+  const band = (y + 2 * noise3(x * 0.12, 0.5, z * 0.12, 13)) / 5;
   const shingle = 1 - (band - Math.floor(band));
-  return amp * (0.7 * clumps + 0.45 * shingle - 0.22);
+  return amp * (0.45 * clumps + 0.75 * shingle - 0.3);
 }
 
 const lerpTable = (table, v) => {
@@ -243,14 +244,15 @@ function ear(p) {
   return r < 0.6 && u > 0.6 ? PALETTE.blueDark : PALETTE.blueLight;
 }
 
-function furColor(x, y, z) {
-  const r = rand3(x, y, z, 5);
-  return r > 0.85 ? PALETTE.furShade : PALETTE.fur;
+// clean white fur; the baked AO does the shading, as in the reference
+function furColor() {
+  return PALETTE.fur;
 }
 
-// S voxels per design unit: the design above is ~76 units tall, sampled at
-// S = 2 to match the reference's voxel density (~150 voxels tall).
-export const LOFI_RES = 2;
+// S voxels per design unit: the design above is ~76 units tall. The
+// reference's blocks are ~5.7 px on a ~520 px tall figure, i.e. ~90 voxels
+// tall, so S = 1.2.
+export const LOFI_RES = 1.2;
 
 export function buildLofi(S = LOFI_RES) {
   const g = new VoxelGrid();
@@ -296,9 +298,9 @@ export function buildLofi(S = LOFI_RES) {
   for (const [x, y, z, c] of g.entries()) {
     if (c !== PALETTE.fur && c !== PALETTE.furShade) continue;
     if (g.has(x, y - 1, z) || y < 10 * S) continue;
-    const n = noise3(x * 0.45 / S, y * 0.12 / S, z * 0.45 / S, 41);
-    if (n < 0.15) continue;
-    const len = Math.round(S * (1 + rand3(x, y, z, 42) * (n > 0.45 ? 2.5 : 1.2)));
+    const n = noise3(x * 0.3 / S, y * 0.12 / S, z * 0.3 / S, 41);
+    if (n < 0.3) continue;
+    const len = n > 0.55 && rand3(x, y, z, 42) > 0.4 ? 2 : 1; // chunky 1-2 block points
     for (let k = 1; k <= len; k++) drips.push([x, y - k, z, c]);
   }
   for (const [x, y, z, c] of drips) if (!g.has(x, y, z)) fill(x, y, z, c);
@@ -352,6 +354,73 @@ export function buildNpc(S = 0.75, { hat = false } = {}) {
           const a = accessory([(x + 0.5) / S, (y + 0.5) / S, (z + 0.5) / S]);
           if (a) g.set(x, y, z, a);
         }
+  }
+  return g;
+}
+
+// Santa Lofi for the plaza statue: red coat with a white hem, placket and
+// cuffs, black belt with a gold buckle, Santa hat and a white fur collar.
+export function buildSanta(S = 1) {
+  const RED = [204, 36, 46], RED2 = [176, 28, 38], WHITE = [250, 250, 250], BELT = [32, 30, 36], GOLD = [244, 186, 52];
+  const base = buildLofi(S);
+  const g = new VoxelGrid();
+  for (const [x, y, z, c] of base.entries()) {
+    let col = c;
+    if (FUR.has(c)) {
+      const px = (x + 0.5) / S, py = (y + 0.5) / S, pz = (z + 0.5) / S, ax = Math.abs(px);
+      const arm = (py < 20 && ax > 20) || (py >= 20 && py < 44 && ax > 17.5);
+      const shade = rand3(x, y, z, 51) > 0.8 ? RED2 : RED;
+      if (arm) col = py < 24.5 ? WHITE : shade; // sleeve, fur cuff at the wrist
+      else if (py >= 16 && py < 44) {
+        if (py < 18.5) col = WHITE; // hem
+        else if (py >= 26.5 && py < 29) col = ax < 2.6 && pz > 6 ? GOLD : BELT;
+        else if (ax < 1.5 && pz > 6) col = WHITE; // front placket
+        else col = shade;
+      }
+    }
+    g.set(x, y, z, col);
+  }
+  const [x0, x1] = [Math.floor(-20 * S), Math.ceil(20 * S)];
+  for (let x = x0; x < x1; x++)
+    for (let y = Math.floor(28 * S); y < Math.ceil(93 * S); y++)
+      for (let z = Math.floor(-18 * S); z < Math.ceil(16 * S); z++) {
+        const a = accessory([(x + 0.5) / S, (y + 0.5) / S, (z + 0.5) / S]);
+        if (!a) continue;
+        const hatCone = a[3] === NPC_TAG.accent && (y + 0.5) / S > 46;
+        g.set(x, y, z, hatCone ? RED : WHITE);
+      }
+  return g;
+}
+
+// The LOFI NEWS 24 anchor: Lofi in a navy suit, made by recolouring his own
+// fur voxels (like buildSanta) so the suit follows his shape exactly: jacket
+// and sleeves, a white shirt in a V at the neck with a red tie, darker
+// lapels along the V, gold buttons, a pocket square, white shirt cuffs.
+export function buildAnchor(S = LOFI_RES) {
+  const NAVY = [34, 48, 92], NAVY2 = [28, 40, 80], LAPEL = [22, 30, 62], SHIRT = [244, 246, 250], TIE = [200, 32, 46], TIE2 = [170, 24, 38], GOLD = [236, 186, 60];
+  const base = buildLofi(S);
+  const g = new VoxelGrid();
+  for (const [x, y, z, c] of base.entries()) {
+    let col = c;
+    if (FUR.has(c)) {
+      const px = (x + 0.5) / S, py = (y + 0.5) / S, pz = (z + 0.5) / S, ax = Math.abs(px);
+      const arm = (py < 20 && ax > 20) || (py >= 20 && py < 44 && ax > 17.5);
+      const cloth = rand3(x, y, z, 61) > 0.85 ? NAVY2 : NAVY;
+      if (arm) col = py < 23 ? SHIRT : cloth; // sleeve, shirt cuff at the wrist
+      else if (py < 16) col = NAVY2; // trousers
+      else if (py < 47) {
+        const front = pz > 5;
+        const v = py > 31 ? (py - 31) * 0.42 : -1; // half-width of the shirt's V opening
+        if (front && ax < v) {
+          const knot = py > 42.5 && ax < 2.3;
+          col = knot || (ax < 1.7 - (44 - py) * 0.01 && py < 44) ? (rand3(x, y, z, 62) > 0.7 ? TIE2 : TIE) : SHIRT;
+        } else if (front && v > 0 && ax < v + 1.6) col = LAPEL;
+        else if (front && ax < 1.1 && (Math.abs(py - 27) < 0.9 || Math.abs(py - 22.5) < 0.9)) col = GOLD; // buttons
+        else if (front && px < -6 && px > -10 && py > 35 && py < 37.5) col = SHIRT; // pocket square
+        else col = cloth;
+      }
+    }
+    g.set(x, y, z, col);
   }
   return g;
 }
