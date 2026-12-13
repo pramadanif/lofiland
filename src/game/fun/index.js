@@ -1,0 +1,52 @@
+// Everything that makes the Den a game rather than a diorama, built on the
+// engine's scene (ctx): snowflakes and Glow Level, minigames, the parade
+// and fireworks schedule, the Gift Shop and daily gift, chatty friends,
+// and the guide that tells a new player what to do next.
+// The engine reads fun.lock / fun.clamp / fun.camHold to hand over the
+// controls or the camera, and fun.shows.slot() to place parade marchers.
+import { createEconomy } from './economy.js';
+import { createFireworks } from './fireworks.js';
+import { createPickups } from './pickups.js';
+import { createShows } from './shows.js';
+import { createWheel } from './wheel.js';
+import { createGames } from './games/index.js';
+import { createShop } from './shop.js';
+import { createChatter } from './chatter.js';
+import { createGuide } from './guide.js';
+import { fanfare } from './audio.js';
+
+export function createFun(ctx) {
+  const fun = { lock: { move: false }, clamp: null, camHold: null };
+  ctx.fun = fun;
+  const fireworks = createFireworks(ctx);
+  const economy = createEconomy(ctx);
+  ctx.onLevelUp = (lv) => {
+    fanfare();
+    fireworks.burst(ctx.player.pos.x, 8, ctx.player.pos.z, 0xffd25a, 140, 8);
+    ctx.toast(`GLOW LEVEL ${lv}!`, 'The Den shines a little brighter. Keep collecting ❄ for new hats at the Gift Shop.', 3.5);
+  };
+  Object.assign(fun, { fireworks, economy });
+  fun.shows = createShows(ctx, fireworks);
+  fun.wheel = createWheel(ctx);
+  fun.pickups = createPickups(ctx, economy);
+  fun.games = createGames(ctx, economy, fireworks, fun);
+  fun.shop = createShop(ctx, economy, fireworks, fun);
+  const chatter = createChatter(ctx, fun);
+  fun.guide = createGuide(ctx, fun);
+
+  const hudEls = ['wallet', 'showChip'].map((id) => document.getElementById(id));
+  fun.show = (on) => hudEls.forEach((el) => el.classList.toggle('hidden', !on));
+  fun.update = (t, dt) => {
+    const playing = ctx.isStarted();
+    fireworks.update(dt);
+    fun.wheel.update(t, dt);
+    fun.shows.update(t, dt, playing);
+    fun.pickups.update(t, playing && !fun.games.active);
+    fun.games.update(t, dt);
+    fun.shop.update();
+    chatter.update(t, playing && !fun.games.active);
+    fun.guide.update(t, playing);
+    ctx.guideAt(fun.guide.target);
+  };
+  return fun;
+}
