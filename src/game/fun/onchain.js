@@ -116,7 +116,7 @@ export function createOnchain(ctx, fun) {
     well() {
       if (!chain.address()) return { label: 'Light it on Sui too (connect a wallet)', act: () => { st.hinted = false; hint(); } };
       if (!st.lit)
-        return { label: 'Light it on Sui · mint your Glow Lantern', act: () => runAction({ run: () => chain.lightWell().then((d) => { st.lit = true; refreshLights(); fun.fireworks.show([ctx.world.well[0], ctx.world.well[1] - 6], 4); return d; }), done: 'The Well of Light counts your light on Sui. Your Glow Lantern is in your wallet.' }) };
+        return { label: 'Light it on Sui · mint your Glow Lantern', act: () => runAction({ run: () => chain.lightWell().then((d) => { st.lit = true; refreshLights(); fun.milestones?.refresh(); fun.fireworks.show([ctx.world.well[0], ctx.world.well[1] - 6], 4); return d; }), done: 'The Well of Light counts your light on Sui. Your Glow Lantern is in your wallet.' }) };
       return { label: 'Donate to Lofi Foundation', act: openDonate };
     },
   };

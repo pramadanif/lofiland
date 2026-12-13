@@ -311,6 +311,7 @@ export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, le
         (prize >= 3 ? goldChime : fanfare)();
         choosePet();
         ctx.fun.onPrize?.({ kind: prize, ...PLUSH[prize] });
+        ctx.fun.share?.remember(`I won a ${PLUSH[prize].name}!`, `Just won a ${PLUSH[prize].rarity} ${PLUSH[prize].name} at the Giant Claw in Lofi's Winter Den`);
         addPlush(rollKind());
       }
       setOpen(1);

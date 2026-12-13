@@ -3,9 +3,12 @@
 A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hackathon III. Every light in the Den stands for clean water: the Well of Light counts players on chain and sends donations straight to Lofi Foundation.
 
 - **Play without a wallet.** Walk the Den, ride the coaster and the Glow Wheel, play the minigames, win plushies at the Giant Claw. A step-by-step guide shows what to do and where.
-- **Keep it on Sui when you want to.** Connect a wallet from the Sui panel (Slush signs in with Google, no extension needed). You can light the Well of Light on chain and get a soulbound Glow Lantern, post minigame scores to server-attested leaderboards, claim Giant Claw plushies as objects you own and can trade, and donate SUI that goes to Lofi Foundation's published address in the same transaction. Holding $LOFI on mainnet gets you a cheaper Giant Claw.
+- **Keep it on Sui when you want to.** Connect a wallet from the Sui panel (Slush signs in with Google, no extension needed). **Gas is on us**: the game sponsors its own on-chain moments, so a brand-new wallet with no SUI can join in. You can light the Well of Light on chain and get a soulbound Glow Lantern, post minigame scores to server-attested leaderboards, claim Giant Claw plushies as objects you own and can trade, and donate SUI that goes to Lofi Foundation's published address in the same transaction. Holding $LOFI on mainnet gets you a cheaper Giant Claw.
 - **Built to grow.** The Arena District, a walled quarter south of the stage, has twelve plots for community arenas. Any new minigame is one file plus one line in a registry, and it gets a plot, a gate sign and a leaderboard on Sui. See [ARENAS.md](ARENAS.md).
-- **The Den Pass** (Tab) is the ecosystem in one panel: your wallet and collection, every arena's live top ten, the district's plots, and the Well's on-chain totals.
+- **The Den glows together.** Every player who lights the Well of Light on chain moves everyone toward the next milestone (3, 10, 25, 50 and 100 lights). Each milestone changes the world for all players, starting with an aurora over the ice mountain. A sign over the well counts down to the next one.
+- **The Den Pass** (Tab) is the ecosystem in one panel: your wallet and collection, every arena's live top ten, the district's plots, and the Well's on-chain totals and milestones.
+- **Share a moment** (K). The game photographs the scene and frames it as a Lofiglow card, ready to save or post on X with a line about Lofi Foundation's wells. Big moments, like winning a plush, setting a new best or reaching a milestone, offer this on their own.
+- **$LOFI holders** walk the Den in a ring of gold and get a cheaper go on the Giant Claw. Holdings are read from mainnet, and nothing is spent.
 
 ## Run
 
@@ -42,6 +45,7 @@ The Move package [`move/lofiglow`](move/lofiglow) is live on **testnet** at [`0x
 
 How the pieces fit together:
 
+- **Gas.** `/api/sponsor` co-signs as gas owner. It only sponsors `light_well`, `submit_score` and `claim_plush` on our package, with daily caps per address and per IP. Donations always use the player's own SUI. Enabling it needs `SPONSOR_SECRET_KEY` in `.env.local`, for a funded testnet key.
 - **Scores and plushies.** `/api/attest` signs scores and prize claims after checking each arena's `maxScore`, a per-address rate limit and daily caps on rare plushies. The contract verifies the signature, the sender, the expiry and a single-use nonce.
 - **What this does not prove.** The rounds run in the browser, so the server can't prove that a human played them. The caps above limit what a cheater can get.
 - **Reads** go over gRPC; public JSON-RPC has been retired.

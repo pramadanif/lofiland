@@ -1,3 +1,5 @@
+/* the pixel font joins "fi" into one glyph (Lofi would read Loﬁ) */
+body { font-variant-ligatures: none; }
 /* Lofiglow: shared look for the loading screen, title screen and HUD.
    Pixel frames with hard 4px steps, no blur, no glass. */
 :root { --ink: #eaf3ff; --muted: #9fb4d6; --panel: rgba(10, 18, 38, 0.55); }
@@ -184,10 +186,27 @@ canvas { display: block; touch-action: none; }
 #pass .plots li span { margin-right: 6px; }
 #pass .plots li.open { color: #9fb3cc; }
 #pass a { color: #2c5ea8; }
+#pass .meter { position: relative; height: 26px; margin: 6px 0 10px; background: #e8eef6; box-shadow: 0 0 0 3px #1b2336; }
+#pass .meter i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #5fd0a0 0 8px, #8fe8c4 8px 12px); }
+#pass .meter span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 13px var(--pix); color: #1b2336; }
+#pass .steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
+#pass .steps li { color: #9fb3cc; }
+#pass .steps li b { display: inline-block; min-width: 38px; font: 600 13px var(--pix); }
+#pass .steps li.done { color: #2aa860; }
+#pass .steps li.done::after { content: ' ✓'; }
+#pass .steps li.next { color: #1b2336; }
 #pass .foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 3px solid #dfe6f0; color: #8a93a8; font-size: 18px; }
 #pass .foot kbd { font-family: var(--pix); font-size: 12px; padding: 0 6px; background: #1b2336; color: #fff; }
 #pass .close { all: unset; cursor: pointer; margin-left: auto; font: 600 16px var(--pix); color: #1b2336; }
 @media (max-width: 760px) { #pass .grid2 { grid-template-columns: 1fr; } #pass .cards { grid-template-columns: repeat(3, 1fr); } #pass .plots { grid-template-columns: 1fr; } }
+#share { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100% - 48px)); padding: 30px 18px 12px; text-align: center; font-family: 'VT323', monospace; font-size: 18px; z-index: 16; transition: opacity 0.2s; }
+#share .who { position: absolute; top: -26px; left: 18px; padding: 4px 12px; font-family: var(--pix); font-size: 15px; letter-spacing: 0.1em; color: #fff; background: #e0283a; box-shadow: 0 0 0 4px #1b2336; }
+#share img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; box-shadow: 0 0 0 3px #1b2336; background: #dfe6f0; }
+#share .actions { display: flex; gap: 12px; justify-content: center; margin: 14px 0 8px; }
+#share .actions button { font: 600 14px var(--pix); letter-spacing: 0.06em; padding: 7px 14px; border: 0; color: #fff; background: #1b2336; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
+#share .actions button[data-act='save'] { background: #2c5ea8; }
+#share .actions .close { background: #8a93a8; }
+#share small { color: #8a93a8; }
 #donate { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 40px)); padding: 16px 20px 14px; text-align: center; font-family: 'VT323', monospace; font-size: 21px; line-height: 1.15; z-index: 20; }
 #donate .who { font-family: var(--pix); font-size: 13px; letter-spacing: 0.12em; color: #1f7fc0; }
 #donate p { margin: 8px 0 12px; }

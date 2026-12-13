@@ -2268,6 +2268,7 @@ export async function startGame() {
   const fun = createFun({
     THREE, scene, camera, controls, renderer, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB,
     toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt,
+    canvas: renderer.domElement,
     addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),
     music: { parade: setParadeMusic },

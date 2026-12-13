@@ -16,6 +16,9 @@ import { createGuide } from './guide.js';
 import { createDistrict } from '../arenas/district.js';
 import { createOnchain } from './onchain.js';
 import { createPass } from './pass.js';
+import { createMilestones } from './milestones.js';
+import { createShare } from './share.js';
+import { groundRing } from './util.js';
 import { fanfare } from './audio.js';
 
 export function createFun(ctx) {
@@ -40,6 +43,12 @@ export function createFun(ctx) {
   // Sui is an extra, never a requirement: if the wallet kit can't start, the Den plays on
   try { fun.onchain = createOnchain(ctx, fun); } catch (e) { console.warn('Sui layer off:', e); }
   fun.pass = createPass(ctx, fun);
+  fun.milestones = createMilestones(ctx, fun);
+  fun.share = createShare(ctx, fun);
+  // $LOFI holders walk the Den in a ring of gold
+  const aura = groundRing(ctx.THREE, 0.8, 0xffd25a, 0.18);
+  aura.visible = false;
+  ctx.scene.add(aura);
 
   const hudEls = ['wallet', 'showChip'].map((id) => document.getElementById(id));
   fun.show = (on) => { hudEls.forEach((el) => el.classList.toggle('hidden', !on)); fun.onchain?.show(on); };
@@ -53,6 +62,13 @@ export function createFun(ctx) {
     fun.shop.update();
     chatter.update(t, playing && !fun.games.active);
     fun.district.update(t, dt);
+    fun.milestones.update(t);
+    aura.visible = playing && !!fun.onchain?.holder;
+    if (aura.visible) {
+      aura.position.set(ctx.player.pos.x, 0.06, ctx.player.pos.z);
+      aura.material.opacity = 0.55 + Math.sin(t * 4) * 0.25;
+      aura.scale.setScalar(1 + Math.sin(t * 2) * 0.06);
+    }
     fun.guide.update(t, playing);
     ctx.guideAt(fun.guide.target);
   };

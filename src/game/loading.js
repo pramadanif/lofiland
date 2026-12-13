@@ -36,7 +36,7 @@ export function startLoading() {
   let t0 = performance.now(), raf;
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const frame = (now) => {
-    const t = (now - t0) / 1000;
+    const t = Math.max(0, (now - t0) / 1000); // rAF's first timestamp can be a hair before t0
     // sky in hard bands
     SKY.forEach((c, i) => px(0, i * 18, W, 18 + 1, c));
     px(0, 108, W, 72, SKY[5]);

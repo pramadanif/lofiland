@@ -10,6 +10,7 @@ import QuestLog from './QuestLog';
 import ShopPanel from './ShopPanel';
 import SuiPanel from './SuiPanel';
 import DenPass from './DenPass';
+import ShareCard from './ShareCard';
 import Wallet from './Wallet';
 
 // The in-game HUD. Hidden behind the title screen until START.
@@ -30,6 +31,7 @@ export default function Hud() {
       <ShopPanel />
       <SuiPanel />
       <DenPass />
+      <ShareCard />
     </>
   );
 }

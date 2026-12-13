@@ -5,6 +5,7 @@
 // built what and how often it's played. WELL: the Den's lights and
 // donations to Lofi Foundation, and a way to give.
 import { PLUSH } from '../arenas/claw.js';
+import { MILESTONES, tierOf } from './milestones.js';
 import D from '../../sui/deployment.json';
 
 const TABS = ['me', 'boards', 'district', 'well'];
@@ -30,7 +31,7 @@ export function createPass(ctx, fun) {
         <span>${p.rarity}</span><em>× ${plush[k]}${unclaimed.filter((u) => u === k).length ? ` · ${unclaimed.filter((u) => u === k).length} to claim` : ''}</em></div>`).join('');
     return `<div class="grid2">
       <div><h4>WALLET</h4>${addr ? `<p class="mono">${short(addr)} <small>${D.network}</small></p>` : '<p>Not connected. Use the Sui panel (top right); Slush signs in with Google.</p>'}
-        <p>${chain()?.holder ? '<span class="gold">✦ $LOFI holder</span> · Giant Claw 10 ❄' : '<small>Hold $LOFI on mainnet for a cheaper Giant Claw.</small>'}</p></div>
+        <p>${chain()?.holder ? '<span class="gold">✦ $LOFI holder</span> · gold aura · Giant Claw 10 ❄' : '<small>Hold $LOFI on mainnet for a gold aura and a cheaper Giant Claw.</small> <a href="https://dexscreener.com/sui/0xd6918afa64d432b84b48088d165b0dda0b7459463a7d66365f7ff890cae22d2d" target="_blank" rel="noopener">$LOFI ↗</a>'}</p></div>
       <div><h4>GLOW</h4><p>Level <b>${st.level}</b> · <b>${st.flakes}</b> ❄</p><p>${st.played.length} games played · ${st.hats.length} hats</p></div>
     </div>
     <h4>PLUSHIES <small>won at the Giant Claw · claim them on Sui with P</small></h4><div class="cards">${cards}</div>`;
@@ -69,7 +70,13 @@ export function createPass(ctx, fun) {
     body.innerHTML = '<p class="dim">Reading the Well of Light from Sui…</p>';
     const [lights, donations] = await Promise.all([chain()?.lights().catch(() => null), chain()?.donations().catch(() => null)]);
     if (my !== token) return null;
-    return `<div class="grid2">
+    const tier = lights === null ? 0 : tierOf(lights), next = MILESTONES[tier], prev = MILESTONES[tier - 1]?.at ?? 0;
+    const pct = next && lights !== null ? Math.round(((lights - prev) / (next.at - prev)) * 100) : 100;
+    const steps = MILESTONES.map((m, i) => `<li class="${i < tier ? 'done' : i === tier ? 'next' : ''}"><b>${m.at}</b> ${m.name} <small>${m.what}</small></li>`).join('');
+    return `<h4>THE DEN GLOWS TOGETHER <small>every light on Sui moves everyone closer</small></h4>
+    <div class="meter"><i style="width:${pct}%"></i><span>${next ? `${lights ?? '–'} / ${next.at} · next: ${next.name}` : 'every milestone reached'}</span></div>
+    <ul class="steps">${steps}</ul>
+    <div class="grid2">
       <div><h4>LIGHTS ON CHAIN</h4><p class="big">${lights ?? '–'}</p><p class="dim">players who lit the Well of Light on Sui, each holding a Glow Lantern</p></div>
       <div><h4>DONATIONS</h4><p class="big">${donations ?? '–'}</p><p class="dim">sent straight to Lofi Foundation's address in the same transaction; the game never holds them</p></div>
     </div>
