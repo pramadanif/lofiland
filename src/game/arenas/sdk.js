@@ -20,6 +20,8 @@
  * @property {object} util                   instancedFrom, groundRing, labelSprite (src/game/fun/util.js)
  * @property {object} sfx                    tick, pop, thud, buzz, chime, goldChime, fanfare, whoosh
  * @property {ArenaInput} input
+ * @property {() => number} random          a seeded random in [0, 1); use it for anything that affects the score
+ *   (verified arenas are replayed from its seed)
  *
  * @typedef {object} ArenaInput
  * @property {(code?: string) => boolean} pressed   true once per press: a key code ('Space', 'KeyF', ...)
@@ -51,6 +53,8 @@
  * @property {number} [duration]    seconds per round; 0 for an untimed round that ends when tick returns 'done'
  * @property {boolean} [lockMove]   true if the arena takes the controls (Lofi stops walking)
  * @property {number} [maxScore]    the highest score a fair round can reach; the score server refuses more
+ * @property {boolean} [verify]     replay-verified scores: the round runs on a fixed step and the server plays it
+ *   again before signing (see ARENAS.md for the three rules this needs)
  * @property {string} [color]       the colour of the plot's gate, sign and board
  * @property {(score: number) => number} [reward]   snowflakes for a score (default: a tenth of it, at least 1)
  * @property {(kit: ArenaKit) => ArenaRound} setup  build your meshes once and return the round's hooks

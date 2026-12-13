@@ -6,6 +6,7 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 
 ## What you can do
 
+- **Play together.** Every other player walks the Den as a yeti in their own colour, with their name (their short wallet address once connected) floating above, and the Sui panel counts the yetis online.
 - **Play without a wallet, on a computer or a phone.**
   - Walk the Den, ride the Avalanche coaster and the Glow Wheel, catch the Flurry Parade, and play the minigames.
   - Win plushies at the Giant Claw.
@@ -16,8 +17,8 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
   - **Gas is on us.** The game sponsors its own on-chain moments, so a brand-new wallet with no SUI can take part.
   - On chain you can:
     - light the Well of Light and get a soulbound Glow Lantern;
-    - post minigame scores to server-attested leaderboards;
-    - claim plushies as objects you own and can trade;
+    - post minigame scores to leaderboards, replay-verified on the server for Snowman Stack and Ice Fishing;
+    - claim plushies as objects you own and can trade through Kiosk marketplaces;
     - donate SUI that reaches Lofi Foundation's published address in the same transaction.
 - **The Arena District, built to grow.** South of the stage, the hills step back round a walled quarter with ten plots for community arenas.
   - A new minigame is one file plus one line in a registry. It gets its own plot, a gate sign and a leaderboard on Sui, and anyone can propose it on chain. See [ARENAS.md](ARENAS.md).
@@ -38,22 +39,24 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 |---|---|
 | **Novel, and able to scale long term** | A whole theme park rather than one minigame, with an **Arena SDK** that lets anyone add to it. New arenas get a plot, and an on-chain registry where anyone can propose one. Community milestones change the world as more people join. The Den has room to grow: open plots wait in the district. |
 | **Onboards new users / adds TVL** | No wallet to play, Google sign-in through Slush, sponsored gas and phone controls, so the first on-chain step costs a new player nothing. The Lofi Igloo then leads to Lofi's own products: swapping for $LOFI, the Mystic Yetis, the ambassadors. Holder perks give people a reason to hold $LOFI. |
-| **Uses Sui's resources well** | A Move package with five modules and 37 tests, using shared objects, soulbound and transferable NFTs, Display V2, ed25519 attestations verified in Move, sponsored transactions, dApp Kit with Slush, and gRPC reads. |
+| **Uses Sui's resources well** | A Move package with five modules and 37 tests, using shared objects, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush, and gRPC reads. |
 | **Integrity and passion** | Donations go directly to Lofi Foundation's address in the same transaction; the contract never holds funds. The game is free to play: the Giant Claw costs snowflakes, not money, and there's no pay-to-win. Its limits are written down below. Everything is open source. |
-| **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
+| **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), other players walking the Den with you, an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
 
 ## Verified on chain (testnet)
 
 - Package published: [`GS3LCq…tUAv`](https://suiscan.xyz/testnet/tx/GS3LCqzcwoycU7gWSbi8FHNKxKkCcFYeYhnpa6VBtUAv)
 - A score posted from inside the game, signed by the attestor: [`ukC7rS…Jf55`](https://suiscan.xyz/testnet/tx/ukC7rScFVfpym4qKkUXZcigjZ7Q3CsL8pzPB8d2Jf55)
 - A score from a brand-new wallet holding **0 SUI**, gas sponsored: [`CAsduv…bJnE`](https://suiscan.xyz/testnet/tx/CAsduvjM9niJxqY1yqe6gc5GWTdxF6NU8HGjbnSobJnE)
+- A Snowman Stack round played in the browser, **replayed on the server** and matched before it was signed, then posted with sponsored gas: [`GNHTdD…pxyi`](https://suiscan.xyz/testnet/tx/GNHTdDmZdFkPfWCbdJgs1CZhDCNe3RCUQ1eaeGBVpxyi)
+- The Kiosk `TransferPolicy<Plush>`: [`56YbzW…zTUp`](https://suiscan.xyz/testnet/tx/56YbzWHF3ojkzNN3MWxALee15ryAeQYZPNbzg7eMzTUp)
 - The Well of Light lit with sponsored gas, minting a Glow Lantern: [`9RHJQY…gLcF`](https://suiscan.xyz/testnet/tx/9RHJQYJoSTKPS9QJvPnTD87yHceGFmSDVJqzDbRzgLcF)
 
 ## Honest limits
 
 - **Testnet.** Everything runs on testnet for now. Moving to mainnet means publishing the package there and funding the gas sponsor, and then donations become real gifts to the Foundation.
-- **Scores are attested, not proven.** Minigame rounds run in the browser, so the server can't prove that a human played them. Per-arena score ceilings, rate limits and daily caps on rare plushies limit what a cheater can get.
-- **Caps live in memory.** The attestor's and the sponsor's caps reset when the server restarts. They should move to a store before mainnet.
+- **Replays prove the moves, not the player.** Snowman Stack and Ice Fishing rounds are replayed on the server, so their scores must come from a valid set of inputs. A bot could still press the keys. Penguin Round-Up and the Den's own minigames are attested only, with score ceilings, rate limits, and daily caps on rare plushies.
+- **One server's memory.** Several things live in a single server's memory: the attestor's and the sponsor's caps, used round seeds, and who's online. They reset when the server restarts and want a single long-running server. They should move to a store before mainnet.
 - **No Walrus yet.** The NFT art is served from this repository; when we tried, the testnet publishers were down. The package can switch its images to Walrus later without an upgrade.
 
 ## Run
@@ -91,6 +94,7 @@ The Move package [`move/lofiglow`](move/lofiglow) is live on **testnet** at [`0x
 
 How the pieces fit together:
 
+- **Replays.** `/api/round` hands out seeds sealed with an HMAC. Verified arenas run on a fixed step with a seeded random and record their inputs, and `/api/attest` plays the round again with the arena's own code (`src/game/arenas/replay.js`, shared by browser and server) before signing.
 - **Gas.** `/api/sponsor` co-signs as gas owner. It only sponsors `light_well`, `submit_score` and `claim_plush` on our package, with daily caps per address and per IP. Donations always use the player's own SUI. Enabling it needs `SPONSOR_SECRET_KEY` in `.env.local`, for a funded testnet key.
 - **Scores and plushies.** `/api/attest` signs scores and prize claims after checking each arena's `maxScore`, a per-address rate limit and daily caps on rare plushies. The contract verifies the signature, the sender, the expiry and a single-use nonce.
 - **What this does not prove.** The rounds run in the browser, so the server can't prove that a human played them. The caps above limit what a cheater can get.
@@ -108,6 +112,7 @@ How the pieces fit together:
 | `src/sui/` | The wallet, Sui reads and writes (`chain.js`), and the deployment ids. |
 | `src/app/api/attest/` | The score and prize attestor. |
 | `src/app/api/sponsor/` | The gas sponsor. |
+| `src/app/api/round/`, `src/app/api/presence/` | Sealed seeds for replay-verified rounds, and who else is in the Den. |
 | `src/components/` | The React HUD and screens. |
 | `move/lofiglow/` | The Move package, its tests, its NFT art and its deployment notes. |
 | `tools/` | The voxel model and world builders. |

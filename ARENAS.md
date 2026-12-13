@@ -84,6 +84,16 @@ export default defineArena({
 | `api.camera(cam => …)` | take the camera (call it every frame you want it) |
 | `api.status(text)` | the line shown in place of a timer in untimed arenas |
 
+## Replay-verified scores (optional, recommended)
+
+Set `verify: true` and your scores get the strongest check the Den has. The round runs on a fixed 1/60 s step, and the game records every press. Before signing a score, the score server plays the round again with your own arena code, and the score must match exactly. Three rules make that work:
+
+1. **Use `kit.random()`, never `Math.random()`, for anything that affects the score.** It's seeded by the server for each round. `Math.random()` is still fine for purely visual things, like the way a fallen snowball tumbles.
+2. **Read input only through `kit.input`.**
+3. **Time things with `dt` in `tick`, never with `setTimeout` or the clock.**
+
+Snowman Stack and Ice Fishing are verified this way. Penguin Round-Up isn't, because its score depends on where you walk, so it relies on the attested checks instead.
+
 ## Rules for a good arena
 
 - **Fair `maxScore`.** The score server refuses anything above it, so set it to what a great player can really reach.
