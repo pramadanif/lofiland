@@ -25,7 +25,13 @@ cp src/game/arenas/community/_template.js src/game/arenas/community/my-arena.js
 
 Everything you build stays inside your plot: the play area is at most 7 m across each way from the middle, inside the wall, so no arena can spill into the street or a neighbour's plot.
 
-`src/game/arenas/community/snowman-stack.js` is a complete, commented example: a timing game with a locked camera, combos, perfect drops and a crowd of finished snowmen.
+Three complete, commented arenas to learn from:
+
+| Arena | Shows you how to |
+|---|---|
+| [`snowman-stack.js`](src/game/arenas/community/snowman-stack.js) | run a timing game with a locked camera, combos and perfect drops |
+| [`penguin-roundup.js`](src/game/arenas/community/penguin-roundup.js) | let Lofi walk freely (`lockMove: false`) and steer creatures that react to him |
+| [`ice-fishing.js`](src/game/arenas/community/ice-fishing.js) | use press and hold input, with a reel bar built from 3D boxes |
 
 ## The arena file
 
@@ -36,13 +42,13 @@ export default defineArena({
   id: 'my-arena',
   name: 'MY ARENA',
   author: 'your-handle',
-  description: 'One line that sells it on the cabinet.',
+  description: 'One line that sells it on the plot sign.',
   hint: 'One line on how to play',
   size: 6,           // play area radius in metres, 3–7 (inside your plot's wall)
   duration: 30,      // seconds; 0 = untimed (return 'done' from tick to end)
   lockMove: false,   // true: you take the controls and Lofi stands still
   maxScore: 300,     // the best a fair round can reach
-  color: '#8a5cd6',  // the cabinet
+  color: '#8a5cd6',  // the gate posts, sign and board
   setup(kit) {
     // build your meshes once and add them to kit.stage
     return {
@@ -83,6 +89,7 @@ export default defineArena({
 - **Fair `maxScore`.** The score server refuses anything above it, so set it to what a great player can really reach.
 - **Small and self-contained.** Build from primitives, the Den's `models`, or canvas textures. No network calls, no new dependencies.
 - **Clean up in `finish`.** The next round, and the next player, start fresh.
+- **Nothing you do can break the Den.** If your arena throws an error, in `setup` or during a round, its plot shows OUT OF ORDER and the error goes to the console. Everything else plays on.
 - **Readable at a glance.** A one-line hint should be enough to play.
 - **Kind.** It's a cosy, charity-minded park: nothing that would upset a kid.
 

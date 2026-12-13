@@ -52,8 +52,12 @@ Created in [`92zDMFbGjGwZN4MCDxzrGqEimqRqVw9eE6e91naizDnK`](https://suiscan.xyz/
   | 0 | `snowball-smash` | Snowball Smash |
   | 1 | `gift-catch` | Gift Catch |
   | 2 | `snowman-stack` | Snowman Stack |
+  | 3 | `penguin-roundup` | Penguin Round-Up |
+  | 4 | `ice-fishing` | Ice Fishing |
 
-- The Well of Light has 1 light (Glow Lantern #1 went to the deployer).
+  Arenas 3 and 4 were proposed with `submit_arena` and approved with `approve_arena` after the first publish, the way any community arena will be.
+- The Well of Light had 1 light at setup (Glow Lantern #1 went to the deployer); later test lights bring it to 3, unlocking the first community milestone.
+- Gas sponsor (the app's `/api/sponsor`): `0x094ea107474d6711d5e50165e9cb3396f897a0dfdcc508ba6c0a310a11608b6e`, funded with eight 0.15 SUI coins so several players can be sponsored at once. Its key is `SPONSOR_SECRET_KEY` in the app's `.env.local` (never commit it).
 
 ## Images: not on Walrus yet
 

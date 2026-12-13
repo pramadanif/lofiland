@@ -1,7 +1,7 @@
 // The Den Pass (Tab): everything you are and own in the Den, and what the
 // whole Den has done together, read live from Sui where it lives there.
 // ME: wallet, Glow Level, $LOFI holder perk, plushies and keepsakes.
-// BOARDS: each on-chain arena's top ten. DISTRICT: the twelve plots, who
+// BOARDS: each on-chain arena's top ten. DISTRICT: the district's plots, who
 // built what and how often it's played. WELL: the Den's lights and
 // donations to Lofi Foundation, and a way to give.
 import { PLUSH } from '../arenas/claw.js';

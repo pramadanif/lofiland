@@ -41,9 +41,9 @@
  *
  * @typedef {object} ArenaSpec
  * @property {string} id            kebab-case and unique; also the slug of its on-chain leaderboard
- * @property {string} name          shown on the cabinet and the score bar
+ * @property {string} name          shown on the plot's gate sign and the score bar
  * @property {string} author        your name or handle
- * @property {string} description   one line for the cabinet card
+ * @property {string} description   one line about it (the Den Pass and the docs)
  * @property {string} hint          one line shown while playing
  * @property {number} [size]        your play area's radius in metres, 3 to 7 (default 6): it fits inside
  *   your plot's wall, so nothing you build spills into the street or a neighbour's plot
@@ -51,7 +51,7 @@
  * @property {number} [duration]    seconds per round; 0 for an untimed round that ends when tick returns 'done'
  * @property {boolean} [lockMove]   true if the arena takes the controls (Lofi stops walking)
  * @property {number} [maxScore]    the highest score a fair round can reach; the score server refuses more
- * @property {string} [color]       the cabinet's colour
+ * @property {string} [color]       the colour of the plot's gate, sign and board
  * @property {(score: number) => number} [reward]   snowflakes for a score (default: a tenth of it, at least 1)
  * @property {(kit: ArenaKit) => ArenaRound} setup  build your meshes once and return the round's hooks
  */

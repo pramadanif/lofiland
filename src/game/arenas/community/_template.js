@@ -11,7 +11,7 @@ export default defineArena({
   id: 'your-arena-id', // kebab-case, unique; it becomes the on-chain leaderboard's slug
   name: 'YOUR ARENA',
   author: 'your-handle',
-  description: 'One line that sells it on the cabinet.',
+  description: 'One line that sells it.',
   hint: 'One line on how to play, shown during the round',
   size: 6, // the play area's radius in metres, 3 to 7: it stays inside your plot's wall
   duration: 30, // seconds; 0 = untimed, end the round by returning 'done' from tick

@@ -1,5 +1,5 @@
 // The Arena District: the walled quarter south of the stage, inside the
-// hills, where community arenas live. Twelve plots, 16 m square, in a grid
+// hills, where community arenas live. Ten plots, 16 m square, in a grid
 // either side of the avenue; each has an ice wall, a gate onto the nearest
 // street, a start pad just inside, and a board at the gate showing its
 // top three on Sui. Arenas from registry.js fill the plots in order,
