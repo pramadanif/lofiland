@@ -2,3 +2,14 @@ node_modules/
 assets/vendor/*
 !assets/vendor/README.md
 .DS_Store
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# secrets (the score attestor key lives here)
+.env
+.env*.local
+
+# private planning notes, not part of the project
+PLAN.md
+winplan.md

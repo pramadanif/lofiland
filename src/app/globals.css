@@ -1,0 +1,202 @@
+/* Lofiglow: shared look for the loading screen, title screen and HUD.
+   Pixel frames with hard 4px steps, no blur, no glass. */
+:root { --ink: #eaf3ff; --muted: #9fb4d6; --panel: rgba(10, 18, 38, 0.55); }
+html, body { margin: 0; height: 100%; background: #8ec4f0; overflow: hidden; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+canvas { display: block; touch-action: none; }
+#hud { position: fixed; left: 26px; bottom: 26px; padding: 6px 12px 7px; font-family: 'VT323', monospace; font-size: 19px; line-height: 1.15; pointer-events: none; }
+#hud kbd { font-family: "Pixelify Sans", monospace; font-size: 12px; padding: 0 5px; background: #1b2336; color: #fff; }
+#hud .muted { color: #5b6884; }
+#hud.dim { opacity: 0; }
+#music { position: fixed; right: 26px; bottom: 26px; padding: 6px 12px; border: 0; border-radius: 0; background: #fffdf6; color: #1b2336; font: 600 14px "Pixelify Sans", monospace; cursor: pointer;
+  box-shadow: 0 0 0 4px #1b2336, 0 6px 0 4px rgba(16, 35, 63, 0.35); }
+:root { --pix: "Pixelify Sans", ui-monospace, monospace; --ice: #e8f4ff; --gold: #ffd25a; --red: #e0283a; --water: #5fd0ff; }
+.hidden { opacity: 0 !important; pointer-events: none !important; }
+
+/* ---------------------------------------------------------------- loading */
+#loading { position: fixed; inset: 0; z-index: 30; background: #3d86dc; transition: opacity 0.8s; overflow: hidden; }
+#loadArt { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#loadInfo { position: absolute; left: 50%; top: 12vh; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); text-align: center; }
+#loadPanel { margin-top: 26px; padding: 14px 18px 12px; background: rgba(12, 28, 58, 0.62); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 6px; box-shadow: 0 6px 0 rgba(12, 28, 58, 0.35); }
+.logo { font-family: var(--pix); font-weight: 700; letter-spacing: 0.04em; color: var(--ice); line-height: 0.9;
+  text-shadow: 0 4px 0 #2c5ea8, 0 8px 0 #1d3f7a, 0 0 28px rgba(140, 210, 255, 0.85); }
+.logo .glow { color: var(--gold); text-shadow: 0 4px 0 #b37a12, 0 8px 0 #6e4708, 0 0 30px rgba(255, 210, 90, 0.9); }
+#loadInfo .logo { font-size: clamp(44px, 9vw, 92px); }
+.sub { font-family: var(--pix); color: #fff; font-size: 16px; margin-top: 10px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+#bar { margin: 0 auto 10px; height: 18px; width: 100%; background: #10233f; border: 3px solid #fff; box-shadow: 0 4px 0 #1d3f7a; position: relative; overflow: hidden; }
+#barFill { position: absolute; inset: 0; width: 0%; transition: width 0.25s;
+  background: repeating-linear-gradient(90deg, #ffd25a 0 12px, #ffe79a 12px 18px); }
+#loadText { font-family: var(--pix); color: #fff; font-size: 14px; display: flex; justify-content: space-between; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+#fact { margin-top: 10px; font-size: 14px; color: #fff; min-height: 2.6em; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); }
+#fact b { color: var(--water); }
+
+/* ---------------------------------------------------------------- title screen
+   Built like a console title screen (A Short Hike, 1080 Avalanche, A Hat in
+   Time, Alba): the live world fills the screen, a chunky bobbing logo,
+   PRESS START, then a short text menu with a cursor. Info opens in an RPG
+   dialogue box; Lofi himself pitches the well in a speech bubble. */
+#start { position: fixed; inset: 0; z-index: 20; transition: opacity 0.6s; font-family: var(--pix); color: #fff; user-select: none;
+  background: radial-gradient(120% 90% at 50% 40%, rgba(0,0,0,0) 55%, rgba(6, 16, 36, 0.55) 100%); }
+#titleLogo { position: absolute; left: 50%; top: 5vh; transform: translateX(-50%); text-align: center; animation: bob 3.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateX(-50%) translateY(-8px) rotate(-1deg); } }
+#titleLogo .logo { font-size: clamp(64px, 11vw, 150px); transform: rotate(-3deg);
+  text-shadow: 0 5px 0 #2c5ea8, 0 10px 0 #1d3f7a, 0 14px 0 #0f2448, 0 0 40px rgba(140, 210, 255, 0.8); }
+#titleLogo .logo .glow { text-shadow: 0 5px 0 #c4870f, 0 10px 0 #8a5a06, 0 14px 0 #4e3203, 0 0 44px rgba(255, 210, 90, 0.95); }
+.ribbon { display: inline-block; margin-top: 18px; font-size: clamp(14px, 1.6vw, 20px); letter-spacing: 0.12em; padding: 6px 18px 7px; color: #fff;
+  background: var(--red); box-shadow: 0 4px 0 #8f1622, 4px 0 0 #8f1622, -4px 0 0 #8f1622, 0 -4px 0 #ff6a76; transform: rotate(-2deg); }
+#press { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); font-size: clamp(20px, 2.4vw, 30px); letter-spacing: 0.14em; cursor: pointer;
+  text-shadow: 3px 3px 0 #10233f, -2px -2px 0 #10233f, 2px -2px 0 #10233f, -2px 2px 0 #10233f; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#menu { position: absolute; left: clamp(24px, 6vw, 90px); bottom: 12vh; display: flex; flex-direction: column; gap: 6px; }
+#menu button { all: unset; cursor: pointer; font-family: var(--pix); font-weight: 700; font-size: clamp(22px, 2.6vw, 34px); letter-spacing: 0.06em; padding: 2px 0 2px 36px; position: relative; color: #e8f1ff;
+  text-shadow: 3px 3px 0 #10233f, -2px -2px 0 #10233f, 2px -2px 0 #10233f, -2px 2px 0 #10233f; transition: transform 0.12s, color 0.12s; }
+#menu button.sel { color: var(--gold); transform: translateX(8px); }
+#menu button.sel::before { content: '▶'; position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 0.75em; animation: nudge 0.6s ease-in-out infinite; }
+@keyframes nudge { 50% { left: 6px; } }
+#menu button small { display: block; font: 600 12px system-ui, sans-serif; letter-spacing: 0; color: #bcd3f2; text-shadow: 1px 1px 0 #10233f; margin-top: -2px; }
+#corner { position: absolute; right: 18px; bottom: 14px; text-align: right; font-size: 12px; letter-spacing: 0.08em; color: rgba(255,255,255,0.85); text-shadow: 2px 2px 0 #10233f; line-height: 1.6; }
+#corner span { font: 500 10px system-ui, sans-serif; letter-spacing: 0; color: rgba(225,236,252,0.75); }
+/* pixel frame: hard 4px steps, no blur, no glass */
+.pxbox { background: #fffdf6; color: #1b2336; box-shadow: 0 0 0 4px #1b2336, 0 0 0 8px #fff, 0 0 0 12px #1b2336, 0 12px 0 12px rgba(16, 35, 63, 0.35); }
+#bubble { position: fixed; z-index: 21; font-family: 'VT323', monospace; width: 300px; padding: 10px 14px 9px; font-size: 22px; line-height: 1.05; transform: translate(-50%, -100%); transition: opacity 0.6s; pointer-events: none; }
+#bubble::after { content: ''; position: absolute; left: 28px; bottom: -24px; margin-left: -6px; width: 12px; height: 12px; background: #fffdf6;
+  box-shadow: 0 4px 0 #fffdf6, 4px 4px 0 #1b2336, -4px 4px 0 #1b2336, 0 8px 0 #1b2336, -4px 0 0 #1b2336, 4px 0 0 #1b2336; }
+#bubble b { color: #1f7fc0; }
+#bubble .who { font-family: var(--pix); font-size: 12px; letter-spacing: 0.1em; color: #e0283a; margin-bottom: 2px; }
+#dialog { font-family: 'VT323', monospace; position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%); width: min(720px, calc(100% - 56px)); padding: 20px 24px 18px; font-size: 24px; line-height: 1.15; transition: opacity 0.25s; }
+#dialog .who { font-family: var(--pix); position: absolute; top: -26px; left: 18px; padding: 4px 12px; font-size: 15px; letter-spacing: 0.1em; color: #fff; background: var(--red); box-shadow: 0 0 0 4px #1b2336; }
+#dialog .who.water { background: #1f7fc0; }
+#dialog .stats { display: flex; gap: 22px; margin: 10px 0 6px; flex-wrap: wrap; }
+#dialog .stats div { font-size: 20px; color: #4a5875; }
+#dialog .stats b { display: block; font-size: 38px; line-height: 1; color: #1b2336; }
+#dialog a.pxbtn { display: inline-block; margin-top: 10px; padding: 6px 14px; font-weight: 700; color: #fff; background: #1f7fc0; text-decoration: none; box-shadow: 0 0 0 3px #1b2336, 0 5px 0 3px #1b2336; }
+#dialog .small { font: 500 12px system-ui, sans-serif; color: #5b6884; margin-top: 10px; }
+#dialog .more { position: absolute; right: 16px; bottom: 8px; font-size: 14px; animation: blink 0.8s steps(1) infinite; }
+#dialog kbd { font-family: var(--pix); padding: 0 6px; background: #1b2336; color: #fff; }
+#hud, #music { transition: opacity 0.6s; }
+
+/* ---------------------------------------------------------------- in-game HUD
+   Same pixel frames as the title screen. Top-left: the event day and the
+   quest log; top-right: a minimap with the area name; centre: the area
+   banner when you walk into a land, and toasts; bottom: the [E] prompt. */
+#quest { position: fixed; left: 26px; top: 34px; width: 262px; padding: 12px 14px 8px; font-family: 'VT323', monospace; font-size: 21px; line-height: 1; pointer-events: none; transition: opacity 0.6s; }
+#quest .day { position: absolute; top: -24px; left: 6px; padding: 3px 10px; font-family: var(--pix); font-size: 12px; letter-spacing: 0.1em; color: #fff; background: var(--red); box-shadow: 0 0 0 4px #1b2336; }
+#quest ul { list-style: none; margin: 0; padding: 0; }
+#quest li { display: flex; align-items: center; gap: 9px; padding: 3px 0; }
+#quest li .box { flex: none; width: 14px; height: 14px; box-shadow: inset 0 0 0 3px #1b2336; }
+#quest li .n { margin-left: auto; font-size: 22px; color: #1f7fc0; }
+#quest li.done { color: #8a93a8; }
+#quest li.done .box { background: #2aa860; }
+#quest li.done .n { color: #2aa860; }
+#quest li.ping { animation: ping 0.45s 2; }
+@keyframes ping { 50% { color: #e0283a; transform: translateX(4px); } }
+#mapWrap { position: fixed; right: 30px; top: 30px; width: 172px; height: 172px; border-radius: 50%; overflow: hidden; pointer-events: none; transition: opacity 0.6s;
+  box-shadow: 0 0 0 4px #1b2336, 0 0 0 8px #fff, 0 0 0 12px #1b2336, 0 10px 0 12px rgba(16, 35, 63, 0.35); }
+#minimap { display: block; width: 100%; height: 100%; }
+#areaTag { position: fixed; right: 30px; top: 214px; width: 172px; text-align: center; font-family: var(--pix); font-size: 14px; letter-spacing: 0.04em; color: #fff; pointer-events: none; transition: opacity 0.6s;
+  text-shadow: 2px 2px 0 #10233f, -2px -2px 0 #10233f, 2px -2px 0 #10233f, -2px 2px 0 #10233f; }
+#banner { position: fixed; left: 50%; top: 13vh; transform: translateX(-50%) translateY(-10px); text-align: center; font-family: var(--pix); pointer-events: none; opacity: 0; transition: opacity 0.5s, transform 0.5s; }
+#banner.show { opacity: 1; transform: translateX(-50%); }
+#banner .tag { display: inline-block; padding: 3px 12px; font-size: 13px; letter-spacing: 0.16em; color: #1b2336; background: var(--gold); box-shadow: 0 0 0 4px #1b2336; transform: rotate(-2deg); }
+#banner .name { margin-top: 12px; font-size: clamp(30px, 4.6vw, 58px); font-weight: 700; letter-spacing: 0.04em; color: #fff; white-space: nowrap;
+  text-shadow: 0 4px 0 #2c5ea8, 0 8px 0 #1d3f7a, 0 0 26px rgba(140, 210, 255, 0.8); }
+#banner .line { margin: 8px auto 0; width: 60%; height: 4px; background: repeating-linear-gradient(90deg, #fff 0 8px, transparent 8px 16px); opacity: 0.8; }
+#prompt { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); padding: 7px 16px 6px; font-family: 'VT323', monospace; font-size: 26px; white-space: nowrap; pointer-events: none; transition: opacity 0.25s; animation: hop 1.2s ease-in-out infinite; }
+@keyframes hop { 50% { transform: translateX(-50%) translateY(-4px); } }
+#prompt kbd { font-family: var(--pix); font-size: 18px; padding: 0 8px; margin-right: 10px; background: #1b2336; color: #fff; }
+#toast { position: fixed; left: 50%; top: 20vh; transform: translateX(-50%); width: min(460px, calc(100% - 56px)); padding: 14px 18px 12px; text-align: center; font-family: 'VT323', monospace; font-size: 23px; line-height: 1.1; pointer-events: none; transition: opacity 0.4s; }
+#toast .who { font-family: var(--pix); font-size: 13px; letter-spacing: 0.12em; color: #1f7fc0; margin-bottom: 4px; }
+#toast b { color: #1f7fc0; }
+@media (max-width: 760px) {
+  #quest { transform: scale(0.8); transform-origin: top left; }
+  #mapWrap { width: 120px; height: 120px; }
+  #areaTag { width: 120px; top: 160px; }
+}
+@media (max-width: 760px) {
+  #menu { left: 50%; transform: translateX(-50%); bottom: 18vh; align-items: center; }
+  #bubble { width: 210px; font-size: 13px; }
+}
+
+/* ---------------------------------------------------------------- the fun
+   Wallet and show countdown under the quest log, minigame bar on top,
+   countdown and result card in the middle, the shop counter, friends'
+   speech bubbles and the floating "+3 ❄" pops. */
+#wallet { position: fixed; left: 26px; top: 210px; width: 262px; padding: 8px 14px 8px; display: flex; align-items: center; gap: 10px; font-family: 'VT323', monospace; pointer-events: none; transition: opacity 0.6s; }
+#wallet .flake { font-size: 26px; color: #5fc0f0; }
+#wallet #flakes { font-size: 34px; line-height: 1; min-width: 64px; }
+#wallet .lvl { margin-left: auto; font-family: var(--pix); font-size: 11px; letter-spacing: 0.08em; color: #5b6884; text-align: right; }
+#wallet .lvl b { color: #1b2336; font-size: 14px; }
+#wallet .xp { width: 96px; height: 10px; margin-top: 3px; background: #dfe6f0; box-shadow: inset 0 0 0 2px #1b2336; overflow: hidden; }
+#wallet .xp i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #ffd25a 0 6px, #ffe79a 6px 9px); transition: width 0.4s; }
+#wallet.bump { animation: bump 0.35s; }
+@keyframes bump { 40% { transform: scale(1.06) rotate(-1deg); } }
+#showChip { position: fixed; left: 26px; top: 276px; padding: 5px 12px; font-family: var(--pix); font-size: 13px; letter-spacing: 0.04em; color: #fff; background: #2c5ea8; box-shadow: 0 0 0 4px #1b2336, 0 6px 0 4px rgba(16, 35, 63, 0.35); pointer-events: none; transition: opacity 0.6s; }
+#showChip.live { background: var(--red); animation: blink 0.9s steps(1) infinite; }
+
+#guide { position: fixed; left: 50%; top: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 640px); padding: 7px 16px 6px 8px; font-family: 'VT323', monospace; font-size: 24px; line-height: 1; white-space: nowrap; pointer-events: none; }
+#guide .step { padding: 3px 8px; font-family: var(--pix); font-size: 12px; letter-spacing: 0.08em; color: #1b2336; background: #ffd25a; box-shadow: 0 0 0 3px #1b2336; }
+#guide .title { overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+#guide .count { color: #1f7fc0; }
+#guide .count:empty { display: none; }
+#guide .dist { padding-left: 12px; border-left: 3px solid #dfe6f0; font-size: 22px; color: #5b6884; }
+#guideArrow { position: fixed; z-index: 5; width: 54px; height: 54px; display: grid; place-items: center; padding-left: 4px; font-size: 30px; color: #ffd25a; background: #1b2336; border-radius: 50%; box-shadow: 0 0 0 4px #ffd25a, 0 0 0 8px #1b2336; pointer-events: none; transition: opacity 0.2s; }
+#gameBar { position: fixed; left: 50%; top: 26px; transform: translateX(-50%); min-width: 380px; padding: 8px 18px 6px; text-align: center; font-family: 'VT323', monospace; pointer-events: none; transition: opacity 0.3s; }
+#gameBar .top { display: flex; align-items: baseline; justify-content: center; gap: 18px; }
+#gameBar #gameName { font-family: var(--pix); font-size: 16px; letter-spacing: 0.1em; color: #e0283a; }
+#gameBar #gameTime { font-size: 30px; }
+#gameBar #gameTime.hurry { color: #e0283a; animation: blink 0.5s steps(1) infinite; }
+#gameBar .score b { font-size: 34px; color: #1f7fc0; }
+#gameBar #gameCombo { font-family: var(--pix); font-size: 20px; color: #fff; background: #f2b632; padding: 0 8px; box-shadow: 0 0 0 3px #1b2336; }
+#gameBar #gameCombo:empty { display: none; }
+#gameBar #gameHint { font-size: 18px; color: #5b6884; }
+#countdown { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); font-family: var(--pix); font-weight: 700; font-size: clamp(80px, 14vw, 170px); color: #fff; pointer-events: none;
+  text-shadow: 0 6px 0 #2c5ea8, 0 12px 0 #1d3f7a, 0 0 40px rgba(140, 210, 255, 0.9); }
+#countdown.beat { animation: beat 0.9s ease-out; }
+@keyframes beat { 0% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.6; } }
+#result { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); width: 300px; padding: 26px 20px 16px; text-align: center; font-family: 'VT323', monospace; font-size: 22px; pointer-events: none; transition: opacity 0.3s; }
+#result .who { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); padding: 4px 14px; font-family: var(--pix); font-size: 16px; letter-spacing: 0.1em; color: #1b2336; background: var(--gold); box-shadow: 0 0 0 4px #1b2336; white-space: nowrap; }
+#result .big { font-family: var(--pix); font-size: 64px; line-height: 1; color: #1b2336; }
+#result .earn { margin-top: 8px; font-family: var(--pix); font-size: 24px; color: #1f7fc0; }
+
+#shop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 56px)); padding: 26px 18px 12px; font-family: 'VT323', monospace; font-size: 22px; transition: opacity 0.25s; }
+#shop .who { position: absolute; top: -26px; left: 18px; padding: 4px 12px; font-family: var(--pix); font-size: 15px; letter-spacing: 0.1em; color: #fff; background: var(--red); box-shadow: 0 0 0 4px #1b2336; }
+#shop .wallet { color: #5b6884; margin-bottom: 8px; }
+#shop .wallet b { color: #1f7fc0; }
+#shop .item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 10px; cursor: pointer; }
+#shop .item .icon { font-size: 26px; width: 34px; text-align: center; }
+#shop .item .act { margin-left: auto; font-family: var(--pix); font-size: 14px; padding: 2px 8px; color: #fff; background: #1f7fc0; box-shadow: 0 0 0 3px #1b2336; }
+#shop .item.owned .act { background: #2aa860; }
+#shop .item.poor .act { background: #8a93a8; }
+#shop .item.sel, #shop .item:hover { background: #ffe9a8; }
+#shop .foot { margin-top: 10px; font-size: 17px; color: #5b6884; display: flex; align-items: center; gap: 4px; }
+#shop .foot kbd { font-family: var(--pix); font-size: 11px; padding: 0 5px; background: #1b2336; color: #fff; }
+#shop .close { all: unset; margin-left: auto; cursor: pointer; font-family: var(--pix); font-size: 16px; padding: 0 8px; background: #1b2336; color: #fff; }
+
+#chat { position: fixed; z-index: 2; width: 250px; padding: 8px 12px 7px; font-family: 'VT323', monospace; font-size: 20px; line-height: 1.05; transform: translate(-50%, -100%); pointer-events: none; transition: opacity 0.25s; }
+#chat .who { font-family: var(--pix); font-size: 11px; letter-spacing: 0.1em; color: #2aa860; margin-bottom: 2px; }
+#chat::after { content: ''; position: absolute; left: 50%; bottom: -18px; margin-left: -5px; width: 10px; height: 10px; background: #fffdf6; box-shadow: 0 4px 0 #fffdf6, 4px 4px 0 #1b2336, -4px 4px 0 #1b2336, 0 8px 0 #1b2336; }
+#pops { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.pop { position: absolute; transform: translate(-50%, -50%); font-family: var(--pix); font-weight: 700; font-size: 22px; color: #fff; white-space: nowrap; animation: rise 1.1s ease-out forwards;
+  text-shadow: 2px 2px 0 #10233f, -2px -2px 0 #10233f, 2px -2px 0 #10233f, -2px 2px 0 #10233f; }
+.pop.gold { color: var(--gold); font-size: 28px; }
+.pop.combo { color: #ff8fc8; font-size: 30px; }
+.pop.bad { color: #ff6a76; font-size: 18px; }
+@keyframes rise { 0% { transform: translate(-50%, -30%) scale(0.6); opacity: 0; } 15% { transform: translate(-50%, -60%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -260%) scale(1); opacity: 0; } }
+@media (max-width: 760px) {
+  #guide { top: auto; bottom: 22vh; max-width: calc(100% - 32px); font-size: 20px; }
+  #wallet { transform: scale(0.8); transform-origin: top left; top: 170px; }
+  #showChip { top: 228px; }
+}
+#gameBar.ride .score { display: none; }
+#gameBar.ride #gameTime { font-size: 26px; color: #1f7fc0; }
+
+/* ---------------------------------------------------------------- prologue
+   Letterbox bars and subtitles over the 3D cinematic. */
+#prologue { position: fixed; inset: 0; z-index: 25; font-family: 'VT323', monospace; color: #fff; user-select: none; transition: opacity 0.5s; }
+#prologue.out { opacity: 0; }
+#prologue .bars { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0 11vh, transparent 11vh calc(100% - 14vh), #000 calc(100% - 14vh)); animation: bars 1s ease-out; }
+@keyframes bars { from { background-size: 100% 100%; opacity: 0; } to { opacity: 1; } }
+#prologue .line { position: absolute; left: 50%; bottom: 3.6vh; transform: translateX(-50%); width: min(1000px, 90vw); margin: 0; text-align: center; font-size: clamp(20px, 2.2vw, 30px); line-height: 1.15; min-height: 1.2em; }
+#prologue .hint { position: absolute; right: 26px; bottom: 2vh; font-family: var(--pix); font-size: 11px; letter-spacing: 0.1em; opacity: 0.5; }
+#prologue .skip { all: unset; position: absolute; right: 26px; top: 3.5vh; padding: 4px 12px; font-family: var(--pix); font-size: 13px; letter-spacing: 0.1em; cursor: pointer; color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6); }
+#prologue::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.45s; }
+#prologue.flash::after { opacity: 1; }

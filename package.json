@@ -1,12 +1,25 @@
 {
   "name": "lofiyeti",
   "private": true,
-  "type": "module",
   "scripts": {
-    "build": "node tools/build.mjs && node tools/vendor.mjs",
-    "vendor": "node tools/vendor.mjs",
-    "build:lofi": "node tools/build.mjs lofi",
-    "build:habitat": "node tools/build.mjs habitat",
-    "dev": "npx --yes serve -l 5173 ."
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "assets": "node tools/build.mjs && node tools/vendor.mjs",
+    "assets:lofi": "node tools/build.mjs lofi",
+    "assets:habitat": "node tools/build.mjs habitat",
+    "vendor": "node tools/vendor.mjs"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.2",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
   }
 }

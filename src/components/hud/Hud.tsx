@@ -1,0 +1,31 @@
+import AreaBanner from './AreaBanner';
+import Chat from './Chat';
+import Controls from './Controls';
+import GameUI from './GameUI';
+import Guide from './Guide';
+import Minimap from './Minimap';
+import MusicButton from './MusicButton';
+import { Prompt, Toast } from './Prompt';
+import QuestLog from './QuestLog';
+import ShopPanel from './ShopPanel';
+import Wallet from './Wallet';
+
+// The in-game HUD. Hidden behind the title screen until START.
+export default function Hud() {
+  return (
+    <>
+      <Controls />
+      <QuestLog />
+      <Guide />
+      <Wallet />
+      <Minimap />
+      <AreaBanner />
+      <Prompt />
+      <Toast />
+      <MusicButton />
+      <Chat />
+      <GameUI />
+      <ShopPanel />
+    </>
+  );
+}
