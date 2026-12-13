@@ -7,6 +7,8 @@ Lofi the Yeti is a brand of Lofi The Yeti Corp. The voxel Lofi model and the Win
 | Asset | Author | License |
 |---|---|---|
 | [Voxel Christmas & Winter Holidays](https://zaddyfi.itch.io/winter-holidays) | ZaddyFi | CC0 1.0 |
+| [Voxel Town & Village Kit](https://zaddyfi.itch.io/town-village) | ZaddyFi | CC0 1.0 (free tier; log cabins, street lamps, festival stage and arch, stalls; the viewer adds snow on top) |
+| [Voxel Animals: Farm, Forest & Wild](https://zaddyfi.itch.io/animals-farm-forest) | ZaddyFi | CC0 1.0 (free tier; the rig-ready penguin) |
 | [Cold Biome Voxel Asset Pack](https://makovice.itch.io/cold-biome-voxel-asset-pack) | MakoviceMH | CC0 (no resale of the assets) |
 | [Cozy Frequency Vol. 1](https://pghnerd.itch.io/cozy-frequency-vol-1-free-lofi-music-pack) | Music by PghNerd (Four One Two Talk) | Free for commercial games |
 | [IT'S SNOWTIME](https://fablefly-music.itch.io/its-snowtime) | Fablefly Music | Royalty-free, credit required |

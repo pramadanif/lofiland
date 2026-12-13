@@ -4,17 +4,36 @@ A voxel Christmas scene on three.js starring Lofi the Yeti, for CLAY Hackathon I
 
 ## Run
 
+Like hushfarm, it's a Next.js app:
+
 ```sh
-npm run build   # regenerate the GLBs, then copy vendor props + audio (needs ffmpeg)
-npm run dev     # serve the folder, then open http://localhost:5173
+pnpm install
+pnpm dev          # http://localhost:3000
 ```
 
-`npm run build` expects the third-party packs from PLAN.md §4 in `assets/vendor/`.
-`npm run build:lofi` and `npm run build:habitat` only regenerate our own GLBs.
+`pnpm assets` regenerates our own GLBs and copies the vendor props and audio (needs ffmpeg and the packs from PLAN.md §4 in `assets/vendor/`); `pnpm assets:lofi` and `pnpm assets:habitat` only rebuild our own models. URL options: `?play` skips the title screen, `?stats` shows draw calls and frame rate, `?cam=px,py,pz,tx,ty,tz` holds a fixed camera for screenshots. `/preview.html` shows Lofi from the four reference-sheet angles.
 
-- `index.html`: the Christmas habitat on a winter morning: 20 colourful Lofi friends walking, skating, throwing snowballs and hanging out; bunting, robins, chimney smoke, GPU snowfall, twinkling tree lights and lofi music with a ♪ toggle. Props and friends are instanced (about 150 draw calls per frame including shadows and bloom). Add `?stats` to the URL to see draw calls and triangles.
-- Festival grounds south of the gate: a sleigh race between four Lofi friends round a fenced stadium with a grandstand and live scoreboard, and the Avalanche roller coaster built from the Kenney Coaster Kit, with Lofi friends riding it.
-- `preview.html`: Lofi from the four reference-sheet angles (`?view=face` for a close-up).
+### Code
+
+- `src/app/`: the page, the layout and the shared pixel UI styles.
+- `src/components/screens/`: the pixel-art loading screen and the console-style title screen.
+- `src/components/hud/`: quest log, minimap, area banner, `[E]` prompt, toasts, controls, music button.
+- `src/game/engine.js`: the three.js game: scene, Lofi and his friends, penguins, the festival rides, the Well of Light, the HUD logic.
+- `src/game/loading.js`: the animated loading screen.
+
+### The Den
+
+A theme-park layout: Santa Plaza in the middle, the Flurry Loop promenade round it, Main Street to the gate, the Well of Light in front of Lofi's cave, and six lands outside the loop (Snowball Yard, Ice Rink, Reindeer Stable, Candy Corner, Christmas Market, Campfire Hill), with pine-covered snow hills all round. Past the gate, the festival boulevard runs to the Festival Stage between the Avalanche coaster and the sleigh-race stadium. Goals: light the well, find the twelve Glow Drops, visit every land, play the three minigames.
+
+### What keeps you playing (`src/game/fun/`)
+
+- **❄ Snowflakes and Glow Level**: trails of snowflakes along every path (golden ones are worth 5), pulled in as you pass, chiming up the scale when you chain them; they grow back. Every flake is XP; levelling up sets off fireworks.
+- **Minigames** (walk into the glowing ring, press E): Gift Catch at the Christmas Market, Snowball Smash at the Snowball Yard, and the Avalanche Ride, a first-person lap of the coaster. Countdown, combos up to x4, best scores, snowflakes for your score.
+- **Shows on a schedule**: the Flurry Parade (floats with Santa Lofi, a tree and snowmen, a marching band, a penguin troupe) comes out of Main Street for a lap of the loop, then fireworks go up behind the ice mountain. The HUD counts down to the next one.
+- **Gift Shop and daily gift**: six voxel hats for Lofi, bought with snowflakes; a daily present outside the shop that gives more for every day in a row.
+- **Chatty friends**: walk past one of Lofi's friends and they tell you something worth doing next.
+
+Progress is kept in the browser (localStorage). `?debug` exposes the player and game state on `window.__dbg`.
 
 ## Assets
 
@@ -32,6 +51,6 @@ Both GLBs are generated procedurally by `tools/` and use `KHR_mesh_quantization`
 
 - `tools/voxel.mjs`: voxel grid, noise, AO mesher with greedy merging, GLB writer.
 - `tools/lofi.mjs`: the character. The face layout, the proportions and the palette were measured from the reference sheet.
-- `tools/layout.mjs`: the world layout (flat valley, round plaza, four straight paths, one zone at the end of each) and where every vendor prop stands.
-- `tools/habitat.mjs`: the ice cliff with the cave, and the community Christmas tree.
+- `tools/layout.mjs`: the world layout (hub, loop, lands, hills, festival grounds), where every vendor prop stands, the NPCs and penguins.
+- `tools/habitat.mjs`: the ice mountain with the cave, the snow hills, the community Christmas tree and the Well of Light.
 - `tools/vendor.mjs`: copies the vendor models the scene uses and converts the audio.
