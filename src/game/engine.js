@@ -164,14 +164,18 @@ export async function startGame() {
     tex.wrapS = THREE.RepeatWrapping;
     return tex;
   }
+  // the rings stand round the middle of the valley (the cliff at z -22 to the
+  // Arena District's end at 131.5), far enough out that the hills and every
+  // plot sit inside the near one
+  const RANGE_Z = 55;
   const RANGES = [
     // far: tall, hazy blue-lilac giants
-    { radius: 175, height: 82, y: -6, width: 2048, seed: 3, peak: 150, base: 26, snowline: 95,
+    { radius: 190, height: 89, y: -6, width: 2048, seed: 3, peak: 150, base: 26, snowline: 95,
       palette: { snowLit: '#f2f5fc', snowShade: '#cdd6ec', rockLit: '#a9b4d2', rockShade: '#8e99bf', haze1: '#c9d5ea', haze2: '#dbe4f2' } },
     // near: lower, crisper, with more rock showing
     // near: lower, crisper, with more rock showing; its foot fades into the
     // snow plain so the valley runs straight into the mountains
-    { radius: 92, height: 36, y: -3, width: 1280, seed: 11, peak: 62, base: 18, snowline: 52,
+    { radius: 120, height: 47, y: -3, width: 1536, seed: 11, peak: 62, base: 18, snowline: 52,
       palette: { snowLit: '#ffffff', snowShade: '#d3ddef', rockLit: '#8796b6', rockShade: '#66759a', haze1: '#cdd8ea', haze2: '#dfe6ef' } },
   ];
   for (const r of RANGES) {
@@ -181,7 +185,7 @@ export async function startGame() {
       // cut-out (alpha test) rather than blended, so the two rings depth-sort correctly
       new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.BackSide, fog: false }),
     );
-    ring.position.y = r.y + r.height / 2;
+    ring.position.set(0, r.y + r.height / 2, RANGE_Z);
     scene.add(ring);
   }
 
@@ -243,7 +247,8 @@ export async function startGame() {
     return geo;
   };
   const snowMat = new THREE.MeshStandardMaterial({ map: pixelTexture('#f3f7fd', [['#e4ecf7', 0.18], ['#ffffff', 0.08], ['#d7e2f1', 0.03]], 7), roughness: 0.95 });
-  const ground = new THREE.Mesh(worldUV(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2)), snowMat);
+  // reaches past the far mountain ring all round, so no edge ever shows below it
+  const ground = new THREE.Mesh(worldUV(new THREE.PlaneGeometry(440, 440).rotateX(-Math.PI / 2).translate(0, 0, 55)), snowMat);
   ground.receiveShadow = true;
   scene.add(ground);
 
