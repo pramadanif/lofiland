@@ -194,17 +194,20 @@ export const PATHS = [
   // round the stage on both sides to the Arena District gate, then its avenue and cross streets
   { name: 'districtWest', pts: [[-4.2, 59.5], [-9.5, 60.5], [-9.5, 70], [0, 70]], w: 1.1 },
   { name: 'districtEast', pts: [[4.2, 59.5], [9.5, 60.5], [9.5, 70], [0, 70]], w: 1.1 },
-  { name: 'avenue', pts: [[0, 70], [0, VALLEY_END - 3]], w: PATH_HALF + 0.4 },
+  { name: 'avenue', pts: [[0, 70], [0, 112]], w: PATH_HALF + 0.4 }, // ends at the Lofi Igloo's door
   ...[91.5, 110.5].map((z, i) => ({ name: `street${i + 1}`, pts: [[-DISTRICT_HALF + 3.5, z], [DISTRICT_HALF - 3.5, z]], w: 0.9 })),
   { name: 'districtPlaza', pts: [[0, 91.5], [0, 91.5]], w: 5.5 },
 ];
 
 // the Arena District's plots: 16 m squares in two columns either side of the
 // avenue, three rows deep; community arenas fill them in registry order,
-// nearest the gate first (src/game/arenas/district.js builds them)
+// nearest the gate first (src/game/arenas/district.js builds them). At the
+// avenue's end the Lofi Igloo (src/game/fun/museum.js) takes the middle of
+// the back row.
 export const DISTRICT = {
   gate: [0, 71.5], plaza: { center: [0, 91.5], r: 5.5 }, plotHalf: 8,
-  plots: [82, 101, 120].flatMap((z) => [15, -15, 33, -33].map((x) => ({ center: [x, z], side: Math.sign(x) }))),
+  museum: { center: [0, 121], r: 7.5 },
+  plots: [82, 101, 120].flatMap((z) => (z === 120 ? [33, -33] : [15, -15, 33, -33]).map((x) => ({ center: [x, z], side: Math.sign(x) }))),
 };
 
 const props = [];
@@ -524,7 +527,7 @@ for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp',
 // gate, benches and lanterns round the Giant Claw's plaza, candy canes in
 // the gaps between plots (the plots themselves stay clear for the arenas)
 {
-  for (let z = 76; z <= VALLEY_END - 5; z += 9) for (const sd of [-1, 1]) place('tv:street_lamp', sd * 2.3, z, { scale: 0.8, rot: sd * Math.PI / 2 });
+  for (let z = 76; z <= 108; z += 8) for (const sd of [-1, 1]) place('tv:street_lamp', sd * 2.3, z, { scale: 0.8, rot: sd * Math.PI / 2 });
   for (const sz of [91.5, 110.5]) for (const x of [-24, 24]) for (const dz of [-1.6, 1.6]) place('lantern_post', x, sz + dz, { rot: dz > 0 ? Math.PI : 0, scale: 0.55 });
   for (const sd of [-1, 1]) {
     place('xmas_tree_medium', sd * 5.8, 72.6, { scale: 1.6 });
@@ -690,7 +693,7 @@ export const BUNTING = [
   { from: [-1.8, 2.05, 26.5], to: [1.8, 2.05, 26.5], sag: 0.3 },
   ...[38, 46, 54].map((z) => ({ from: [-2.05, 2.6, z], to: [2.05, 2.6, z], sag: 0.35 })),
   // across the Arena District's avenue, lamp to lamp
-  ...[76, 85, 103, 112, 121].map((z) => ({ from: [-2.3, 2.6, z], to: [2.3, 2.6, z], sag: 0.35 })),
+  ...[76, 84, 100, 108].map((z) => ({ from: [-2.3, 2.6, z], to: [2.3, 2.6, z], sag: 0.35 })),
   ...[16, 25.5, -19.9].map((z) => ({ from: [-2, LANTERN_TOP, z], to: [2, LANTERN_TOP, z], sag: 0.35 })),
   // from the tree's crown out to the plaza rim, like a maypole
   ...[100, 140].map((deg) => {
@@ -776,7 +779,7 @@ export const NPCS = [
   npc('npc', 'cream', 'navy', 'gold', 0.58, loop(lap(-0.5, 1, 5.3), 1.2)),
   npc('npc_hat', 'lilac', 'rose', 'green', 0.6, { type: 'skate', center: [21.5, 0], radius: [2.2, 1.5], phase: 4.2, speed: 1.3 }),
   // wandering the Arena District, looking in at the plots
-  npc('npc', 'pink', 'teal', 'gold', 0.72, loop([[0.6, 72], [0.6, 126], [-0.6, 126], [-0.6, 72]], 0.95)),
+  npc('npc', 'pink', 'teal', 'gold', 0.72, loop([[0.6, 72], [0.6, 110], [-0.6, 110], [-0.6, 72]], 0.95)),
   npc('npc_hat', 'frost', 'rose', 'green', 0.66, loop([[-38, 91.5], [38, 91.5], [38, 92.2], [-38, 92.2]], 1.0)),
   npc('npc', 'honey', 'violet', 'red', 0.6, loop([[38, 110.5], [-38, 110.5], [-38, 111.2], [38, 111.2]], 0.9)),
   npc('npc_hat', 'mint', 'amber', 'purple', 0.78, { type: 'idle', pos: [-2.2, 88.2], look: DISTRICT.plaza.center, cheer: true }),
