@@ -15,6 +15,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createFun } from './fun/index.js';
 import { playPrologue } from './prologue.js';
 import { createCinematic } from './cinematic.js';
+import { ARCADE } from './arenas/arcade.js';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
@@ -210,6 +211,9 @@ export async function startGame() {
   const [habitat, lofiGltf, lofiFarGltf, npcGltf, npcHatGltf, santaGltf, world] = await Promise.all(
     ['habitat.glb', 'lofi.glb', 'lofi_far.glb', 'npc.glb', 'npc_hat.glb', 'lofi_santa.glb'].map(loadGLB).concat(loadJSON('world.json')));
   const { anchors } = world;
+  // the Community Arcade (src/game/arenas) needs its plaza clear, and counts as a land
+  world.props = world.props.filter((p) => Math.hypot(p.pos[0] - ARCADE.center[0], p.pos[2] - ARCADE.center[1]) > ARCADE.clear);
+  world.lands.push({ id: 'arcade', name: 'Community Arcade', center: ARCADE.center, r: ARCADE.rim + 1, color: '#3b8fd6' });
 
   // ---------------------------------------------------------------- ground
   // Flat snow with a pixel texture whose UVs are world coordinates, so the
@@ -1539,7 +1543,7 @@ export async function startGame() {
     if (!started) return;
     keys.add(e.code);
     if (e.code === 'KeyV' && !e.repeat) setView(view === 'tpp' ? 'fpp' : 'tpp');
-    if (e.code === 'Space') { e.preventDefault(); if (player.y <= 0.001) player.vy = 4.8; }
+    if (e.code === 'Space') { e.preventDefault(); if (!fun.lock.move && player.y <= 0.001) player.vy = 4.8; }
     if (/^(Arrow|Key[WASD]$)/.test(e.code)) { if (!follow) { follow = true; cameraBehind(); } e.preventDefault(); }
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -1659,8 +1663,8 @@ export async function startGame() {
     player.vel.lerp(_mv, Math.min(1, dt * (player.y > 0 ? 3 : 10)));
     _prev.copy(player.pos);
     player.pos.addScaledVector(player.vel, dt);
-    collide(player.pos);
-    bounds(player.pos, _prev);
+    // out in a community arena's pocket the valley's walls don't apply, only its play area
+    if (!fun.pocket) { collide(player.pos); bounds(player.pos, _prev); }
     if (fun.clamp) {
       // a minigame's play area
       const { center: [cx, cz], r } = fun.clamp, dx = player.pos.x - cx, dz = player.pos.z - cz, d = Math.hypot(dx, dz);
@@ -2264,6 +2268,7 @@ export async function startGame() {
   const fun = createFun({
     THREE, scene, camera, controls, renderer, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB,
     toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt,
+    addCollider: (x, z, r) => colliders.push([x, z, x, z, r]),
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),
     music: { parade: setParadeMusic },
   });
@@ -2284,7 +2289,7 @@ export async function startGame() {
     const dt = Math.min(0.05, Math.max(0, t - (lastT ?? t)));
     lastT = t;
     // keep the sun's shadow box centred on what the camera is looking at
-    const focus = view === 'fpp' ? player.pos : controls.target;
+    const focus = view === 'fpp' || fun.camHold ? player.pos : controls.target; // a minigame camera follows Lofi's spot
     sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z));
     sun.position.copy(sun.target.position).add(SUN_OFFSET);
     festival.update(t, dt);

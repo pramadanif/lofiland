@@ -13,6 +13,7 @@ import { createGames } from './games/index.js';
 import { createShop } from './shop.js';
 import { createChatter } from './chatter.js';
 import { createGuide } from './guide.js';
+import { createArcade } from '../arenas/arcade.js';
 import { fanfare } from './audio.js';
 
 export function createFun(ctx) {
@@ -33,6 +34,7 @@ export function createFun(ctx) {
   fun.shop = createShop(ctx, economy, fireworks, fun);
   const chatter = createChatter(ctx, fun);
   fun.guide = createGuide(ctx, fun);
+  fun.arcade = createArcade(ctx, fun.games);
 
   const hudEls = ['wallet', 'showChip'].map((id) => document.getElementById(id));
   fun.show = (on) => hudEls.forEach((el) => el.classList.toggle('hidden', !on));
@@ -45,6 +47,7 @@ export function createFun(ctx) {
     fun.games.update(t, dt);
     fun.shop.update();
     chatter.update(t, playing && !fun.games.active);
+    fun.arcade.update(t, dt);
     fun.guide.update(t, playing);
     ctx.guideAt(fun.guide.target);
   };

@@ -2,6 +2,8 @@
 // E, play a short round, get snowflakes for your score. The runner does the
 // shared parts: 3-2-1-GO, the timer and score bar, combos (every 5 in a
 // row adds x1, up to x4), the result card, best scores and rewards.
+// Community arenas (src/game/arenas) join through register(), and every
+// timed result goes to fun.onScore so the Sui layer can offer to post it.
 import { createCatch } from './catch.js';
 import { createSmash } from './smash.js';
 import { createRide } from './ride.js';
@@ -29,7 +31,7 @@ export function createGames(ctx, economy, fireworks, fun) {
     const li = $('qGames');
     if (!li) return;
     const n = economy.st.played.filter((id) => id !== 'wheel').length;
-    li.querySelector('.n').textContent = `${n}/3`;
+    li.querySelector('.n').textContent = `${Math.min(n, 3)}/3`;
     li.classList.toggle('done', n >= 3);
   };
   renderPlayed();
@@ -38,6 +40,7 @@ export function createGames(ctx, economy, fireworks, fun) {
   const start = (id) => {
     if (cur) return;
     const g = games[id];
+    if (g.canStart && !g.canStart()) return; // e.g. the claw costs snowflakes
     cur = { id, g, phase: g.countdown === false ? 'play' : 'count', t: 0, score: 0, combo: 0, best: 0, status: '' };
     fun.lock.move = g.lockMove;
     ctx.controls.enabled = !g.lockMove;
@@ -65,12 +68,13 @@ export function createGames(ctx, economy, fireworks, fun) {
     card.classList.add('hidden');
   };
 
-  for (const [id, spot] of Object.entries(world.games))
+  const addSpot = (id, name, pos, r, label) =>
     ctx.interact({
-      pos: spot.pos, r: 1.9,
-      label: () => (cur ? null : `Play ${spot.name}${economy.st.best[id] ? ` · best ${economy.st.best[id]}` : ''}`),
+      pos, r,
+      label: () => (cur ? null : label ? label() : `Play ${name}${economy.st.best[id] ? ` · best ${economy.st.best[id]}` : ''}`),
       act: () => start(id),
     });
+  for (const [id, spot] of Object.entries(world.games)) addSpot(id, spot.name, spot.pos, 1.9);
 
   const end = () => {
     const { g, id, score } = cur;
@@ -79,20 +83,27 @@ export function createGames(ctx, economy, fireworks, fun) {
     if (!economy.st.played.includes(id)) economy.st.played.push(id);
     economy.earn(reward, null, true);
     renderPlayed();
-    card.querySelector('.who').textContent = record ? 'NEW BEST!' : g.duration ? 'TIME!' : 'WHEEE!';
-    card.querySelector('.body').innerHTML = g.duration
+    const custom = g.card?.(); // a game can write its own result card (the claw's prize)
+    card.querySelector('.who').textContent = custom?.who ?? (record ? 'NEW BEST!' : g.duration ? 'TIME!' : 'WHEEE!');
+    card.querySelector('.body').innerHTML = custom?.body ?? (g.duration
       ? `<div class="big">${score}</div>score · best ${Math.max(prev, score)}<div class="earn">+${reward} ❄</div>`
-      : `<div class="big">🎢</div>${g.resultText()}<div class="earn">+${reward} ❄</div>`;
+      : `<div class="big">🎢</div>${g.resultText()}<div class="earn">+${reward} ❄</div>`);
     card.classList.remove('hidden');
     bar.classList.add('hidden');
     fanfare();
-    if (record || !g.duration) fireworks.show([ctx.player.pos.x, ctx.player.pos.z - 10], 3);
+    if (record || (!g.duration && custom?.fireworks !== false)) fireworks.show([ctx.player.pos.x, ctx.player.pos.z - 10], 3);
+    if (g.duration && score > 0) fun.onScore?.({ id, name: g.name, score, record });
     cur.phase = 'result';
     cur.t = 0;
   };
 
   return {
     get active() { return !!cur; },
+    // a game from outside the Den's own set (a community arena) and where to start it
+    register(game, { pos, r = 1.2, label }) {
+      games[game.id] = game;
+      addSpot(game.id, game.name.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase()), pos, r, label);
+    },
     update(t, dt) {
       for (const m of markers) {
         m.ring.material.opacity = 0.45 + Math.sin(t * 3) * 0.25;
