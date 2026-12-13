@@ -23,6 +23,7 @@ export function createOnchain(ctx, fun) {
   const saveClaims = () => { try { localStorage.setItem(CLAIMS, JSON.stringify(claims)); } catch {} };
   const st = { holder: false, lit: false, offer: null, busy: false, hinted: false };
 
+  chain.gasFree().then((on) => $('suiGas').classList.toggle('hidden', !on));
   const refreshLights = () => chain.lights().then((n) => (lightsEl.textContent = n)).catch(() => {});
   refreshLights();
   setInterval(refreshLights, 30_000);

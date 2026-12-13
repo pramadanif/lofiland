@@ -146,6 +146,7 @@ canvas { display: block; touch-action: none; }
 #sui .row { display: flex; justify-content: space-between; margin-top: 6px; }
 #sui .row b { color: #1f7fc0; font-weight: 400; }
 #sui .holder { color: #b88400; justify-content: flex-start; }
+#sui .gas { color: #2aa860; justify-content: flex-start; }
 #sui .next { margin-top: 7px; padding-top: 6px; border-top: 3px solid #dfe6f0; color: #1b2336; }
 #sui .next kbd { font-family: var(--pix); font-size: 13px; padding: 0 6px; margin-right: 4px; background: #1b2336; color: #fff; }
 #sui .last { display: block; margin-top: 5px; font-size: 16px; color: #2c5ea8; }

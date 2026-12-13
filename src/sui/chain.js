@@ -1,6 +1,7 @@
 // Lofiglow on Sui: the wallet (dApp Kit, with Slush so a player can sign in
 // with Google and no extension), reads over gRPC (public JSON-RPC is gone),
-// and the four things the game writes: lighting the Well of Light, posting
+// gas paid by the game for its own moments (src/app/api/sponsor), and the
+// four things the game writes: lighting the Well of Light, posting
 // an arena score, claiming a Giant Claw plush and donating to Lofi
 // Foundation. Scores and plushies are signed by our attestor first
 // (src/app/api/attest). Holding $LOFI on mainnet is read too: holders get a
@@ -10,6 +11,7 @@ import '@mysten/dapp-kit-core/web';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Transaction } from '@mysten/sui/transactions';
 import { bcs } from '@mysten/sui/bcs';
+import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import D from './deployment.json';
 
 export const LOFI_COIN = '0xf22da9a24ad027cccb5f2d496cbe91de953d363513db08a3a734d361c7c17503::LOFI::LOFI';
@@ -37,13 +39,31 @@ export function createChain() {
   const conn = () => kit.stores.$connection.get();
   const address = () => (conn().isConnected ? conn().account?.address : null);
 
-  const run = async (build) => {
+  // the game pays the gas when its sponsor will (null when it won't: then the wallet pays)
+  const sponsored = async (tx) => {
+    let r;
+    try {
+      const kind = await tx.build({ client, onlyTransactionKind: true });
+      r = await fetch('/api/sponsor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: toBase64(kind), sender: address() }) });
+    } catch { return null; }
+    if (!r.ok) return null;
+    const { bytes, sponsorSignature } = await r.json();
+    const { signature } = await kit.signTransaction({ transaction: bytes }); // a refusal here stops everything
+    const res = await client.executeTransaction({ transaction: fromBase64(bytes), signatures: [signature, sponsorSignature] });
+    if (res.FailedTransaction) throw new Error(res.FailedTransaction.status.error?.message || 'the transaction failed');
+    return res.Transaction.digest;
+  };
+  const run = async (build, { sponsor = true } = {}) => {
     const tx = new Transaction();
     build(tx);
-    const res = await kit.signAndExecuteTransaction({ transaction: tx });
-    if (res.FailedTransaction) throw new Error(res.FailedTransaction.status.error?.message || 'the transaction failed');
-    await client.waitForTransaction({ digest: res.Transaction.digest }).catch(() => {});
-    return res.Transaction.digest;
+    let digest = sponsor ? await sponsored(tx) : null;
+    if (!digest) {
+      const res = await kit.signAndExecuteTransaction({ transaction: tx });
+      if (res.FailedTransaction) throw new Error(res.FailedTransaction.status.error?.message || 'the transaction failed');
+      digest = res.Transaction.digest;
+    }
+    await client.waitForTransaction({ digest }).catch(() => {});
+    return digest;
   };
   const attest = async (body) => {
     const r = await fetch('/api/attest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, player: address() }) });
@@ -108,10 +128,13 @@ export function createChain() {
       }));
     },
 
-    // the whole coin goes to Lofi Foundation's address in the same call; you get a Patron Lantern
+    gasFree: () => fetch('/api/sponsor').then((r) => r.json()).then((j) => !!j.enabled).catch(() => false),
+
+    // the whole coin goes to Lofi Foundation's address in the same call; you get a Patron Lantern.
+    // Never sponsored: it's the player's own SUI.
     donate: (sui) => run((tx) => {
       const [coin] = tx.splitCoins(tx.gas, [tx.pure.u64(BigInt(Math.round(sui * 1000)) * (MIST / 1000n))]);
       tx.moveCall({ target: `${D.packageId}::donate::donate`, typeArguments: ['0x2::sui::SUI'], arguments: [tx.object(D.stats), coin, tx.object.clock()] });
-    }),
+    }, { sponsor: false }),
   };
 }
