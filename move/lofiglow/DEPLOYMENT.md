@@ -60,37 +60,40 @@ Created in [`92zDMFbGjGwZN4MCDxzrGqEimqRqVw9eE6e91naizDnK`](https://suiscan.xyz/
 - Kiosk: a `TransferPolicy<Plush>` (shared, no rules) makes plushies tradable through Kiosk marketplaces: `0x10cb6489a1d1fcfff0dfab3a2aca08df3460239329614d44c600a651e62dd2ed` (created with `0x2::transfer_policy::default`, tx `56YbzWHF3ojkzNN3MWxALee15ryAeQYZPNbzg7eMzTUp`). Its `TransferPolicyCap` (`0x2548eff2a4c49debfac67a80b21160e51edc8fa8b3c2a2f3a88ee3998fa523bf`) stays with the deployer, so rules such as a royalty to Lofi Foundation can be added later.
 - Gas sponsor (the app's `/api/sponsor`): `0x094ea107474d6711d5e50165e9cb3396f897a0dfdcc508ba6c0a310a11608b6e`, funded with eight 0.15 SUI coins so several players can be sponsored at once. Its key is `SPONSOR_SECRET_KEY` in the app's `.env.local` (never commit it).
 
-## Images: not on Walrus yet
+## Images on Walrus
 
-Every public Walrus testnet publisher timed out on 2026-12-13 (the main
-`publisher.walrus-testnet.walrus.space` and about 18 community publishers,
-over roughly 40 minutes, with timeouts up to 500 s; even a 3-byte test blob
-never stored). So the images currently point at the PNGs in this repo:
-
-```
-https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/<file>.png
-```
-
-Those URLs only work once `move/lofiglow/art/` is pushed to a **public**
-`pramadanif/lofiglow` repo (it returned 404 at deploy time).
-
-To move to Walrus later, upload each PNG:
+The art for all eight wallet images (three keepsakes and five plushies) is stored on Walrus
+testnet as permanent blobs, paid for 53 epochs (until epoch 662, about
+2027-02-04). They were stored with the Walrus CLI:
 
 ```sh
-curl -sS -X PUT "https://publisher.walrus-testnet.walrus.space/v1/blobs?epochs=53" --upload-file art/lantern.png
-# blobId is newlyCreated.blobObject.blobId or alreadyCertified.blobId
-# URL: https://aggregator.walrus-testnet.walrus.space/v1/blobs/<blobId>
+walrus store art/lantern.png --epochs 53 --permanent
 ```
 
-then repoint, no upgrade needed (plushies already won keep the URL they
-were minted with):
+| File | Blob ID |
+|---|---|
+| `lantern.png` | `mRBbf-cw4lr2f_qxbWYmH5KNn3zzsbt3wecdC8dZ2Og` |
+| `badge.png` | `tAc1UNQp4nTw1_Y53foNDKc-OYVYUX8Sf9u10LivmS8` |
+| `patron.png` | `hI06sNk0Bv9nJgpRf6y-etFEHTaeEPnY3Y5KVgGua0A` |
+| `plush-0-penguin.png` | `R9BHCUX9F_dxiFASdE6g0PyftBU4GLDb3L7k0C10MdE` |
+| `plush-1-mini-yeti.png` | `GiWhEs28M4hhV5i4eo_m_8-35Tdvj-vaZZxx_r2An4A` |
+| `plush-2-reindeer.png` | `X03o4-XdaEBQ5IDKY6VS8G-kWgTJpbMp2mhp_ALMIgc` |
+| `plush-3-santa-lofi.png` | `6R13EzSVYW_GPY05LmT1oRGfRT6y3YBnAG9n_ZoIgJc` |
+| `plush-4-golden-lofi.png` | `ppvmwqnejCB2U8jbN_jRNo9yhppOvCZpXrVcrqltiJo` |
+
+Each one is served at `https://aggregator.walrus-testnet.walrus.space/v1/blobs/<blob id>`.
+
+The package first pointed at PNGs in this repo. One transaction switched it to the Walrus URLs, with no
+upgrade:
+[`DhwuYi…pKy`](https://suiscan.xyz/testnet/tx/DhwuYi8Fb4eCPMwDbfT8jkPFFd7nQzPzJ8tfe2uBApKy).
+Plushies won before the switch keep the URL they were minted with.
 
 ```sh
 PKG=0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892
 CAP=0x3d35aafea7373fd36f83774115f6047524b8b07fc3815cdcfd6c5b7852ab23b1
 MACHINE=0xc0122af370011de127b9563768dfcc574867b41f9ba0ec818ec9d927e43fc3eb
 
-# keepsake Displays (repeat with the badge / patron Display + DisplayCap)
+# keepsake Displays (the same for the badge / patron Display + DisplayCap)
 sui client ptb --move-call 0x2::display_registry::set "<$PKG::den::GlowLantern>" \
   @0x211582d3a316078d2017aa5b19b8c443b1a25e61623d08310f1076639fd0aa63 \
   @0xcb4d2660b403734fac4b13de5aa867647b85788c0dfa75329f5bfc1cefdf76b6 '"image_url"' '"<walrus url>"'
@@ -99,7 +102,8 @@ sui client ptb --move-call 0x2::display_registry::set "<$PKG::den::GlowLantern>"
 sui client call --package $PKG --module plush --function set_image --args $CAP $MACHINE 0 "<walrus url>"
 ```
 
-and update `images` / `plushImages` / `imagesOnWalrus` in `src/sui/deployment.json`.
+To keep the blobs past epoch 662, extend them with `walrus extend` from the deployer's wallet, which
+owns the blob objects.
 
 ## Approving a community arena
 

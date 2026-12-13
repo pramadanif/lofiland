@@ -39,7 +39,7 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 |---|---|
 | **Novel, and able to scale long term** | A whole theme park rather than one minigame, with an **Arena SDK** that lets anyone add to it. New arenas get a plot, and an on-chain registry where anyone can propose one. Community milestones change the world as more people join. The Den has room to grow: open plots wait in the district. |
 | **Onboards new users / adds TVL** | No wallet to play, Google sign-in through Slush, sponsored gas and phone controls, so the first on-chain step costs a new player nothing. The Lofi Igloo then leads to Lofi's own products: swapping for $LOFI, the Mystic Yetis, the ambassadors. Holder perks give people a reason to hold $LOFI. |
-| **Uses Sui's resources well** | A Move package with five modules and 37 tests, using shared objects, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush, and gRPC reads. |
+| **Uses Sui's resources well** | A Move package with five modules and 37 tests, using shared objects, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush, and gRPC reads. All the NFT art is stored on **Walrus**. |
 | **Integrity and passion** | Donations go directly to Lofi Foundation's address in the same transaction; the contract never holds funds. The game is free to play: the Giant Claw costs snowflakes, not money, and there's no pay-to-win. Its limits are written down below. Everything is open source. |
 | **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), other players walking the Den with you, an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
 
@@ -51,13 +51,14 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 - A Snowman Stack round played in the browser, **replayed on the server** and matched before it was signed, then posted with sponsored gas: [`GNHTdD…pxyi`](https://suiscan.xyz/testnet/tx/GNHTdDmZdFkPfWCbdJgs1CZhDCNe3RCUQ1eaeGBVpxyi)
 - The Kiosk `TransferPolicy<Plush>`: [`56YbzW…zTUp`](https://suiscan.xyz/testnet/tx/56YbzWHF3ojkzNN3MWxALee15ryAeQYZPNbzg7eMzTUp)
 - The Well of Light lit with sponsored gas, minting a Glow Lantern: [`9RHJQY…gLcF`](https://suiscan.xyz/testnet/tx/9RHJQYJoSTKPS9QJvPnTD87yHceGFmSDVJqzDbRzgLcF)
+- All eight wallet images switched to **Walrus** blobs in one transaction, with no upgrade: [`DhwuYi…pKy`](https://suiscan.xyz/testnet/tx/DhwuYi8Fb4eCPMwDbfT8jkPFFd7nQzPzJ8tfe2uBApKy). For example, [the Golden Lofi plush](https://aggregator.walrus-testnet.walrus.space/v1/blobs/ppvmwqnejCB2U8jbN_jRNo9yhppOvCZpXrVcrqltiJo).
 
 ## Honest limits
 
 - **Testnet.** Everything runs on testnet for now. Moving to mainnet means publishing the package there and funding the gas sponsor, and then donations become real gifts to the Foundation.
 - **Replays prove the moves, not the player.** Snowman Stack and Ice Fishing rounds are replayed on the server, so their scores must come from a valid set of inputs. A bot could still press the keys. Penguin Round-Up and the Den's own minigames are attested only, with score ceilings, rate limits, and daily caps on rare plushies.
 - **One server's memory.** Several things live in a single server's memory: the attestor's and the sponsor's caps, used round seeds, and who's online. They reset when the server restarts and want a single long-running server. They should move to a store before mainnet.
-- **No Walrus yet.** The NFT art is served from this repository; when we tried, the testnet publishers were down. The package can switch its images to Walrus later without an upgrade.
+- **Walrus storage is paid until about February 2027.** The NFT art lives on Walrus testnet until epoch 662. After that, the blobs need extending, which the deployer's wallet can do.
 
 ## Run
 

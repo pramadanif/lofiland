@@ -15,19 +15,20 @@
     "ice-fishing": 4
   },
   "images": {
-    "lantern": "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/lantern.png",
-    "badge": "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/badge.png",
-    "patron": "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/patron.png"
+    "lantern": "https://aggregator.walrus-testnet.walrus.space/v1/blobs/mRBbf-cw4lr2f_qxbWYmH5KNn3zzsbt3wecdC8dZ2Og",
+    "badge": "https://aggregator.walrus-testnet.walrus.space/v1/blobs/tAc1UNQp4nTw1_Y53foNDKc-OYVYUX8Sf9u10LivmS8",
+    "patron": "https://aggregator.walrus-testnet.walrus.space/v1/blobs/hI06sNk0Bv9nJgpRf6y-etFEHTaeEPnY3Y5KVgGua0A"
   },
   "plushImages": [
-    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-0-penguin.png",
-    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-1-mini-yeti.png",
-    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-2-reindeer.png",
-    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-3-santa-lofi.png",
-    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-4-golden-lofi.png"
+    "https://aggregator.walrus-testnet.walrus.space/v1/blobs/R9BHCUX9F_dxiFASdE6g0PyftBU4GLDb3L7k0C10MdE",
+    "https://aggregator.walrus-testnet.walrus.space/v1/blobs/GiWhEs28M4hhV5i4eo_m_8-35Tdvj-vaZZxx_r2An4A",
+    "https://aggregator.walrus-testnet.walrus.space/v1/blobs/X03o4-XdaEBQ5IDKY6VS8G-kWgTJpbMp2mhp_ALMIgc",
+    "https://aggregator.walrus-testnet.walrus.space/v1/blobs/6R13EzSVYW_GPY05LmT1oRGfRT6y3YBnAG9n_ZoIgJc",
+    "https://aggregator.walrus-testnet.walrus.space/v1/blobs/ppvmwqnejCB2U8jbN_jRNo9yhppOvCZpXrVcrqltiJo"
   ],
-  "imagesOnWalrus": false,
+  "imagesOnWalrus": true,
   "publishedAt": "2026-12-13T07:28:45.383Z",
   "txDigest": "GS3LCqzcwoycU7gWSbi8FHNKxKkCcFYeYhnpa6VBtUAv",
-  "plushTransferPolicy": "0x10cb6489a1d1fcfff0dfab3a2aca08df3460239329614d44c600a651e62dd2ed"
+  "plushTransferPolicy": "0x10cb6489a1d1fcfff0dfab3a2aca08df3460239329614d44c600a651e62dd2ed",
+  "walrusRepointTx": "DhwuYi8Fb4eCPMwDbfT8jkPFFd7nQzPzJ8tfe2uBApKy"
 }
