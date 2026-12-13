@@ -2,8 +2,7 @@
 
 Anyone can add a minigame to the Den. Your arena gets:
 
-- **a cabinet in the Community Arcade** (in front of the festival grandstand), with your arena's name and your handle on the screen;
-- **its own pocket of snowfield** beyond the hills, as big as you need (up to 24 m radius), with a floor, an ice wall and pines built to fit;
+- **its own plot in the Arena District**, the walled quarter south of the festival stage: 16 m square, with an ice wall, a gate sign carrying your arena's name and your handle, a start pad, and a board at the gate showing your top three on Sui;
 - the Den's **minigame runner**: 3-2-1-GO, timer, score bar, combos (every 5 in a row adds ×1, up to ×4), the result card, best scores and snowflake rewards;
 - once approved on chain, **a Sui leaderboard** (top 10, server-attested scores) and a **soulbound badge** for everyone who plays it.
 
@@ -22,7 +21,9 @@ cp src/game/arenas/community/_template.js src/game/arenas/community/my-arena.js
    import myArena from './community/my-arena.js';
    export default [snowmanStack, myArena];
    ```
-3. `pnpm dev`, open http://localhost:3000, press START, walk to the **Community Arcade** (follow Main Street south to the festival, then east, in front of the grandstand) and press **E** at your cabinet.
+3. `pnpm dev`, open http://localhost:3000, press START and walk south down the festival boulevard, round the stage and through the **Arena District** gate. Arenas fill the plots in registry order, nearest the gate first; walk onto your plot's start pad and press **E**.
+
+Everything you build stays inside your plot: the play area is at most 7 m across each way from the middle, inside the wall, so no arena can spill into the street or a neighbour's plot.
 
 `src/game/arenas/community/snowman-stack.js` is a complete, commented example: a timing game with a locked camera, combos, perfect drops and a crowd of finished snowmen.
 
@@ -37,7 +38,7 @@ export default defineArena({
   author: 'your-handle',
   description: 'One line that sells it on the cabinet.',
   hint: 'One line on how to play',
-  size: 10,          // play area radius in metres, 4–24
+  size: 6,           // play area radius in metres, 3–7 (inside your plot's wall)
   duration: 30,      // seconds; 0 = untimed (return 'done' from tick to end)
   lockMove: false,   // true: you take the controls and Lofi stands still
   maxScore: 300,     // the best a fair round can reach
@@ -58,8 +59,8 @@ export default defineArena({
 | | |
 |---|---|
 | `THREE` | three.js |
-| `stage` | your group, centred on your pocket arena. Add meshes here; it is shown while your arena runs and hidden otherwise. |
-| `radius`, `center` | your play area's radius, and its centre in world coordinates `[x, z]` |
+| `stage` | your group, centred on your plot. Add meshes here; it stands in the plot all the time, so make it look good between rounds too. |
+| `radius`, `center` | your play area's radius (at most 7 m), and its centre in world coordinates `[x, z]` |
 | `player` | Lofi: `player.pos` (world coordinates) and `player.yaw` |
 | `models` | the Den's loaded props by name (`gift_red_gold`, `snow_pine_medium`, …) to clone |
 | `util` | `instancedFrom` (many copies of a model, cheap), `groundRing`, `labelSprite` |

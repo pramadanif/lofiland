@@ -3,7 +3,8 @@
 // screen with the distance to it; a gold arrow bobs over the place in the
 // world under a soft beam of light, an arrow on the screen edge points the way when it's out of view,
 // and the minimap marks it. Lofi says a line when each step starts.
-// Steps 1-5 teach the Den (well, snowflakes, a minigame, the shop, a ride);
+// Steps 1-6 teach the Den (well, snowflakes, a minigame, the shop, a ride,
+// the Giant Claw in the Arena District);
 // after that it keeps pointing at the nearest Glow Drop still out there.
 import { goldChime } from './audio.js';
 
@@ -26,7 +27,9 @@ export function createGuide(ctx, fun) {
     { title: 'Buy a hat at the Gift Shop', where: () => [gift.pos[0] + 3.1, gift.pos[1] + 1.1], done: () => st.hats.length > 0,
       say: "You've got snowflakes now. Spend them at the Gift Shop on Main Street: hats! 🎅" },
     { title: 'Ride the Avalanche or the Glow Wheel', where: () => world.games.coaster.pos, done: () => st.played.includes('coaster') || st.played.includes('wheel'),
-      say: 'Looking good! Last one: take a ride. The coaster is past the gate, the Glow Wheel by the stage.' },
+      say: 'Looking good! Now take a ride. The coaster is past the gate, the Glow Wheel by the stage.' },
+    { title: 'Win a plush at the Giant Claw', where: () => [world.district.plaza.center[0], world.district.plaza.center[1] - 2.4], done: () => st.played.includes('giant-claw'),
+      say: "Last one! Round the stage is the Arena District, where friends build new games. The Giant Claw's in the middle: 15 ❄ a go! 🧸" },
   ];
   const FREE = { title: 'Find the Glow Drops ✦', say: "That's the Den! Now find all 12 Glow Drops. I'll point you to the nearest one. The parade comes round every few minutes too 🎉" };
 

@@ -1,7 +1,7 @@
 // YOUR ARENA NAME: copy this file to community/<your-arena-id>.js, rename
-// it, then add one line to ../registry.js. Run `pnpm dev`, walk to the
-// Community Arcade (in front of the grandstand, east of the festival
-// entrance) and press E at your cabinet. ARENAS.md has the full walkthrough.
+// it, then add one line to ../registry.js. Run `pnpm dev`, walk south past
+// the festival stage into the Arena District, find your plot (the next free
+// one) and press E on its start pad. ARENAS.md has the full walkthrough.
 //
 // This template is a complete (tiny) arena: glowing orbs appear round the
 // play area and Lofi runs into them before they fade.
@@ -13,7 +13,7 @@ export default defineArena({
   author: 'your-handle',
   description: 'One line that sells it on the cabinet.',
   hint: 'One line on how to play, shown during the round',
-  size: 10, // the play area's radius in metres, 4 to 24: your arena gets its own pocket of snowfield
+  size: 6, // the play area's radius in metres, 3 to 7: it stays inside your plot's wall
   duration: 30, // seconds; 0 = untimed, end the round by returning 'done' from tick
   lockMove: false, // false: Lofi walks around inside the play area
   maxScore: 300, // the best a fair round can do; higher scores are refused on chain

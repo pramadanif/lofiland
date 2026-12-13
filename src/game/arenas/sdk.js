@@ -1,8 +1,8 @@
 // The Arena SDK: how anyone can add a new minigame to the Den.
 //
 // An arena is one file that default-exports defineArena({...}). It gets its
-// own cabinet in the Community Arcade and its own pocket of snowfield
-// beyond the hills (as big as it asks for, up to 24 m radius), the shared
+// own walled plot in the Arena District (16 m square, south of the festival
+// stage, inside the hills) with a gate, a sign and a start pad, the shared
 // 3-2-1-GO / timer / combo / result flow, snowflake rewards, a best score,
 // and (once it is approved on chain) a Sui leaderboard and a badge for
 // everyone who plays it. See ARENAS.md for the walkthrough and
@@ -11,8 +11,8 @@
 /**
  * @typedef {object} ArenaKit  what an arena gets when it is set up
  * @property {typeof import('three')} THREE
- * @property {import('three').Group} stage   your own group, centred on your pocket arena; add your meshes here.
- *   It is shown while your arena runs and hidden otherwise, so you never clean up the scene yourself.
+ * @property {import('three').Group} stage   your own group, centred on your plot; add your meshes here.
+ *   It stands in the plot all the time, so make it look good between rounds too.
  * @property {number} radius                 the play area's radius in metres (the stage's origin is its centre)
  * @property {number[]} center               the play area's centre in world coordinates, [x, z]
  * @property {{ pos: import('three').Vector3, yaw: number }} player   Lofi, in world coordinates
@@ -45,8 +45,8 @@
  * @property {string} author        your name or handle
  * @property {string} description   one line for the cabinet card
  * @property {string} hint          one line shown while playing
- * @property {number} [size]        your play area's radius in metres, 4 to 24 (default 8); the floor, the ice
- *   wall round it and the pines beyond are built to fit
+ * @property {number} [size]        your play area's radius in metres, 3 to 7 (default 6): it fits inside
+ *   your plot's wall, so nothing you build spills into the street or a neighbour's plot
  * @property {string} [ground]      the floor's colour (default packed snow)
  * @property {number} [duration]    seconds per round; 0 for an untimed round that ends when tick returns 'done'
  * @property {boolean} [lockMove]   true if the arena takes the controls (Lofi stops walking)

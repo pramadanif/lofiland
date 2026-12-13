@@ -81,7 +81,7 @@ export function createOnchain(ctx, fun) {
     const slug = SLUG[id] || id;
     if (D.arenas[slug] === undefined) return;
     if (!chain.address()) return hint();
-    st.offer = { label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score), done: `Your ${score} is on the ${name} board on Sui.` };
+    st.offer = { label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score).then((d) => { fun.district?.refreshBoard(slug); return d; }), done: `Your ${score} is on the ${name} board on Sui.` };
     render();
   };
   // after a claw win: the plush waits to be claimed (now, or whenever a wallet is connected)
@@ -106,6 +106,8 @@ export function createOnchain(ctx, fun) {
 
   return {
     get holder() { return st.holder; },
+    board: (slug) => chain.board(slug),
+    address: () => chain.address(),
     show(on) { panel.classList.toggle('hidden', !on); if (!on) donateEl.classList.add('hidden'); },
     // what pressing E at the (already lit) Well of Light does
     well() {

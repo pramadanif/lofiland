@@ -1,5 +1,5 @@
 // THE GIANT CLAW: a four-and-a-half-metre claw machine in the middle of the
-// Community Arcade, full of plushies. 15 ❄ a go: steer the claw (WASD or
+// Arena District's plaza, full of plushies. 15 ❄ a go: steer the claw (WASD or
 // arrows), drop it (SPACE), and if it grips, watch it carry the prize to
 // the chute. Rarer plushies are harder to grip and likelier to slip.
 // What you win is yours: the rarest plush you own follows Lofi round the
@@ -22,7 +22,7 @@ const FLOOR = 1.02, REST = 3.5; // the pile's floor and the claw's resting heigh
 const CHUTE = [-0.78, 0.78]; // front-left corner, as you face the machine
 const AIM_TIME = 15;
 
-export function createClaw(ctx, games, { center, input, enter, leave }) {
+export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, leave }) {
   const { THREE, scene, player, sources, economy } = { ...ctx, economy: ctx.fun.economy };
   const st = economy.st;
   st.plush ??= [0, 0, 0, 0, 0];
@@ -31,7 +31,7 @@ export function createClaw(ctx, games, { center, input, enter, leave }) {
   // ------------------------------------------------ the machine
   const machine = new THREE.Group();
   machine.position.set(center[0], 0, center[1]);
-  machine.rotation.y = -Math.PI / 2; // its front (+z) faces west, towards Main Street
+  machine.rotation.y = yaw; // its front (+z) faces this way (north, towards the gate, by default)
   scene.add(machine);
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, flatShading: true, ...o });
   const red = mat(0xd8283a), gold = mat(0xffc83a, { metalness: 0.5, roughness: 0.35 }), dark = mat(0x1b2336);
@@ -184,7 +184,8 @@ export function createClaw(ctx, games, { center, input, enter, leave }) {
 
   // ------------------------------------------------ a go on the claw
   let state = 'idle', t0 = 0, cx = CHUTE[0], cz = CHUTE[1], cy = REST, held = null, plan = null, prize = -1;
-  const front = [center[0] - 2.4, center[1]];
+  const fx = Math.sin(yaw), fz = Math.cos(yaw); // the way the front faces
+  const front = [center[0] + fx * 2.4, center[1] + fz * 2.4];
 
   games.register({
     id: 'giant-claw', name: 'GIANT CLAW', hint: 'WASD or arrows to move · SPACE to drop',
@@ -205,8 +206,8 @@ export function createClaw(ctx, games, { center, input, enter, leave }) {
       held = null;
       prize = -1;
       setOpen(1);
-      player.pos.set(front[0] + 0.3, 0, front[1] + 1.4); // beside the camera, not in front of it
-      player.yaw = Math.PI / 2;
+      player.pos.set(front[0] + fz * 1.4 + fx * 0.3, 0, front[1] - fx * 1.4 + fz * 0.3); // beside the camera, not in front of it
+      player.yaw = Math.atan2(-fx, -fz);
       economy.popup(`-${cost()} ❄`, [center[0] - 1.5, 2.4, center[1]], 'bad');
     },
     tick(t, dt, api) {

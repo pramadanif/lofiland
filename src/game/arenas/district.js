@@ -1,0 +1,289 @@
+// The Arena District: the walled quarter south of the stage, inside the
+// hills, where community arenas live. Twelve plots, 16 m square, in a grid
+// either side of the avenue; each has an ice wall, a gate onto the nearest
+// street, a start pad just inside, and a board at the gate showing its
+// top three on Sui. Arenas from registry.js fill the plots in order,
+// nearest the district gate first; the rest stand ready as open plots.
+// The Giant Claw holds the plaza in the middle.
+import { labelSprite, groundRing, instancedFrom } from '../fun/util.js';
+import * as audio from '../fun/audio.js';
+import arenas from './registry.js';
+import { createClaw } from './claw.js';
+
+const DOCS = 'https://github.com/pramadanif/lofiglow/blob/main/ARENAS.md';
+export const MAX_RADIUS = 7; // the play area inside a plot's wall
+export const sizeOf = (spec) => Math.min(MAX_RADIUS, Math.max(3, spec.size || 6));
+const GAP = 1.7; // half the gate's opening
+
+// a sign face: the arena's colour, its name and a second line
+function signTexture(THREE, { title, line, color }) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = color;
+  g.fillRect(0, 0, 512, 128);
+  g.fillStyle = 'rgba(0,0,0,0.18)';
+  g.fillRect(0, 104, 512, 24);
+  g.strokeStyle = '#1b2336';
+  g.lineWidth = 10;
+  g.strokeRect(5, 5, 502, 118);
+  g.textAlign = 'center';
+  g.fillStyle = '#ffffff';
+  let size = 54;
+  g.font = `700 ${size}px "Pixelify Sans", monospace`;
+  while (g.measureText(title).width > 470 && size > 24) g.font = `700 ${(size -= 2)}px "Pixelify Sans", monospace`;
+  g.fillText(title, 256, 70);
+  g.font = '600 20px "Pixelify Sans", monospace';
+  g.fillStyle = '#ffe9a8';
+  g.fillText(line, 256, 121);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// an open plot's floor: a dashed outline and an invitation
+function openFloorTexture(THREE, n) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e4ecf5';
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#9fb3cc';
+  g.lineWidth = 5;
+  g.setLineDash([14, 10]);
+  g.strokeRect(14, 14, 228, 228);
+  g.setLineDash([]);
+  g.textAlign = 'center';
+  g.fillStyle = '#9fb3cc';
+  g.font = '700 30px "Pixelify Sans", monospace';
+  g.fillText(`PLOT ${String(n).padStart(2, '0')}`, 128, 112);
+  g.font = '600 17px "Pixelify Sans", monospace';
+  g.fillText('YOUR ARENA HERE', 128, 146);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createDistrict(ctx, games) {
+  const { THREE, scene, player, sources, world } = ctx;
+  const D = world.district, H = D.plotHalf;
+
+  // arena input: presses are queued between frames and cleared after each tick
+  const held = new Set(), pressedKeys = new Set();
+  let action = false, active = null;
+  addEventListener('keydown', (e) => {
+    if (!active) return;
+    held.add(e.code);
+    if (!e.repeat) pressedKeys.add(e.code);
+    if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) action = true;
+  });
+  addEventListener('keyup', (e) => held.delete(e.code));
+  addEventListener('pointerdown', (e) => { if (active && e.button === 0 && e.target.tagName === 'CANVAS') action = true; });
+  const input = {
+    pressed(code) {
+      if (!code) { const a = action; action = false; return a; }
+      const p = pressedKeys.has(code);
+      pressedKeys.delete(code);
+      return p;
+    },
+    held: (code) => held.has(code),
+  };
+  const clearInput = () => { action = false; pressedKeys.clear(); };
+  const sfx = { tick: audio.tick, pop: audio.pop, thud: audio.thud, buzz: audio.buzz, chime: audio.chime, goldChime: audio.goldChime, fanfare: audio.fanfare, whoosh: audio.whoosh };
+  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true, ...o });
+  const box = (w, h, d, m, x, y, z, parent = scene) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    b.position.set(x, y, z);
+    b.castShadow = b.receiveShadow = true;
+    parent.add(b);
+    return b;
+  };
+  const red = mat(0xd8283a), gold = mat(0xffc83a, { metalness: 0.4, roughness: 0.4 }), dark = mat(0x1b2336);
+
+  // ------------------------------------------------ the district gate
+  {
+    const [gx, gz] = D.gate;
+    for (const s of [-1, 1]) {
+      box(0.9, 4.2, 0.9, red, gx + s * 3.4, 2.1, gz);
+      box(1.1, 0.3, 1.1, gold, gx + s * 3.4, 4.35, gz);
+    }
+    box(7.9, 1.1, 0.5, dark, gx, 4.6, gz);
+    const face = new THREE.MeshBasicMaterial({ map: signTexture(THREE, { title: 'ARENA DISTRICT', line: 'games built by the community · scores on Sui', color: '#2c5ea8' }), toneMapped: false });
+    for (const s of [-1, 1]) {
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.85), face);
+      sign.position.set(gx, 4.6, gz + s * 0.27);
+      if (s > 0) sign.rotation.y = Math.PI;
+      scene.add(sign);
+    }
+    for (const s of [-1, 1]) ctx.addCollider?.(gx + s * 3.4, gz, 0.6);
+  }
+
+  // ------------------------------------------------ the plaza and the Giant Claw
+  const [px, pz] = D.plaza.center;
+  const plazaRing = groundRing(THREE, D.plaza.r, 0xffd25a, 0.14);
+  plazaRing.position.set(px, 0.045, pz);
+  scene.add(plazaRing);
+  const claw = createClaw(ctx, games, { center: D.plaza.center, yaw: Math.PI, input, enter: () => { active = { id: 'giant-claw' }; clearInput(); }, leave: () => { active = null; } });
+
+  // ------------------------------------------------ the plots
+  const order = [...D.plots].sort((a, b) => a.center[1] - b.center[1] || Math.abs(a.center[0]) - Math.abs(b.center[0]) || b.center[0] - a.center[0]);
+  const rows = [...new Set(D.plots.map((p) => p.center[1]))].sort((a, b) => a - b);
+  const ice = new THREE.MeshStandardMaterial({ color: 0xcfeaff, roughness: 0.3, flatShading: true });
+  const wallBlocks = [];
+  const boards = [];
+
+  order.forEach((plot, i) => {
+    const [cx, cz] = plot.center, n = i + 1, spec = arenas[i];
+    // the gate faces the nearest street: the first row's south side, the others' north side
+    const dir = plot.center[1] === rows[0] ? 1 : -1;
+    const ez = cz + dir * H; // the gate's edge
+    const color = spec ? spec.color : '#7a8699';
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * H - 0.6, 2 * H - 0.6).rotateX(-Math.PI / 2),
+      spec ? new THREE.MeshStandardMaterial({ color: new THREE.Color(spec.ground || '#e9f0f8'), roughness: 1 }) : new THREE.MeshStandardMaterial({ map: openFloorTexture(THREE, n), roughness: 1 }));
+    floor.position.set(cx, 0.022, cz);
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // the wall: ice blocks round the edge, open at the gate
+    for (let k = -H + 0.5; k <= H - 0.5; k += 1) {
+      for (const z of [cz - H, cz + H]) if (Math.abs(z - ez) > 0.01 || Math.abs(k) > GAP) wallBlocks.push([cx + k, z]);
+      wallBlocks.push([cx - H, cz + k], [cx + H, cz + k]);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) wallBlocks.push([cx + sx * H, cz + sz * H]); // corners
+    // colliders: the far side and both flanks whole, the gate side in two halves
+    const far = cz - dir * H;
+    ctx.addCollider?.(cx - H, far, 0.4, cx + H, far);
+    ctx.addCollider?.(cx - H, cz - H, 0.4, cx - H, cz + H);
+    ctx.addCollider?.(cx + H, cz - H, 0.4, cx + H, cz + H);
+    ctx.addCollider?.(cx - H, ez, 0.4, cx - GAP, ez);
+    ctx.addCollider?.(cx + GAP, ez, 0.4, cx + H, ez);
+
+    // gate posts and the sign
+    const c = new THREE.Color(color).getHex();
+    for (const s of [-1, 1]) {
+      box(0.5, 2.9, 0.5, mat(c), cx + s * (GAP + 0.25), 1.45, ez);
+      box(0.6, 0.3, 0.6, gold, cx + s * (GAP + 0.25), 3.0, ez);
+    }
+    const face = new THREE.MeshBasicMaterial({ map: signTexture(THREE, spec ? { title: spec.name, line: `by ${spec.author} · plot ${String(n).padStart(2, '0')}`, color } : { title: `PLOT ${String(n).padStart(2, '0')} · OPEN`, line: 'build an arena: ARENAS.md', color }), toneMapped: false });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05), face);
+    sign.position.set(cx, 3.4, ez + dir * 0.02);
+    sign.rotation.y = dir > 0 ? 0 : Math.PI; // readable from the street
+    scene.add(sign);
+    box(4.4, 1.15, 0.12, dark, cx, 3.4, ez - dir * 0.05);
+
+    const pad = [cx, ez - dir * 1.8]; // just inside the gate
+    if (!spec) {
+      ctx.interact({ pos: [cx, ez + dir * 0.8], r: 1.6, label: () => (games.active ? null : `Plot ${String(n).padStart(2, '0')} is open · build an arena ↗`), act: () => {
+        ctx.toast('ARENA DISTRICT', `Plot ${String(n).padStart(2, '0')} is waiting for an arena. One file and one line in the registry, and yours stands here with a leaderboard on Sui. Opening the guide…`, 5);
+        window.open(DOCS, '_blank', 'noopener');
+      } });
+      return;
+    }
+
+    // the start pad, and the arena's stage in the middle of the plot
+    const ring = groundRing(THREE, 0.9, 0xffd25a, 0.16);
+    ring.position.set(pad[0], 0.05, pad[1]);
+    scene.add(ring);
+    const stage = new THREE.Group();
+    stage.position.set(cx, 0, cz);
+    scene.add(stage);
+    const R = sizeOf(spec);
+    const round = spec.setup({ THREE, stage, radius: R, center: [cx, cz], player, models: sources, util: { instancedFrom, groundRing, labelSprite }, sfx, input });
+
+    // the board at the gate: this arena's top three on Sui
+    const bc = document.createElement('canvas');
+    bc.width = 256;
+    bc.height = 192;
+    const btex = new THREE.CanvasTexture(bc);
+    btex.colorSpace = THREE.SRGBColorSpace;
+    const bx = cx + GAP + 2.2, bz = ez + dir * 0.9;
+    box(0.14, 1.4, 0.14, dark, bx, 0.7, bz);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshBasicMaterial({ map: btex, toneMapped: false }));
+    board.position.set(bx, 1.75, bz + dir * 0.03);
+    board.rotation.y = dir > 0 ? 0 : Math.PI;
+    scene.add(board);
+    box(1.7, 1.3, 0.08, dark, bx, 1.75, bz - dir * 0.02);
+    const drawBoard = (top) => {
+      const g = bc.getContext('2d');
+      g.fillStyle = '#0d1630';
+      g.fillRect(0, 0, 256, 192);
+      g.fillStyle = color;
+      g.fillRect(0, 0, 256, 34);
+      g.fillStyle = '#fff';
+      g.font = '700 18px "Pixelify Sans", monospace';
+      g.textAlign = 'center';
+      g.fillText('TOP 3 ON SUI', 128, 24);
+      g.textAlign = 'left';
+      g.font = '600 19px "Pixelify Sans", monospace';
+      if (!top) { g.fillStyle = '#8a93a8'; g.fillText('loading…', 18, 80); }
+      else if (!top.length) { g.fillStyle = '#cfe3ff'; g.fillText('No scores yet.', 18, 76); g.fillText('Be the first!', 18, 104); }
+      else top.slice(0, 3).forEach((e, k) => {
+        g.fillStyle = ['#ffd25a', '#dfe6f0', '#e8a86a'][k];
+        g.fillText(`${k + 1}. ${e.player.slice(0, 6)}…${e.player.slice(-4)}`, 14, 72 + k * 40);
+        g.textAlign = 'right';
+        g.fillText(String(e.score), 242, 72 + k * 40);
+        g.textAlign = 'left';
+      });
+      btex.needsUpdate = true;
+    };
+    drawBoard(null);
+    boards.push({ slug: spec.id, at: [cx, cz], draw: drawBoard, next: 0 });
+
+    games.register({
+      id: spec.id, name: spec.name, hint: spec.hint, duration: spec.duration, lockMove: spec.lockMove, maxScore: spec.maxScore,
+      reward: spec.reward,
+      resultText: () => spec.name,
+      begin(api) {
+        active = spec;
+        clearInput();
+        player.pos.set(cx, 0, cz + dir * Math.min(3, R - 1));
+        player.yaw = dir > 0 ? Math.PI : 0;
+        if (!spec.lockMove) api.clamp({ center: [cx, cz], r: R - 0.3 });
+        round.begin(api);
+        ctx.cameraBehind();
+      },
+      tick(t, dt, api) {
+        const r = round.tick(t, dt, api);
+        clearInput();
+        return r;
+      },
+      finish() {
+        round.finish();
+        active = null;
+        player.pos.set(pad[0], 0, pad[1]);
+        for (const b of boards) if (b.slug === spec.id) b.next = performance.now() + 4000; // the board catches up with a new score
+      },
+    }, { pos: pad, r: 1.2 });
+  });
+
+  // all the walls as one instanced mesh
+  const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1.1, 0.6), ice, wallBlocks.length);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+  wallBlocks.forEach(([x, z], k) => {
+    const alongX = order.some((p) => Math.abs(Math.abs(z - p.center[1]) - H) < 0.01 && Math.abs(x - p.center[0]) <= H);
+    M.compose(new THREE.Vector3(x, 0.55, z), Q.setFromAxisAngle(Y, alongX ? 0 : Math.PI / 2), new THREE.Vector3(1, 0.9 + ((k * 7) % 4) * 0.06, 1));
+    wall.setMatrixAt(k, M);
+  });
+  wall.castShadow = wall.receiveShadow = true;
+  scene.add(wall);
+
+  return {
+    claw,
+    plots: order.map((p, i) => ({ n: i + 1, center: p.center, arena: arenas[i] || null })),
+    refreshBoard(slug) { for (const b of boards) if (!slug || b.slug === slug) b.next = 0; },
+    update(t, dt) {
+      claw.update(t, dt);
+      plazaRing.material.opacity = 0.35 + Math.sin(t * 2) * 0.15;
+      // keep the boards near Lofi fresh (every 45 s) without asking the chain for all of them
+      const now = performance.now();
+      for (const b of boards) {
+        if (now < b.next || Math.hypot(player.pos.x - b.at[0], player.pos.z - b.at[1]) > 40 || !ctx.fun.onchain) continue;
+        b.next = now + 45_000;
+        ctx.fun.onchain.board(b.slug).then((r) => b.draw(r ? r.top : [])).catch(() => {});
+      }
+    },
+  };
+}
+

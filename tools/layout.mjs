@@ -106,12 +106,17 @@ export const mountainEnvelope = (xm) => {
 // Height (m) of the snow hills: zero inside the valley, rising to about
 // 10 m over the first 15 m outside it, with a slow roll so the skyline
 // isn't a ruler. The valley is a rounded box, a little wider round the
-// festival grounds. HILL_VOXEL: the hills' (chunky) voxel size.
+// festival grounds and wider again past the stage, where the hills step
+// back to hold the Arena District. HILL_VOXEL: the hills' (chunky) voxel size.
 export const HILL_VOXEL = 0.4;
-export const VALLEY = [[-27.5, CLIFF_Z - 0.5], [27.5, CLIFF_Z - 0.5], [27.5, 22], [31.5, 32], [31.5, 67.5], [-31.5, 67.5], [-31.5, 32], [-27.5, 22]];
+// the Arena District: south of the stage, inside the hills
+export const DISTRICT_Z0 = 66, DISTRICT_HALF = 44.5, VALLEY_END = 131.5;
+export const VALLEY = [[-27.5, CLIFF_Z - 0.5], [27.5, CLIFF_Z - 0.5], [27.5, 22], [31.5, 32], [31.5, DISTRICT_Z0], [DISTRICT_HALF, DISTRICT_Z0 + 8], [DISTRICT_HALF, VALLEY_END],
+  [-DISTRICT_HALF, VALLEY_END], [-DISTRICT_HALF, DISTRICT_Z0 + 8], [-31.5, DISTRICT_Z0], [-31.5, 32], [-27.5, 22]];
+const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+export const valleyHalf = (z) => 27.5 + 4 * smooth01((z - 22) / 10) + (DISTRICT_HALF - 31.5) * smooth01((z - DISTRICT_Z0) / 8);
 export const hillOut = (x, z) => {
-  const s = Math.min(1, Math.max(0, (z - 22) / 10));
-  const dx = Math.abs(x) - (27.5 + 4 * s * s * (3 - 2 * s)), dz = Math.max(z - 67.5, CLIFF_Z - 0.5 - z);
+  const dx = Math.abs(x) - valleyHalf(z), dz = Math.max(z - VALLEY_END, CLIFF_Z - 0.5 - z);
   return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
 };
 export const hillHeight = (x, z) => {
@@ -186,7 +191,21 @@ export const PATHS = [
   { name: 'station', pts: [[0, 29.2], [-18.5, 29.2]], w: 0.8 },
   { name: 'grandstand', pts: [[0, 40.2], [GRANDSTAND.x1, 40.2]], w: 0.7 },
   { name: 'wheel', pts: [[1.3, 58.7], [WHEEL.pos[0], 58.7]], w: 0.9 },
+  // round the stage on both sides to the Arena District gate, then its avenue and cross streets
+  { name: 'districtWest', pts: [[-4.2, 59.5], [-9.5, 60.5], [-9.5, 70], [0, 70]], w: 1.1 },
+  { name: 'districtEast', pts: [[4.2, 59.5], [9.5, 60.5], [9.5, 70], [0, 70]], w: 1.1 },
+  { name: 'avenue', pts: [[0, 70], [0, VALLEY_END - 3]], w: PATH_HALF + 0.4 },
+  ...[91.5, 110.5].map((z, i) => ({ name: `street${i + 1}`, pts: [[-DISTRICT_HALF + 3.5, z], [DISTRICT_HALF - 3.5, z]], w: 0.9 })),
+  { name: 'districtPlaza', pts: [[0, 91.5], [0, 91.5]], w: 5.5 },
 ];
+
+// the Arena District's plots: 16 m squares in two columns either side of the
+// avenue, three rows deep; community arenas fill them in registry order,
+// nearest the gate first (src/game/arenas/district.js builds them)
+export const DISTRICT = {
+  gate: [0, 71.5], plaza: { center: [0, 91.5], r: 5.5 }, plotHalf: 8,
+  plots: [82, 101, 120].flatMap((z) => [15, -15, 33, -33].map((x) => ({ center: [x, z], side: Math.sign(x) }))),
+};
 
 const props = [];
 // rot: yaw; tilt: pitch about the model's own x axis (roof panels)
@@ -500,6 +519,30 @@ for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp',
   place('snowman_small_beanie', sx + 4.4, sz - 1, { rot: -Math.PI / 2, scale: 0.75 });
 }
 
+// ---------------------------------------------------------------- Arena District
+// lamps down the avenue and at every crossing, trees either side of the
+// gate, benches and lanterns round the Giant Claw's plaza, candy canes in
+// the gaps between plots (the plots themselves stay clear for the arenas)
+{
+  for (let z = 76; z <= VALLEY_END - 5; z += 9) for (const sd of [-1, 1]) place('tv:street_lamp', sd * 2.3, z, { scale: 0.8, rot: sd * Math.PI / 2 });
+  for (const sz of [91.5, 110.5]) for (const x of [-24, 24]) for (const dz of [-1.6, 1.6]) place('lantern_post', x, sz + dz, { rot: dz > 0 ? Math.PI : 0, scale: 0.55 });
+  for (const sd of [-1, 1]) {
+    place('xmas_tree_medium', sd * 5.8, 72.6, { scale: 1.6 });
+    place('presents_pile_small', sd * 5.2, 74.3, { rot: sd, scale: 1.2 });
+  }
+  const [px, pz] = DISTRICT.plaza.center;
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + (k * Math.PI) / 2;
+    place('lantern_post', px + Math.cos(a) * 4.7, pz + Math.sin(a) * 4.7, { rot: -a, scale: 0.6 });
+  }
+  // benches east and west of the claw, facing it, clear of the avenue
+  for (const side of [0, Math.PI]) for (const off of [-0.36, 0.36]) {
+    const a = side + off;
+    place('kn:bench', px + Math.cos(a) * 4.5, pz + Math.sin(a) * 4.5, { rot: -a + Math.PI / 2, scale: 1 });
+  }
+  for (const z of [82, 101, 120]) for (const sd of [-1, 1]) place('candy_cane_yard', sd * 24, z, { scale: 1.1, rot: sd });
+}
+
 // ---------------------------------------------------------------- hill forest
 // pines all over the hills: thick along the foot, thinning towards the crests
 // so the rolling snow still shows; none in front of the ice mountain
@@ -508,8 +551,8 @@ for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp',
   // mostly small pines scaled up: a quarter of the triangles of the big ones,
   // and from the valley floor they read the same
   const MIX = [['snow_pine_small', 1.6], ['snow_pine_small', 1.9], ['snow_pine_medium', 1.15], ['snow_pine_small', 1.4], ['snow_pine_small', 2.1]];
-  for (let gx = -52; gx <= 52; gx += 2.7)
-    for (let gz = CLIFF_Z - 22; gz <= 88; gz += 2.7) {
+  for (let gx = -62; gx <= 62; gx += 2.7)
+    for (let gz = CLIFF_Z - 22; gz <= VALLEY_END + 16; gz += 2.7) {
       const x = gx + (h(gx, gz, 2) - 0.5) * 1.6, z = gz + (h(gx, gz, 3) - 0.5) * 1.6;
       const d = hillOut(x, z);
       if (d < 0.9 || d > 15 || h(gx, gz, 7) < (d - 2) / 15) continue;
@@ -646,6 +689,8 @@ const LANTERN_TOP = 2.15;
 export const BUNTING = [
   { from: [-1.8, 2.05, 26.5], to: [1.8, 2.05, 26.5], sag: 0.3 },
   ...[38, 46, 54].map((z) => ({ from: [-2.05, 2.6, z], to: [2.05, 2.6, z], sag: 0.35 })),
+  // across the Arena District's avenue, lamp to lamp
+  ...[76, 85, 103, 112, 121].map((z) => ({ from: [-2.3, 2.6, z], to: [2.3, 2.6, z], sag: 0.35 })),
   ...[16, 25.5, -19.9].map((z) => ({ from: [-2, LANTERN_TOP, z], to: [2, LANTERN_TOP, z], sag: 0.35 })),
   // from the tree's crown out to the plaza rim, like a maypole
   ...[100, 140].map((deg) => {
@@ -730,6 +775,12 @@ export const NPCS = [
   npc('npc_hat', 'pink', 'teal', 'purple', 0.74, loop(lap(0.55, -1, 1.2), 1.05)),
   npc('npc', 'cream', 'navy', 'gold', 0.58, loop(lap(-0.5, 1, 5.3), 1.2)),
   npc('npc_hat', 'lilac', 'rose', 'green', 0.6, { type: 'skate', center: [21.5, 0], radius: [2.2, 1.5], phase: 4.2, speed: 1.3 }),
+  // wandering the Arena District, looking in at the plots
+  npc('npc', 'pink', 'teal', 'gold', 0.72, loop([[0.6, 72], [0.6, 126], [-0.6, 126], [-0.6, 72]], 0.95)),
+  npc('npc_hat', 'frost', 'rose', 'green', 0.66, loop([[-38, 91.5], [38, 91.5], [38, 92.2], [-38, 92.2]], 1.0)),
+  npc('npc', 'honey', 'violet', 'red', 0.6, loop([[38, 110.5], [-38, 110.5], [-38, 111.2], [38, 111.2]], 0.9)),
+  npc('npc_hat', 'mint', 'amber', 'purple', 0.78, { type: 'idle', pos: [-2.2, 88.2], look: DISTRICT.plaza.center, cheer: true }),
+  npc('npc', 'cream', 'sky', 'blue', 0.64, { type: 'idle', pos: [2.4, 88.6], look: DISTRICT.plaza.center }),
   // the Flurry Parade's marching band: hidden until the parade comes round
   ...Array.from({ length: 8 }, (_, i) => npc(i % 2 ? 'npc_hat' : 'npc', ['snow', 'pink', 'mint', 'honey', 'lilac', 'cream', 'frost', 'snow'][i], ['blue', 'rose', 'teal', 'amber', 'violet', 'navy', 'sky', 'blue'][i],
     ['red', 'gold', 'green', 'red', 'purple', 'gold', 'blue', 'green'][i], 0.78, { type: 'parade', slot: i })),

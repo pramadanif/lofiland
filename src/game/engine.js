@@ -15,7 +15,6 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createFun } from './fun/index.js';
 import { playPrologue } from './prologue.js';
 import { createCinematic } from './cinematic.js';
-import { ARCADE } from './arenas/arcade.js';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
@@ -211,9 +210,8 @@ export async function startGame() {
   const [habitat, lofiGltf, lofiFarGltf, npcGltf, npcHatGltf, santaGltf, world] = await Promise.all(
     ['habitat.glb', 'lofi.glb', 'lofi_far.glb', 'npc.glb', 'npc_hat.glb', 'lofi_santa.glb'].map(loadGLB).concat(loadJSON('world.json')));
   const { anchors } = world;
-  // the Community Arcade (src/game/arenas) needs its plaza clear, and counts as a land
-  world.props = world.props.filter((p) => Math.hypot(p.pos[0] - ARCADE.center[0], p.pos[2] - ARCADE.center[1]) > ARCADE.clear);
-  world.lands.push({ id: 'arcade', name: 'Community Arcade', center: ARCADE.center, r: ARCADE.rim + 1, color: '#3b8fd6' });
+  // the Arena District (src/game/arenas/district.js) counts as a land
+  world.lands.push({ id: 'district', name: 'Arena District', center: [0, 101], r: 32, color: '#3b8fd6' });
 
   // ---------------------------------------------------------------- ground
   // Flat snow with a pixel texture whose UVs are world coordinates, so the
@@ -255,7 +253,7 @@ export async function startGame() {
   // The map lies on the snow as a single cut-out quad.
   {
     const PX = 10;
-    const X0 = -31, X1 = 31, Z0 = -24, Z1 = 67; // world area covered (metres)
+    const X0 = -45, X1 = 45, Z0 = -24, Z1 = 132; // world area covered (metres), Arena District included
     const W = (X1 - X0) * PX, H = (Z1 - Z0) * PX;
     const toPx = (x, z) => [(x - X0) * PX, (z - Z0) * PX];
     // 1. the shape: thick round-capped lines plus the plaza disc
@@ -1629,8 +1627,9 @@ export async function startGame() {
         p.z = Math.max(cliffZ - cave.depth + 1.6, p.z);
       } else p.z = cliffZ + 0.5;
     }
-    p.z = Math.min(64.5, p.z);
-    const halfX = p.z < 27 ? 26 : 29.5;
+    // south of the stage the hills step back round the Arena District
+    p.z = Math.min(world.valley.reduce((m, v) => Math.max(m, v[1]), 0) - 1.5, p.z);
+    const halfX = p.z < 27 ? 26 : p.z < 66 ? 29.5 : 29.5 + 12.5 * Math.min(1, (p.z - 66) / 8);
     p.x = Math.max(-halfX, Math.min(halfX, p.x));
   };
 
@@ -1663,8 +1662,8 @@ export async function startGame() {
     player.vel.lerp(_mv, Math.min(1, dt * (player.y > 0 ? 3 : 10)));
     _prev.copy(player.pos);
     player.pos.addScaledVector(player.vel, dt);
-    // out in a community arena's pocket the valley's walls don't apply, only its play area
-    if (!fun.pocket) { collide(player.pos); bounds(player.pos, _prev); }
+    collide(player.pos);
+    bounds(player.pos, _prev);
     if (fun.clamp) {
       // a minigame's play area
       const { center: [cx, cz], r } = fun.clamp, dx = player.pos.x - cx, dz = player.pos.z - cz, d = Math.hypot(dx, dz);
@@ -1988,7 +1987,7 @@ export async function startGame() {
     // ------------------------------------------------ minimap
     // the static map is drawn once at PX pixels per metre; each frame copies
     // the part round Lofi into the round frame and adds the live markers
-    const PX = 4.2, X0 = -30, Z0 = -30, W = 60, H = 98;
+    const PX = 4.2, X0 = -46, Z0 = -30, W = 92, H = 164; // the whole valley, Arena District included
     const base = document.createElement('canvas');
     base.width = W * PX;
     base.height = H * PX;
@@ -2269,7 +2268,7 @@ export async function startGame() {
   const fun = createFun({
     THREE, scene, camera, controls, renderer, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB,
     toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt,
-    addCollider: (x, z, r) => colliders.push([x, z, x, z, r]),
+    addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),
     music: { parade: setParadeMusic },
   });

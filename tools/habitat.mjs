@@ -7,7 +7,7 @@
 // is a big backdrop, so it uses coarser CLIFF_VOXEL blocks. Voxel y = 0 sits
 // on the ground plane.
 import { VoxelGrid, noise3, rand3 } from './voxel.mjs';
-import { CAVE, CLIFF_Z, HILL_VOXEL, MOUNTAIN_HALF, TREE, WELL, cliffFrontOffset, cliffTerrace, hillHeight, mountainEnvelope } from './layout.mjs';
+import { CAVE, CLIFF_Z, HILL_VOXEL, MOUNTAIN_HALF, TREE, WELL, cliffFrontOffset, cliffTerrace, hillHeight, mountainEnvelope, VALLEY_END } from './layout.mjs';
 
 export const HABITAT_VOXEL = 0.1;
 export const CLIFF_VOXEL = 0.2;
@@ -115,7 +115,7 @@ export function buildHabitat() {
       if (cx >= -X_HALF && cx < X_HALF && z / CLIFF_VOXEL >= BACK && cliffHeight(cx, cz) * CLIFF_VOXEL >= h) return 0;
       return R(h / HV);
     };
-    const I = R(56 / HV), K0 = R((CLIFF_Z - 24) / HV), K1 = R(92 / HV);
+    const I = R(62 / HV), K0 = R((CLIFF_Z - 24) / HV), K1 = R((VALLEY_END + 18) / HV);
     const tops = new Map();
     const T = (i, k) => {
       const key = i * 4096 + k;
