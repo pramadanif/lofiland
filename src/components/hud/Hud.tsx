@@ -8,6 +8,7 @@ import MusicButton from './MusicButton';
 import { Prompt, Toast } from './Prompt';
 import QuestLog from './QuestLog';
 import ShopPanel from './ShopPanel';
+import SuiPanel from './SuiPanel';
 import Wallet from './Wallet';
 
 // The in-game HUD. Hidden behind the title screen until START.
@@ -26,6 +27,7 @@ export default function Hud() {
       <Chat />
       <GameUI />
       <ShopPanel />
+      <SuiPanel />
     </>
   );
 }

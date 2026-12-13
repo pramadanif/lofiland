@@ -139,6 +139,24 @@ canvas { display: block; touch-action: none; }
 #guide .count:empty { display: none; }
 #guide .dist { padding-left: 12px; border-left: 3px solid #dfe6f0; font-size: 22px; color: #5b6884; }
 #guideArrow { position: fixed; z-index: 5; width: 54px; height: 54px; display: grid; place-items: center; padding-left: 4px; font-size: 30px; color: #ffd25a; background: #1b2336; border-radius: 50%; box-shadow: 0 0 0 4px #ffd25a, 0 0 0 8px #1b2336; pointer-events: none; transition: opacity 0.2s; }
+#sui { position: fixed; right: 26px; top: 250px; width: 200px; padding: 8px 12px 9px; font-family: 'VT323', monospace; font-size: 19px; line-height: 1.1; transition: opacity 0.6s; }
+#sui .hidden { display: none; } /* rows that aren't relevant take no room */
+#sui .head { font-family: var(--pix); font-size: 12px; letter-spacing: 0.1em; color: #2c5ea8; margin-bottom: 6px; }
+#sui .net { float: right; color: #8a93a8; letter-spacing: 0.04em; }
+#sui .row { display: flex; justify-content: space-between; margin-top: 6px; }
+#sui .row b { color: #1f7fc0; font-weight: 400; }
+#sui .holder { color: #b88400; justify-content: flex-start; }
+#sui .next { margin-top: 7px; padding-top: 6px; border-top: 3px solid #dfe6f0; color: #1b2336; }
+#sui .next kbd { font-family: var(--pix); font-size: 13px; padding: 0 6px; margin-right: 4px; background: #1b2336; color: #fff; }
+#sui .last { display: block; margin-top: 5px; font-size: 16px; color: #2c5ea8; }
+#sui mysten-dapp-kit-connect-button { display: block; --primary: #2c5ea8; --primary-foreground: #fff; --radius: 0px; --font-sans: 'Pixelify Sans', monospace; }
+#donate { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 40px)); padding: 16px 20px 14px; text-align: center; font-family: 'VT323', monospace; font-size: 21px; line-height: 1.15; z-index: 20; }
+#donate .who { font-family: var(--pix); font-size: 13px; letter-spacing: 0.12em; color: #1f7fc0; }
+#donate p { margin: 8px 0 12px; }
+#donate .amounts { display: flex; gap: 10px; justify-content: center; }
+#donate .amounts button, #donate .close { font: 600 15px var(--pix); padding: 7px 12px; border: 0; background: #2c5ea8; color: #fff; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
+#donate small { display: block; margin-top: 10px; color: #8a93a8; }
+#donate .close { margin-top: 10px; background: #8a93a8; }
 #gameBar { position: fixed; left: 50%; top: 26px; transform: translateX(-50%); min-width: 380px; padding: 8px 18px 6px; text-align: center; font-family: 'VT323', monospace; pointer-events: none; transition: opacity 0.3s; }
 #gameBar .top { display: flex; align-items: baseline; justify-content: center; gap: 18px; }
 #gameBar #gameName { font-family: var(--pix); font-size: 16px; letter-spacing: 0.1em; color: #e0283a; }
@@ -183,6 +201,7 @@ canvas { display: block; touch-action: none; }
 @keyframes rise { 0% { transform: translate(-50%, -30%) scale(0.6); opacity: 0; } 15% { transform: translate(-50%, -60%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -260%) scale(1); opacity: 0; } }
 @media (max-width: 760px) {
   #guide { top: auto; bottom: 22vh; max-width: calc(100% - 32px); font-size: 20px; }
+  #sui { transform: scale(0.8); transform-origin: top right; top: 200px; }
   #wallet { transform: scale(0.8); transform-origin: top left; top: 170px; }
   #showChip { top: 228px; }
 }

@@ -1,0 +1,30 @@
+{
+  "network": "testnet",
+  "packageId": "0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892",
+  "plushPackageId": "0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892",
+  "den": "0x09732bc9e086c6e3c2304def92b5f6147183ec916dc2a438114b20433f4eddc1",
+  "registry": "0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc",
+  "stats": "0x2bfba536f30a13f210c914c8a9711fe08fd6f5c633adc5619da3bb5b4129a293",
+  "plushMachine": "0xc0122af370011de127b9563768dfcc574867b41f9ba0ec818ec9d927e43fc3eb",
+  "foundation": "0xb1a99b2135e594ed62506352a79362a146dda11398cacb187cb42533b66ce69c",
+  "arenas": {
+    "snowball-smash": 0,
+    "gift-catch": 1,
+    "snowman-stack": 2
+  },
+  "images": {
+    "lantern": "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/lantern.png",
+    "badge": "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/badge.png",
+    "patron": "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/patron.png"
+  },
+  "plushImages": [
+    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-0-penguin.png",
+    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-1-mini-yeti.png",
+    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-2-reindeer.png",
+    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-3-santa-lofi.png",
+    "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/plush-4-golden-lofi.png"
+  ],
+  "imagesOnWalrus": false,
+  "publishedAt": "2026-12-13T07:28:45.383Z",
+  "txDigest": "GS3LCqzcwoycU7gWSbi8FHNKxKkCcFYeYhnpa6VBtUAv"
+}

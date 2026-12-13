@@ -16,7 +16,7 @@ export const PLUSH = [
 ];
 const REFILL = [50, 28, 14, 6, 2]; // odds of each kind when a won plush is replaced
 const START = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4]; // the first pile
-const COST = 15;
+const COST = 15, HOLDER_COST = 10; // $LOFI holders (read on mainnet) get a cheaper go
 const HALF = 1.05; // the box's inside half-width
 const FLOOR = 1.02, REST = 3.5; // the pile's floor and the claw's resting height
 const CHUTE = [-0.78, 0.78]; // front-left corner, as you face the machine
@@ -26,6 +26,7 @@ export function createClaw(ctx, games, { center, input, enter, leave }) {
   const { THREE, scene, player, sources, economy } = { ...ctx, economy: ctx.fun.economy };
   const st = economy.st;
   st.plush ??= [0, 0, 0, 0, 0];
+  const cost = () => (ctx.fun.onchain?.holder ? HOLDER_COST : COST);
 
   // ------------------------------------------------ the machine
   const machine = new THREE.Group();
@@ -191,8 +192,8 @@ export function createClaw(ctx, games, { center, input, enter, leave }) {
     reward: () => 0,
     canStart() {
       if (!protos.length || !pile.length) return false;
-      if (economy.spend(COST)) return true;
-      ctx.toast('GIANT CLAW', `A go costs <b>${COST} ❄</b>. Collect snowflakes on the paths and in the minigames, then come back!`, 4);
+      if (economy.spend(cost())) return true;
+      ctx.toast('GIANT CLAW', `A go costs <b>${cost()} ❄</b>. Collect snowflakes on the paths and in the minigames, then come back!`, 4);
       buzz();
       return false;
     },
@@ -206,7 +207,7 @@ export function createClaw(ctx, games, { center, input, enter, leave }) {
       setOpen(1);
       player.pos.set(front[0] + 0.3, 0, front[1] + 1.4); // beside the camera, not in front of it
       player.yaw = Math.PI / 2;
-      economy.popup(`-${COST} ❄`, [center[0] - 1.5, 2.4, center[1]], 'bad');
+      economy.popup(`-${cost()} ❄`, [center[0] - 1.5, 2.4, center[1]], 'bad');
     },
     tick(t, dt, api) {
       t0 += dt;
@@ -298,7 +299,7 @@ export function createClaw(ctx, games, { center, input, enter, leave }) {
       });
     },
     card() {
-      if (prize < 0) return { who: 'SO CLOSE!', body: `<div class="big">🫳</div>The claw came up empty. One more go?<div class="earn">${COST} ❄ a go</div>`, fireworks: false };
+      if (prize < 0) return { who: 'SO CLOSE!', body: `<div class="big">🫳</div>The claw came up empty. One more go?<div class="earn">${cost()} ❄ a go</div>`, fireworks: false };
       const P = PLUSH[prize];
       return { who: 'YOU WON!', body: `<div class="big">🧸</div><b>${P.name}</b><br><span style="color:${P.color}">${P.rarity.toUpperCase()}</span><div class="earn">${prize === petKind || prize > petKind ? 'It follows you now!' : 'Added to your collection'}</div>` };
     },
@@ -316,7 +317,7 @@ export function createClaw(ctx, games, { center, input, enter, leave }) {
       leave();
       player.pos.set(front[0], 0, front[1]);
     },
-  }, { pos: front, r: 1.5, label: () => `Giant Claw · ${COST} ❄ a go` });
+  }, { pos: front, r: 1.5, label: () => `Giant Claw · ${cost()} ❄ a go${cost() < COST ? ' ($LOFI holder)' : ''}` });
 
   return {
     collection: () => st.plush.slice(),

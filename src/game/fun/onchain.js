@@ -1,0 +1,118 @@
+// The game side of Lofiglow on Sui (src/sui/chain.js): the Sui panel, the
+// Well of Light on chain, posting scores after a round, claiming Giant Claw
+// plushies, and donating at the well. Nothing here is needed to play: a
+// player without a wallet never sees more than the panel and a hint.
+import { createChain, explorer } from '../../sui/chain.js';
+import { goldChime, buzz } from './audio.js';
+import D from '../../sui/deployment.json';
+
+const SLUG = { smash: 'snowball-smash', catch: 'gift-catch' }; // the Den's own games
+const CLAIMS = 'lofiglow.plush.claims.v1';
+
+export function createOnchain(ctx, fun) {
+  const $ = (id) => document.getElementById(id);
+  const panel = $('sui'), lightsEl = $('suiLights'), nextEl = $('suiNext'), holderEl = $('suiHolder'), lastEl = $('suiLast'), donateEl = $('donate');
+  const chain = createChain();
+  const button = document.createElement('mysten-dapp-kit-connect-button');
+  button.instance = chain.kit;
+  button.textContent = 'Connect wallet';
+  $('suiConnect').append(button);
+
+  let claims = [];
+  try { claims = JSON.parse(localStorage.getItem(CLAIMS) || '[]'); } catch {}
+  const saveClaims = () => { try { localStorage.setItem(CLAIMS, JSON.stringify(claims)); } catch {} };
+  const st = { holder: false, lit: false, offer: null, busy: false, hinted: false };
+
+  const refreshLights = () => chain.lights().then((n) => (lightsEl.textContent = n)).catch(() => {});
+  refreshLights();
+  setInterval(refreshLights, 30_000);
+
+  const hint = () => {
+    if (st.hinted) return;
+    st.hinted = true;
+    ctx.toast('ON SUI', 'Connect a wallet in the Sui panel (top right) to post scores and keep your plushies on chain. Slush lets you use your Google account.', 5);
+  };
+
+  // what P does right now: the latest offer, else the oldest unclaimed plush
+  const claimNext = () => chain.claimPlush(claims[0]).then((d) => { claims.shift(); saveClaims(); return d; });
+  const current = () => st.offer || (chain.address() && claims.length ? { label: `claim ${claims.length === 1 ? 'your plush' : `${claims.length} plushies`} on Sui`, run: claimNext, done: 'The plush is in your wallet: a Sui object you own.' } : null);
+  const render = () => {
+    const o = current();
+    nextEl.classList.toggle('hidden', !o);
+    if (o) nextEl.innerHTML = `<kbd>P</kbd> ${st.busy ? 'check your wallet…' : o.label}`;
+    holderEl.classList.toggle('hidden', !st.holder);
+  };
+  const runAction = async (o) => {
+    if (st.busy || !o) return;
+    st.busy = true;
+    render();
+    try {
+      const digest = await o.run();
+      if (st.offer === o) st.offer = null;
+      lastEl.href = explorer(digest);
+      lastEl.classList.remove('hidden');
+      goldChime();
+      ctx.toast('ON SUI', o.done, 4);
+    } catch (e) {
+      buzz();
+      const msg = String(e?.message || e);
+      ctx.toast('ON SUI', /reject|cancel|denied/i.test(msg) ? 'Cancelled in the wallet.' : `That didn't go through: ${msg.slice(0, 140)}`, 5);
+    }
+    st.busy = false;
+    render();
+  };
+  addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !e.repeat && ctx.isStarted() && !fun.games.active) runAction(current()); });
+
+  chain.onChange(async () => {
+    const who = chain.address();
+    st.holder = false;
+    st.lit = false;
+    render();
+    if (!who) return;
+    const [bal, lit] = await Promise.all([chain.lofiBalance(who), chain.hasLit(who)]);
+    if (chain.address() !== who) return;
+    st.holder = bal > 0n;
+    st.lit = lit;
+    render();
+  });
+
+  // after a round: offer to post the score to the arena's on-chain board
+  fun.onScore = ({ id, name, score }) => {
+    const slug = SLUG[id] || id;
+    if (D.arenas[slug] === undefined) return;
+    if (!chain.address()) return hint();
+    st.offer = { label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score), done: `Your ${score} is on the ${name} board on Sui.` };
+    render();
+  };
+  // after a claw win: the plush waits to be claimed (now, or whenever a wallet is connected)
+  fun.onPrize = ({ kind, name }) => {
+    claims.push(kind);
+    saveClaims();
+    if (!chain.address()) return hint();
+    st.offer = { label: `claim your ${name} on Sui`, run: claimNext, done: `Your ${name} is in your wallet: a Sui object you own and can trade.` };
+    render();
+  };
+
+  // the donation card at the well
+  const openDonate = () => donateEl.classList.remove('hidden');
+  donateEl.querySelector('.close').addEventListener('click', () => donateEl.classList.add('hidden'));
+  for (const b of donateEl.querySelectorAll('[data-sui]'))
+    b.addEventListener('click', () => {
+      const sui = Number(b.dataset.sui);
+      donateEl.classList.add('hidden');
+      if (!chain.address()) { ctx.toast('WELL OF LIGHT', 'Connect a wallet in the Sui panel first.', 4); return; }
+      runAction({ run: () => chain.donate(sui), done: `Thank you! ${sui} SUI went straight to Lofi Foundation. Your Patron Lantern is in your wallet.` });
+    });
+
+  return {
+    get holder() { return st.holder; },
+    show(on) { panel.classList.toggle('hidden', !on); if (!on) donateEl.classList.add('hidden'); },
+    // what pressing E at the (already lit) Well of Light does
+    well() {
+      if (!chain.address()) return { label: 'Light it on Sui too (connect a wallet)', act: () => { st.hinted = false; hint(); } };
+      if (!st.lit)
+        return { label: 'Light it on Sui · mint your Glow Lantern', act: () => runAction({ run: () => chain.lightWell().then((d) => { st.lit = true; refreshLights(); fun.fireworks.show([ctx.world.well[0], ctx.world.well[1] - 6], 4); return d; }), done: 'The Well of Light counts your light on Sui. Your Glow Lantern is in your wallet.' }) };
+      return { label: 'Donate to Lofi Foundation', act: openDonate };
+    },
+  };
+}

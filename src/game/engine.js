@@ -2179,9 +2179,10 @@ export async function startGame() {
     const DONATE = 'https://donate.lofifoundation.com/';
     interact({
       pos: world.well, r: 3.4,
-      label: () => (save.well ? 'Visit Lofi Foundation ↗' : 'Light the Well of Light'),
+      // once lit here, the well offers its on-chain side (src/game/fun/onchain.js): light it on Sui, then donate
+      label: () => (save.well ? fun.onchain?.well().label ?? 'Visit Lofi Foundation ↗' : 'Light the Well of Light'),
       act() {
-        if (save.well) { window.open(DONATE, '_blank', 'noopener'); return; }
+        if (save.well) { const w = fun.onchain?.well(); if (w) w.act(); else window.open(DONATE, '_blank', 'noopener'); return; }
         save.well = true;
         store();
         wellBeacon.light();

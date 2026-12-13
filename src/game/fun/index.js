@@ -14,6 +14,7 @@ import { createShop } from './shop.js';
 import { createChatter } from './chatter.js';
 import { createGuide } from './guide.js';
 import { createArcade } from '../arenas/arcade.js';
+import { createOnchain } from './onchain.js';
 import { fanfare } from './audio.js';
 
 export function createFun(ctx) {
@@ -35,9 +36,11 @@ export function createFun(ctx) {
   const chatter = createChatter(ctx, fun);
   fun.guide = createGuide(ctx, fun);
   fun.arcade = createArcade(ctx, fun.games);
+  // Sui is an extra, never a requirement: if the wallet kit can't start, the Den plays on
+  try { fun.onchain = createOnchain(ctx, fun); } catch (e) { console.warn('Sui layer off:', e); }
 
   const hudEls = ['wallet', 'showChip'].map((id) => document.getElementById(id));
-  fun.show = (on) => hudEls.forEach((el) => el.classList.toggle('hidden', !on));
+  fun.show = (on) => { hudEls.forEach((el) => el.classList.toggle('hidden', !on)); fun.onchain?.show(on); };
   fun.update = (t, dt) => {
     const playing = ctx.isStarted();
     fireworks.update(dt);

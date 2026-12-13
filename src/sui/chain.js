@@ -1,0 +1,113 @@
+// Lofiglow on Sui: the wallet (dApp Kit, with Slush so a player can sign in
+// with Google and no extension), reads over gRPC (public JSON-RPC is gone),
+// and the four things the game writes: lighting the Well of Light, posting
+// an arena score, claiming a Giant Claw plush and donating to Lofi
+// Foundation. Scores and plushies are signed by our attestor first
+// (src/app/api/attest). Holding $LOFI on mainnet is read too: holders get a
+// cheaper go on the Giant Claw.
+import { createDAppKit } from '@mysten/dapp-kit-core';
+import '@mysten/dapp-kit-core/web';
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { Transaction } from '@mysten/sui/transactions';
+import { bcs } from '@mysten/sui/bcs';
+import D from './deployment.json';
+
+export const LOFI_COIN = '0xf22da9a24ad027cccb5f2d496cbe91de953d363513db08a3a734d361c7c17503::LOFI::LOFI';
+const URLS = { testnet: 'https://fullnode.testnet.sui.io:443', mainnet: 'https://fullnode.mainnet.sui.io:443' };
+const MIST = 1_000_000_000n;
+
+const Entry = bcs.struct('Entry', { player: bcs.Address, score: bcs.u64() });
+const Arena = bcs.struct('Arena', {
+  slug: bcs.string(), name: bcs.string(), author: bcs.Address, source_url: bcs.string(),
+  approved: bcs.bool(), plays: bcs.u64(), top: bcs.vector(Entry),
+  players: bcs.struct('Table', { id: bcs.Address, size: bcs.u64() }),
+});
+
+export const explorer = (digest) => `https://suiscan.xyz/${D.network}/tx/${digest}`;
+export const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+export function createChain() {
+  const client = new SuiGrpcClient({ network: D.network, baseUrl: URLS[D.network] });
+  const mainnet = new SuiGrpcClient({ network: 'mainnet', baseUrl: URLS.mainnet });
+  const kit = createDAppKit({
+    networks: [D.network],
+    enableBurnerWallet: typeof location !== 'undefined' && new URLSearchParams(location.search).has('burner'), // ?burner: a throwaway wallet for testing
+    createClient: (network) => (network === D.network ? client : new SuiGrpcClient({ network, baseUrl: URLS[network] })),
+  });
+  const conn = () => kit.stores.$connection.get();
+  const address = () => (conn().isConnected ? conn().account?.address : null);
+
+  const run = async (build) => {
+    const tx = new Transaction();
+    build(tx);
+    const res = await kit.signAndExecuteTransaction({ transaction: tx });
+    if (res.FailedTransaction) throw new Error(res.FailedTransaction.status.error?.message || 'the transaction failed');
+    await client.waitForTransaction({ digest: res.Transaction.digest }).catch(() => {});
+    return res.Transaction.digest;
+  };
+  const attest = async (body) => {
+    const r = await fetch('/api/attest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, player: address() }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `the score server said ${r.status}`);
+    return j;
+  };
+  const sigBytes = (b64) => Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+  return {
+    kit,
+    address,
+    network: D.network,
+    onChange: (fn) => kit.stores.$connection.subscribe(fn),
+
+    // ------------------------------------------------ reads
+    async lights() {
+      const { object } = await client.getObject({ objectId: D.den, include: { json: true } });
+      return Number(object.json.lights);
+    },
+    async hasLit(who = address()) {
+      if (!who) return false;
+      const { object } = await client.getObject({ objectId: D.den, include: { json: true } });
+      try {
+        await client.getDynamicField({ parentId: object.json.lit.id, name: { type: 'address', bcs: bcs.Address.serialize(who).toBytes() } });
+        return true;
+      } catch { return false; }
+    },
+    async board(slug) {
+      const id = D.arenas[slug];
+      if (id === undefined) return null;
+      const { object } = await client.getObject({ objectId: D.registry, include: { json: true } });
+      const { dynamicField } = await client.getDynamicField({ parentId: object.json.arenas.id, name: { type: 'u64', bcs: bcs.u64().serialize(id).toBytes() } });
+      const a = Arena.parse(dynamicField.value.bcs);
+      return { name: a.name, plays: Number(a.plays), top: a.top.map((e) => ({ player: e.player, score: Number(e.score) })) };
+    },
+    async lofiBalance(who = address()) {
+      if (!who) return 0n;
+      try { return BigInt((await mainnet.getBalance({ owner: who, coinType: LOFI_COIN })).balance.balance); } catch { return 0n; }
+    },
+
+    // ------------------------------------------------ writes
+    lightWell: () => run((tx) => tx.moveCall({ target: `${D.packageId}::den::light_well`, arguments: [tx.object(D.den), tx.object.clock()] })),
+
+    async postScore(slug, score) {
+      const a = await attest({ kind: 'score', arena: slug, score });
+      return run((tx) => tx.moveCall({
+        target: `${D.packageId}::arena::submit_score`,
+        arguments: [tx.object(D.registry), tx.pure.u64(a.arenaId), tx.pure.u64(a.score), tx.pure.u64(a.nonce), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', sigBytes(a.signature)), tx.object.clock()],
+      }));
+    },
+
+    async claimPlush(kind) {
+      const a = await attest({ kind: 'plush', plush: kind });
+      return run((tx) => tx.moveCall({
+        target: `${D.plushPackageId}::plush::claim_plush`,
+        arguments: [tx.object(D.plushMachine), tx.pure.u8(a.plush), tx.pure.u64(a.nonce), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', sigBytes(a.signature)), tx.object.clock()],
+      }));
+    },
+
+    // the whole coin goes to Lofi Foundation's address in the same call; you get a Patron Lantern
+    donate: (sui) => run((tx) => {
+      const [coin] = tx.splitCoins(tx.gas, [tx.pure.u64(BigInt(Math.round(sui * 1000)) * (MIST / 1000n))]);
+      tx.moveCall({ target: `${D.packageId}::donate::donate`, typeArguments: ['0x2::sui::SUI'], arguments: [tx.object(D.stats), coin, tx.object.clock()] });
+    }),
+  };
+}
