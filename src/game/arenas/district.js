@@ -190,7 +190,18 @@ export function createDistrict(ctx, games) {
     stage.position.set(cx, 0, cz);
     scene.add(stage);
     const R = sizeOf(spec);
-    const round = spec.setup({ THREE, stage, radius: R, center: [cx, cz], player, models: sources, util: { instancedFrom, groundRing, labelSprite }, sfx, input });
+    // a community arena that throws never takes the Den down with it: its
+    // plot shows OUT OF ORDER and everything else plays on
+    let round;
+    const outOfOrder = (e) => {
+      console.error(`Arena "${spec.id}" is out of order:`, e);
+      round = null;
+      stage.clear();
+      const note = labelSprite(THREE, `${spec.name}: OUT OF ORDER`, { w: 5, color: '#ffb3b3' });
+      note.position.set(0, 2.2, 0);
+      stage.add(note);
+    };
+    try { round = spec.setup({ THREE, stage, radius: R, center: [cx, cz], player, models: sources, util: { instancedFrom, groundRing, labelSprite }, sfx, input }); } catch (e) { outOfOrder(e); }
 
     // the board at the gate: this arena's top three on Sui
     const bc = document.createElement('canvas');
@@ -235,22 +246,30 @@ export function createDistrict(ctx, games) {
       id: spec.id, name: spec.name, hint: spec.hint, duration: spec.duration, lockMove: spec.lockMove, maxScore: spec.maxScore,
       reward: spec.reward,
       resultText: () => spec.name,
+      canStart() {
+        if (round) return true;
+        ctx.toast('ARENA DISTRICT', `${spec.name} is out of order for now. Its builder has been told in the console.`, 4);
+        return false;
+      },
       begin(api) {
+        if (!round) return;
         active = spec;
         clearInput();
         player.pos.set(cx, 0, cz + dir * Math.min(3, R - 1));
         player.yaw = dir > 0 ? Math.PI : 0;
         if (!spec.lockMove) api.clamp({ center: [cx, cz], r: R - 0.3 });
-        round.begin(api);
+        try { round.begin(api); } catch (e) { outOfOrder(e); }
         ctx.cameraBehind();
       },
       tick(t, dt, api) {
-        const r = round.tick(t, dt, api);
+        if (!round) return 'done';
+        let r;
+        try { r = round.tick(t, dt, api); } catch (e) { outOfOrder(e); r = 'done'; }
         clearInput();
         return r;
       },
       finish() {
-        round.finish();
+        try { round?.finish(); } catch (e) { outOfOrder(e); }
         active = null;
         player.pos.set(pad[0], 0, pad[1]);
         for (const b of boards) if (b.slug === spec.id) b.next = performance.now() + 4000; // the board catches up with a new score

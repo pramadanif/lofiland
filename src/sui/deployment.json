@@ -10,7 +10,9 @@
   "arenas": {
     "snowball-smash": 0,
     "gift-catch": 1,
-    "snowman-stack": 2
+    "snowman-stack": 2,
+    "penguin-roundup": 3,
+    "ice-fishing": 4
   },
   "images": {
     "lantern": "https://raw.githubusercontent.com/pramadanif/lofiglow/main/move/lofiglow/art/lantern.png",

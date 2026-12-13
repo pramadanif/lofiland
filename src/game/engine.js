@@ -216,7 +216,7 @@ export async function startGame() {
     ['habitat.glb', 'lofi.glb', 'lofi_far.glb', 'npc.glb', 'npc_hat.glb', 'lofi_santa.glb'].map(loadGLB).concat(loadJSON('world.json')));
   const { anchors } = world;
   // the Arena District (src/game/arenas/district.js) counts as a land
-  world.lands.push({ id: 'district', name: 'Arena District', center: [0, 101], r: 32, color: '#3b8fd6' });
+  world.lands.push({ id: 'district', name: 'Arena District', center: [0, 101], r: 46, color: '#3b8fd6' }); // reaches the outer plots' corners
 
   // ---------------------------------------------------------------- ground
   // Flat snow with a pixel texture whose UVs are world coordinates, so the
