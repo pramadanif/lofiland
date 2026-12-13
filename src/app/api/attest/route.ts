@@ -4,10 +4,11 @@
 // (see move/lofiglow/README.md) with the ed25519 key whose public half is
 // set on the ArenaRegistry and the PlushMachine.
 //
-// Arenas marked `verify` go further: the round comes with its seed (sealed
-// by /api/round) and its recorded inputs, and we play it again here with the
-// arena's own code (src/game/arenas/replay.js). The score is signed only if
-// the replay reaches exactly the same number.
+// Arenas marked `verify`, and every Lofi Arcade cabinet, go further: the
+// round comes with its seed (sealed by /api/round) and its recorded inputs,
+// and we play it again here with the game's own code (src/game/arenas/
+// replay.js, src/game/arcade/kit.js). The score is signed only if the
+// replay reaches exactly the same number.
 //
 // What this does not prove: that a human, rather than a bot, pressed the
 // keys. Scores above an arena's maxScore are refused, every address is
@@ -17,6 +18,8 @@ import * as THREE from 'three';
 import deployment from '../../../sui/deployment.json';
 import arenas from '../../../game/arenas/registry.js';
 import { replay, STEP } from '../../../game/arenas/replay.js';
+import cabinets from '../../../game/arcade/registry.js';
+import { replay as replayCabinet } from '../../../game/arcade/kit.js';
 import { sealSeed } from '../../../sui/seal';
 
 export const runtime = 'nodejs';
@@ -31,6 +34,9 @@ type Spec = { id: string; maxScore: number; duration: number; size?: number; ver
 const MAX_SCORE: Record<string, number> = { 'snowball-smash': 1500, 'gift-catch': 1500 };
 const SPECS: Record<string, Spec> = {};
 for (const a of arenas as Spec[]) { MAX_SCORE[a.id] = a.maxScore; SPECS[a.id] = a; }
+type Cabinet = { id: string; maxScore: number; maxTicks: number };
+const CABINETS: Record<string, Cabinet> = {};
+for (const c of cabinets as Cabinet[]) { MAX_SCORE[c.id] = c.maxScore; CABINETS[c.id] = c; }
 const usedRounds = new Set<string>(); // a sealed seed backs one score only
 
 // per address: when it last got a score signed, and today's plush claims by kind
@@ -55,7 +61,7 @@ const fail = (error: string, status = 400) => Response.json({ error }, { status 
 export async function POST(req: Request) {
   const signMsg = signer();
   if (!signMsg) return fail('the attestor key is not configured on this server', 503);
-  type Run = { seed: number; expires: number; token: string; ticks: number; presses: [number, string | null][]; held: [number, string][] };
+  type Run = { seed: number; expires: number; token: string; ticks: number; presses: [number, string | null][]; held: [number, string][] | [number, number][] };
   let body: { kind?: string; player?: unknown; arena?: unknown; score?: unknown; plush?: unknown; round?: Run };
   try { body = await req.json(); } catch { return fail('bad JSON'); }
   const { player } = body;
@@ -71,8 +77,11 @@ export async function POST(req: Request) {
     if (arenaId === undefined) return fail('that arena is not on chain yet');
     if (!Number.isInteger(score) || score <= 0) return fail('score must be a positive whole number');
     if (score > (MAX_SCORE[slug] ?? 0)) return fail('that score is higher than this arena allows');
-    const spec = SPECS[slug];
-    if (spec?.verify) {
+    // the rate limit comes before the replay, so a refused try never uses up its round
+    const last = lastScore.get(who) ?? 0;
+    if (Date.now() - last < SCORE_GAP_MS) return fail('slow down a little', 429);
+    const spec = SPECS[slug], cabinet = CABINETS[slug];
+    if (spec?.verify || cabinet) {
       // replay the round: the seed must be ours, fresh and unused, the length believable
       const run = body.round, secret = process.env.ATTESTOR_SECRET_KEY as string;
       if (!run || typeof run.seed !== 'number' || typeof run.token !== 'string') return fail('this arena needs the round to replay it');
@@ -80,15 +89,20 @@ export async function POST(req: Request) {
       if (want.length !== got.length || !timingSafeEqual(want, got)) return fail('that round seed was not issued here');
       if (Date.now() > run.expires + 5 * 60_000) return fail('that round is too old to post');
       if (usedRounds.has(run.token)) return fail('that round has already been posted');
-      if (!Number.isInteger(run.ticks) || run.ticks < 1 || run.ticks > (spec.duration + 2) / STEP) return fail('that round is the wrong length');
-      if (!Array.isArray(run.presses) || !Array.isArray(run.held) || run.presses.length > 5000 || run.held.length > 5000) return fail('that round looks wrong');
       let replayed = -1;
-      try { replayed = replay(THREE, spec as never, run, { radius: Math.min(7, Math.max(3, spec.size || 6)) }); } catch { return fail('the round could not be replayed'); }
+      if (cabinet) {
+        // a cabinet round is its held buttons, run-length coded: [[mask, steps], ...]
+        const held = run.held as unknown[];
+        if (!Array.isArray(held) || held.length > 40_000 || !held.every((h) => Array.isArray(h) && h.length === 2 && Number.isInteger(h[0]) && h[0] >= 0 && h[0] < 64 && Number.isInteger(h[1]) && h[1] > 0)) return fail('that round looks wrong');
+        try { replayed = replayCabinet(cabinet, run.seed, held as [number, number][]); } catch { return fail('the round could not be replayed'); }
+      } else {
+        if (!Number.isInteger(run.ticks) || run.ticks < 1 || run.ticks > (spec.duration + 2) / STEP) return fail('that round is the wrong length');
+        if (!Array.isArray(run.presses) || !Array.isArray(run.held) || run.presses.length > 5000 || run.held.length > 5000) return fail('that round looks wrong');
+        try { replayed = replay(THREE, spec as never, run, { radius: Math.min(7, Math.max(3, spec.size || 6)) }); } catch { return fail('the round could not be replayed'); }
+      }
       if (replayed !== score) return fail(`that score doesn't match its replay (${replayed})`);
       usedRounds.add(run.token);
     }
-    const last = lastScore.get(who) ?? 0;
-    if (Date.now() - last < SCORE_GAP_MS) return fail('slow down a little', 429);
     lastScore.set(who, Date.now());
     const msg = Buffer.concat([SCORE_DOMAIN, u64(arenaId), address(who), u64(score), u64(nonce), u64(expiresMs)]);
     return Response.json({ arenaId, score, nonce: nonce.toString(), expiresMs, signature: signMsg(msg) });

@@ -40,6 +40,7 @@ export function createPass(ctx, fun) {
   const BOARDS = async (my) => {
     const names = { 'snowball-smash': 'Snowball Smash', 'gift-catch': 'Gift Catch' };
     for (const p of fun.district?.plots || []) if (p.arena) names[p.arena.id] = p.arena.name;
+    for (const g of fun.arcade?.games || []) names[g.id] = `🕹 ${g.name}`;
     const pick = Object.keys(D.arenas).map((s) => `<button type="button" data-board="${s}" class="${s === board ? 'sel' : ''}">${esc(names[s] || s)}</button>`).join('');
     const head = `<div class="pick">${pick}</div>`;
     body.innerHTML = `${head}<p class="dim">Reading the leaderboard from Sui…</p>`;
@@ -63,6 +64,7 @@ export function createPass(ctx, fun) {
     const used = plots.filter((p) => p.arena).length;
     return `<p>${used} of ${plots.length} plots built. Each community arena gets a walled plot, a gate sign and a leaderboard on Sui.</p>
       <ul class="plots">${items}</ul>
+      <p>Next to the Lofi Igloo, the <b>Lofi Arcade</b> has ${(fun.arcade?.games || []).length} cabinets of 2D games: ${(fun.arcade?.games || []).map((g) => `<span style="color:${g.color}">${esc(g.name)}</span>`).join(', ')}. Every round is replayed on the server before its score goes on chain.</p>
       <p><a href="${DOCS}" target="_blank" rel="noopener">Build an arena ↗</a> <small>one file plus one line in the registry</small></p>`;
   };
 

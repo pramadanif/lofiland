@@ -1,14 +1,18 @@
-// Seeds for verified rounds: a random seed for one round of one arena,
-// with an HMAC (keyed by the attestor secret) so the score server knows it
-// issued it, when it expires and which arena it was for. See
-// src/game/arenas/replay.js.
+// Seeds for verified rounds: a random seed for one round of one arena or
+// arcade cabinet, with an HMAC (keyed by the attestor secret) so the score
+// server knows it issued it, when it expires and which game it was for. See
+// src/game/arenas/replay.js and src/game/arcade/kit.js.
 import { randomBytes } from 'node:crypto';
 import arenas from '../../../game/arenas/registry.js';
+import cabinets from '../../../game/arcade/registry.js';
 import { sealSeed } from '../../../sui/seal';
 
 export const runtime = 'nodejs';
 
-const VERIFIED = new Set((arenas as { id: string; verify?: boolean }[]).filter((a) => a.verify).map((a) => a.id));
+const VERIFIED = new Set([
+  ...(arenas as { id: string; verify?: boolean }[]).filter((a) => a.verify).map((a) => a.id),
+  ...(cabinets as { id: string }[]).map((c) => c.id), // every cabinet game is replayed
+]);
 const TTL_MS = 10 * 60_000;
 
 export async function POST(req: Request) {

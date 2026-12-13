@@ -103,6 +103,42 @@ Snowman Stack and Ice Fishing are verified this way. Penguin Round-Up isn't, bec
 - **Readable at a glance.** A one-line hint should be enough to play.
 - **Kind.** It's a cosy, charity-minded park: nothing that would upset a kid.
 
+## Build a cabinet for the Lofi Arcade
+
+Prefer 2D? The Lofi Arcade, beside the Lofi Igloo, holds cabinets of retro 2D games, each on its own live screen with its own cabinet shape, control deck, marquee and poster. A cabinet game is one file in `src/game/arcade/games/` and one line in `src/game/arcade/registry.js`. Four are there to learn from:
+
+| Game | Shows you how to |
+|---|---|
+| [`lofi-leap.js`](src/game/arcade/games/lofi-leap.js) | a platformer: tile maps built from chunks, collisions, stomping, a camera |
+| [`snowball-storm.js`](src/game/arcade/games/snowball-storm.js) | a shooter: waves, formations, swoops without trigonometry |
+| [`ice-runner.js`](src/game/arcade/games/ice-runner.js) | a runner: fair obstacle patterns generated from the seed |
+| [`water-works.js`](src/game/arcade/games/water-works.js) | a puzzle: a grid, a piece queue, making sure every level can be solved |
+
+The screen is 320 × 180 and a round runs on a fixed 1/60 s step. Your file default-exports:
+
+```js
+export default {
+  id: 'my-game', name: 'MY GAME', tagline: 'One line for the poster.',
+  color: '#8a5cd6', accent: '#ffd25a',
+  cabinet: { shape: 'upright', deck: 'stick2' }, // shape: upright | tall | wide | slant; deck: stick2 | stick1 | buttons2 | trackball
+  controls: [{ keys: '← →', label: 'MOVE' }, { keys: 'Z / SPACE', label: 'JUMP' }],
+  maxScore: 50000, maxTicks: 60 * 60 * 3,
+  create(random) { return { /* plain data */ }; },  // random is seeded by the score server
+  step(s, input) {},       // input.held and input.pressed are BTN masks (LEFT, RIGHT, UP, DOWN, A, B)
+  over: (s) => false,
+  score: (s) => 0,
+  draw(s, g, t) {},        // paint the 320x180 screen
+  demo: (s) => 0,          // the attract mode's player: a BTN mask
+  poster(g, w, h) {},      // the poster on the wall above the cabinet
+};
+```
+
+[`kit.js`](src/game/arcade/kit.js) gives you a 3×5 pixel font (`text`), sprites from strings (`sprite`, `blit`), a 16×16 Lofi in five poses (`drawLofi`), the Den's palette and the replay itself.
+
+**Every cabinet round is replayed by the score server**, so `step` must be a pure little machine: only the `random` it was given (never `Math.random()` or the clock), plain arithmetic (`+ - * /`, `Math.floor`, `round`, `abs`, `min`, `max`, `sqrt`; no `sin`, `cos` or `pow` in `step`, since browsers may round them differently), and nothing that touches the page. `draw` and `poster` can do anything. Your round must end by itself before `maxTicks`.
+
+Run the check in [`kit.js`](src/game/arcade/kit.js): play rounds with `recorder()`, then make sure `replay(game, seed, rec.held)` gives exactly the same score.
+
 ## From a pull request to a leaderboard on Sui
 
 1. **Open a pull request** with your arena file and the registry line. A maintainer plays it and reviews the code.

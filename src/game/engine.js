@@ -2306,6 +2306,8 @@ export async function startGame() {
     const t = clock.getElapsedTime() + T_OFFSET;
     const dt = Math.min(0.05, Math.max(0, t - (lastT ?? t)));
     lastT = t;
+    // seated at a Lofi Arcade cabinet its screen fills the view: the Den waits, saving the battery
+    if (fun.arcade?.open) { fun.presence?.update(t, dt); return; }
     // keep the sun's shadow box centred on what the camera is looking at
     const focus = view === 'fpp' || fun.camHold ? player.pos : controls.target; // a minigame camera follows Lofi's spot
     sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z));

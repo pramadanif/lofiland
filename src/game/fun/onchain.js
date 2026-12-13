@@ -84,7 +84,7 @@ export function createOnchain(ctx, fun) {
     if (D.arenas[slug] === undefined) return;
     if (!chain.address()) return hint();
     // a verified arena's replayable round is stored when the round wraps up, after this: read it on P
-    st.offer = { label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score, fun.district?.runOf(slug) || undefined).then((d) => { fun.district?.refreshBoard(slug); return d; }), done: `Your ${score} is on the ${name} board on Sui.` };
+    st.offer = { label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score, fun.arcade?.runOf(slug) || fun.district?.runOf(slug) || undefined).then((d) => { fun.district?.refreshBoard(slug); return d; }), done: `Your ${score} is on the ${name} board on Sui.` };
     render();
   };
   // after a claw win: the plush waits to be claimed (now, or whenever a wallet is connected)
@@ -114,6 +114,8 @@ export function createOnchain(ctx, fun) {
     lights: () => chain.lights(),
     donations: () => chain.donations(),
     address: () => chain.address(),
+    // do what P would (the arcade's result screen has its own button): true if it went through
+    post: async () => { const o = current(); if (!o) return false; await runAction(o); return !st.offer || st.offer !== o; },
     show(on) { panel.classList.toggle('hidden', !on); if (!on) donateEl.classList.add('hidden'); },
     // what pressing E at the (already lit) Well of Light does
     well() {

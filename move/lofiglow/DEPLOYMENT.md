@@ -54,8 +54,12 @@ Created in [`92zDMFbGjGwZN4MCDxzrGqEimqRqVw9eE6e91naizDnK`](https://suiscan.xyz/
   | 2 | `snowman-stack` | Snowman Stack |
   | 3 | `penguin-roundup` | Penguin Round-Up |
   | 4 | `ice-fishing` | Ice Fishing |
+  | 5 | `lofi-leap` | Lofi Leap (arcade cabinet) |
+  | 6 | `snowball-storm` | Snowball Storm (arcade cabinet) |
+  | 7 | `ice-runner` | Ice Runner (arcade cabinet) |
+  | 8 | `water-works` | Water Works (arcade cabinet) |
 
-  Arenas 3 and 4 were proposed with `submit_arena` and approved with `approve_arena` after the first publish, the way any community arena will be.
+  Arenas 3 and 4 were proposed with `submit_arena` and approved with `approve_arena` after the first publish, the way any community arena will be. The four Lofi Arcade cabinets (5–8) were proposed and approved together in tx `61BjPRtQ5M4DtAtvG4W4GMVFgrW7RU6mL23XLTYkpQh3`.
 - The Well of Light had 1 light at setup (Glow Lantern #1 went to the deployer); later test lights bring it to 3, unlocking the first community milestone.
 - Kiosk: a `TransferPolicy<Plush>` (shared, no rules) makes plushies tradable through Kiosk marketplaces: `0x10cb6489a1d1fcfff0dfab3a2aca08df3460239329614d44c600a651e62dd2ed` (created with `0x2::transfer_policy::default`, tx `56YbzWHF3ojkzNN3MWxALee15ryAeQYZPNbzg7eMzTUp`). Its `TransferPolicyCap` (`0x2548eff2a4c49debfac67a80b21160e51edc8fa8b3c2a2f3a88ee3998fa523bf`) stays with the deployer, so rules such as a royalty to Lofi Foundation can be added later.
 - Gas sponsor (the app's `/api/sponsor`): `0x094ea107474d6711d5e50165e9cb3396f897a0dfdcc508ba6c0a310a11608b6e`, funded with eight 0.15 SUI coins so several players can be sponsored at once. Its key is `SPONSOR_SECRET_KEY` in the app's `.env.local` (never commit it).

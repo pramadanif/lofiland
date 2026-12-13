@@ -90,7 +90,7 @@ export function createShare(ctx, fun) {
     remember(title, tweet) {
       moment = { title, tweet };
       until = Date.now() + 60_000;
-      setTimeout(() => ctx.toast('📸 SHARE IT', `Press <b>K</b> to share this moment.`, 3), 3800);
+      setTimeout(() => ctx.toast('📸 SHARE IT', fun.arcade?.open ? 'Leave the cabinet and press <b>K</b> to share this moment.' : 'Press <b>K</b> to share this moment.', 3), 3800);
     },
     open,
   };

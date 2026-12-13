@@ -1,3 +1,4 @@
+import Arcade from './Arcade';
 import AreaBanner from './AreaBanner';
 import Chat from './Chat';
 import Controls from './Controls';
@@ -34,6 +35,7 @@ export default function Hud() {
       <DenPass />
       <ShareCard />
       <TouchControls />
+      <Arcade />
     </>
   );
 }
