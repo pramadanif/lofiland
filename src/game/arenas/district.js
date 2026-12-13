@@ -1,10 +1,10 @@
 // The Arena District: the walled quarter south of the stage, inside the
-// hills, where community arenas live. Ten plots, 16 m square, in a grid
-// either side of the avenue; each has an ice wall, a gate onto the nearest
+// hills, where community arenas live. Eight plots, 16 m square, round the
+// Lofi Big Top in the middle; each has an ice wall, a gate onto the nearest
 // street, a start pad just inside, and a board at the gate showing its
 // top three on Sui. Arenas from registry.js fill the plots in order,
 // nearest the district gate first; the rest stand ready as open plots.
-// The Giant Claw holds the plaza in the middle.
+// The Giant Claw has its own plaza just inside the gate, on the left.
 import { labelSprite, groundRing, instancedFrom } from '../fun/util.js';
 import * as audio from '../fun/audio.js';
 import arenas from './registry.js';
@@ -120,12 +120,12 @@ export function createDistrict(ctx, games) {
     for (const s of [-1, 1]) ctx.addCollider?.(gx + s * 3.4, gz, 0.6);
   }
 
-  // ------------------------------------------------ the plaza and the Giant Claw
-  const [px, pz] = D.plaza.center;
-  const plazaRing = groundRing(THREE, D.plaza.r, 0xffd25a, 0.14);
+  // ------------------------------------------------ the Giant Claw's plaza
+  const [px, pz] = D.claw.center;
+  const plazaRing = groundRing(THREE, D.claw.r, 0xffd25a, 0.14);
   plazaRing.position.set(px, 0.045, pz);
   scene.add(plazaRing);
-  const claw = createClaw(ctx, games, { center: D.plaza.center, yaw: Math.PI, input, enter: () => { active = { id: 'giant-claw' }; clearInput(); }, leave: () => { active = null; } });
+  const claw = createClaw(ctx, games, { center: D.claw.center, yaw: Math.PI, input, enter: () => { active = { id: 'giant-claw' }; clearInput(); }, leave: () => { active = null; } });
 
   // ------------------------------------------------ the plots
   const order = [...D.plots].sort((a, b) => a.center[1] - b.center[1] || Math.abs(a.center[0]) - Math.abs(b.center[0]) || b.center[0] - a.center[0]);

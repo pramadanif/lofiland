@@ -1,7 +1,8 @@
-// The Lofi Arcade: an open-fronted hall beside the Lofi Igloo with a row of
-// real cabinets, each running its own 2D game (registry.js). Every cabinet
-// has its own shape and control deck, a marquee, a poster on the wall
-// above it and a live screen playing its attract mode. Walk up and press E
+// The Lofi Arcade: an open-fronted hall just inside the Arena District's
+// gate, on the right, with a row of real cabinets, each running its own 2D
+// game (registry.js). Every cabinet has its own shape and control deck, a
+// marquee, a poster on the wall above it and a live screen playing its
+// attract mode. Walk up and press E
 // to sit down: the cabinet's screen fills the view, the 3D Den pauses, and
 // the round runs on a fixed step with its buttons recorded, so the score
 // server can replay it before signing a score for the board on Sui.
@@ -46,10 +47,11 @@ function drawMarquee(g, game, w, h) {
 
 export function createArcade(ctx, fun) {
   const { THREE, scene, world } = ctx;
-  const M = world.district?.museum;
-  if (!M) return { open: false, update() {}, runOf: () => null };
-  // west of the Igloo, between it and the back row of plots, facing the cross street
-  const CX = M.center[0] - M.r - 8.7, CZ = M.center[1], X0 = CX - 6.7, X1 = CX + 6.7, ZF = CZ - 6, ZB = CZ + 6;
+  const A = world.district?.arcade;
+  if (!A) return { open: false, update() {}, runOf: () => null, games };
+  // its open front faces the gate, so the neon sign and the cabinets are the first thing you see
+  const [CX, CZ] = A.center;
+  const X0 = CX - 6.7, X1 = CX + 6.7, ZF = CZ - 6, ZB = CZ + 6;
   const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, flatShading: true, ...o });
   const glow = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
   const box = (w, h, d, m, x, y, z, parent = scene) => {

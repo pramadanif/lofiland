@@ -20,21 +20,22 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
     - post minigame scores to leaderboards, replay-verified on the server for Snowman Stack and Ice Fishing;
     - claim plushies as objects you own and can trade through Kiosk marketplaces;
     - donate SUI that reaches Lofi Foundation's published address in the same transaction.
-- **The Arena District, built to grow.** South of the stage, the hills step back round a walled quarter with ten plots for community arenas.
+- **The Arena District, built to grow.** South of the stage, the hills step back round a walled quarter. Through its gate, the Lofi Arcade and the Giant Claw flank the avenue, which leads to the Lofi Big Top in the middle; eight plots for community arenas frame it.
   - A new minigame is one file plus one line in a registry. It gets its own plot, a gate sign and a leaderboard on Sui, and anyone can propose it on chain. See [ARENAS.md](ARENAS.md).
   - Three arenas stand there today: Snowman Stack, Penguin Round-Up and Ice Fishing.
   - An arena that breaks shows OUT OF ORDER on its plot, and the rest of the Den plays on.
-- **The Lofi Arcade: games inside the game.** Beside the Igloo stands an arcade hall of real cabinets, each running its own 2D pixel game on a live screen, with its own cabinet shape, control deck and poster on the wall. Sit down (E) and the screen fills the view:
+- **The Lofi Arcade: games inside the game.** Just inside the district's gate stands an arcade hall of real cabinets, each running its own 2D pixel game on a live screen, with its own cabinet shape, control deck and poster on the wall. Sit down (E) and the screen fills the view:
   - **Lofi Leap**, a three-stage platformer: run, jump, bonk gift boxes and stomp soot Grumps on the way to the Well of Light;
   - **Snowball Storm**, a shooter: clear the smog clouds before they reach the snow;
   - **Ice Runner**, a runner: race down the mountain to deliver water by sunset;
   - **Water Works**, a pipe puzzle: lay pipe from the spring to the village well before the water arrives.
 
   Every round is **replayed on the server** before its score goes on chain, and a high-score wall shows each cabinet's top three on Sui. A new cabinet is one file (see [ARENAS.md](ARENAS.md#build-a-cabinet-for-the-lofi-arcade)).
-- **The Lofi Igloo.** A giant walk-in igloo at the end of the avenue showcases the Lofi world:
-  - a golden Lofi on a plinth;
-  - a kiosk to swap SUI for $LOFI on Aftermath, showing the live price;
-  - kiosks for Lofi Foundation (donate on chain), the Mystic Yetis, the merch shop, the ambassadors, the CLAY hackathon and the community.
+- **The Lofi Big Top.** A striped circus tent in the middle of the Arena District, with Lofi's flag on its peak and strings of lights down to the promenade, is the home of everything Lofi. Inside, under a ceiling of lights, a golden Lofi stands in the circus ring, and round the crimson walls hangs a gallery of lit posters like a cinema lobby, each showing the real product. Below every poster a tablet takes you there:
+  - swap SUI for $LOFI on Aftermath, with the live price on the tablet;
+  - the LOFI/SUI chart;
+  - give to Lofi Foundation on chain;
+  - the Mystic Yetis, the merch shop, the ambassadors, the CLAY hackathon and lofitheyeti.com.
 - **The Den glows together.** Each player who lights the Well on chain moves everyone toward the next milestone (3, 10, 25, 50, 100 lights). Each milestone changes the world for all players, starting with an aurora over the ice mountain.
 - **The Den Pass (Tab)** puts the whole ecosystem in one panel: your wallet and plush collection, every arena's live top ten, the district's plots, and the Well's on-chain totals and milestones.
 - **Share a moment (K).** The game frames a photo of the scene as a Lofiglow card, ready to save or post on X. Winning a plush, setting a new best or reaching a milestone offers it automatically.
@@ -45,7 +46,7 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 | Criterion | What Lofiglow does |
 |---|---|
 | **Novel, and able to scale long term** | A whole theme park rather than one minigame, with an **Arena SDK** that lets anyone add to it. New arenas get a plot, and an on-chain registry where anyone can propose one. Community milestones change the world as more people join. The Den has room to grow: open plots wait in the district. |
-| **Onboards new users / adds TVL** | No wallet to play, Google sign-in through Slush, sponsored gas and phone controls, so the first on-chain step costs a new player nothing. The Lofi Igloo then leads to Lofi's own products: swapping for $LOFI, the Mystic Yetis, the ambassadors. Holder perks give people a reason to hold $LOFI. |
+| **Onboards new users / adds TVL** | No wallet to play, Google sign-in through Slush, sponsored gas and phone controls, so the first on-chain step costs a new player nothing. The Lofi Big Top then leads to Lofi's own products: swapping for $LOFI, the Mystic Yetis, the ambassadors. Holder perks give people a reason to hold $LOFI. |
 | **Uses Sui's resources well** | A Move package with five modules and 37 tests, using shared objects, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush, and gRPC reads. All the NFT art is stored on **Walrus**. |
 | **Integrity and passion** | Donations go directly to Lofi Foundation's address in the same transaction; the contract never holds funds. The game is free to play: the Giant Claw costs snowflakes, not money, and there's no pay-to-win. Its limits are written down below. Everything is open source. |
 | **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), an arcade of 2D games inside the 3D game, other players walking the Den with you, an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
@@ -115,7 +116,7 @@ How the pieces fit together:
 | | |
 |---|---|
 | `src/game/engine.js` | The three.js game: the scene, Lofi and his friends, the penguins, the festival rides, the Well of Light, and the HUD logic. |
-| `src/game/fun/` | Snowflakes and Glow Level, the minigames, the parade and fireworks, the Gift Shop, the guide, the Den Pass (`pass.js`), community milestones (`milestones.js`), share cards (`share.js`), the Lofi Igloo (`museum.js`) and the on-chain glue (`onchain.js`). |
+| `src/game/fun/` | Snowflakes and Glow Level, the minigames, the parade and fireworks, the Gift Shop, the guide, the Den Pass (`pass.js`), community milestones (`milestones.js`), share cards (`share.js`), the Lofi Big Top (`bigtop.js`, with the product screenshots in `public/showcase/`) and the on-chain glue (`onchain.js`). |
 | `src/game/touch.js` | Touch controls for phones and tablets. |
 | `src/game/arcade/` | The Lofi Arcade: the hall and cabinets (`hall.js`), the 2D kit every cabinet game shares (`kit.js`: pixel font, sprites, Lofi, replay) and the games (`games/`, `registry.js`). |
 | `src/game/arenas/` | The Arena SDK (`sdk.js`), the Arena District (`district.js`), the Giant Claw (`claw.js`) and the community arenas (`community/`, `registry.js`). |
@@ -129,7 +130,7 @@ How the pieces fit together:
 
 ### The Den
 
-A theme-park layout: Santa Plaza in the middle, the Flurry Loop promenade round it, Main Street to the gate, the Well of Light in front of Lofi's cave, and six lands outside the loop (Snowball Yard, Ice Rink, Reindeer Stable, Candy Corner, Christmas Market, Campfire Hill), with pine-covered snow hills all round. Past the gate, the festival boulevard runs to the Festival Stage between the Avalanche coaster and the sleigh-race stadium. Goals: light the well, find the twelve Glow Drops, visit every land, play the minigames. South of the stage, the hills step back round the **Arena District**: an avenue of ten walled plots for community arenas, the Giant Claw in its plaza, and the Lofi Igloo at its end.
+A theme-park layout: Santa Plaza in the middle, the Flurry Loop promenade round it, Main Street to the gate, the Well of Light in front of Lofi's cave, and six lands outside the loop (Snowball Yard, Ice Rink, Reindeer Stable, Candy Corner, Christmas Market, Campfire Hill), with pine-covered snow hills all round. Past the gate, the festival boulevard runs to the Festival Stage between the Avalanche coaster and the sleigh-race stadium. Goals: light the well, find the twelve Glow Drops, visit every land, play the minigames. South of the stage, the hills step back round the **Arena District**: the Lofi Arcade and the Giant Claw just inside its gate, the Lofi Big Top in the middle with a ring promenade round it, and eight walled plots for community arenas framing it all.
 
 ### What keeps you playing (`src/game/fun/`)
 

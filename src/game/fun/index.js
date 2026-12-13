@@ -18,7 +18,7 @@ import { createOnchain } from './onchain.js';
 import { createPass } from './pass.js';
 import { createMilestones } from './milestones.js';
 import { createShare } from './share.js';
-import { createMuseum } from './museum.js';
+import { createBigTop } from './bigtop.js';
 import { createPresence } from './presence.js';
 import { createArcade } from '../arcade/hall.js';
 import { groundRing } from './util.js';
@@ -48,7 +48,7 @@ export function createFun(ctx) {
   fun.pass = createPass(ctx, fun);
   fun.milestones = createMilestones(ctx, fun);
   fun.share = createShare(ctx, fun);
-  fun.museum = createMuseum(ctx, fun);
+  fun.bigTop = createBigTop(ctx, fun);
   fun.presence = createPresence(ctx, fun);
   fun.arcade = createArcade(ctx, fun);
   // $LOFI holders walk the Den in a ring of gold
@@ -69,7 +69,7 @@ export function createFun(ctx) {
     chatter.update(t, playing && !fun.games.active);
     fun.district.update(t, dt);
     fun.milestones.update(t);
-    fun.museum.update(t);
+    fun.bigTop.update(t);
     fun.presence.update(t, dt);
     fun.arcade.update(t, dt);
     aura.visible = playing && !!fun.onchain?.holder;

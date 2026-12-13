@@ -110,7 +110,7 @@ export function createOnchain(ctx, fun) {
   return {
     get holder() { return st.holder; },
     board: (slug) => chain.board(slug),
-    donate: () => openDonate(), // the donation card, from anywhere (the Lofi Igloo's Foundation kiosk)
+    donate: () => openDonate(), // the donation card, from anywhere (the Lofi Big Top's Foundation tablet)
     lights: () => chain.lights(),
     donations: () => chain.donations(),
     address: () => chain.address(),

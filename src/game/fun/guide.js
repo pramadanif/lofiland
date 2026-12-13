@@ -28,7 +28,7 @@ export function createGuide(ctx, fun) {
       say: "You've got snowflakes now. Spend them at the Gift Shop on Main Street: hats! 🎅" },
     { title: 'Ride the Avalanche or the Glow Wheel', where: () => world.games.coaster.pos, done: () => st.played.includes('coaster') || st.played.includes('wheel'),
       say: 'Looking good! Now take a ride. The coaster is past the gate, the Glow Wheel by the stage.' },
-    { title: 'Win a plush at the Giant Claw', where: () => [world.district.plaza.center[0], world.district.plaza.center[1] - 2.4], done: () => st.played.includes('giant-claw'),
+    { title: 'Win a plush at the Giant Claw', where: () => [world.district.claw.center[0], world.district.claw.center[1] - 2.4], done: () => st.played.includes('giant-claw'),
       say: "Last one! Round the stage is the Arena District, where friends build new games. The Giant Claw's in the middle: 15 ❄ a go! 🧸" },
   ];
   const FREE = { title: 'Find the Glow Drops ✦', say: "That's the Den! Now find all 12 Glow Drops. I'll point you to the nearest one. The parade comes round every few minutes too 🎉" };

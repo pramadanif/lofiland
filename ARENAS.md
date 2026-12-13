@@ -105,7 +105,7 @@ Snowman Stack and Ice Fishing are verified this way. Penguin Round-Up isn't, bec
 
 ## Build a cabinet for the Lofi Arcade
 
-Prefer 2D? The Lofi Arcade, beside the Lofi Igloo, holds cabinets of retro 2D games, each on its own live screen with its own cabinet shape, control deck, marquee and poster. A cabinet game is one file in `src/game/arcade/games/` and one line in `src/game/arcade/registry.js`. Four are there to learn from:
+Prefer 2D? The Lofi Arcade, just inside the Arena District's gate, holds cabinets of retro 2D games, each on its own live screen with its own cabinet shape, control deck, marquee and poster. A cabinet game is one file in `src/game/arcade/games/` and one line in `src/game/arcade/registry.js`. Four are there to learn from:
 
 | Game | Shows you how to |
 |---|---|

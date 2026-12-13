@@ -2336,6 +2336,7 @@ export async function startGame() {
     billboard.update(t);
 
     if (view === 'tpp' && !fun.camHold) controls.update(); // first person (and minigames) drive the camera themselves
+    if (view === 'tpp' && !fun.camHold) fun.afterCamera?.(); // e.g. the Big Top keeps the camera under its canvas
     renderer.info.reset(); // count every pass of the frame (shadows, scene, bloom)
     cinematic.render(t); // while the prologue's cinematic plays it swaps in its own set
     composer.render();
@@ -2366,7 +2367,7 @@ export async function startGame() {
       <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. In-game donations open with the event on Dec 13.</div>`],
     how: ['HOW TO PLAY', false, `<kbd>W A S D</kbd> walk &nbsp; <kbd>SHIFT</kbd> run &nbsp; <kbd>SPACE</kbd> jump &nbsp; <kbd>E</kbd> use &nbsp; <kbd>V</kbd> first / third person<br />
       Not sure what to do? Follow the <b>gold arrow</b>: the bar at the top always shows your next step and how far away it is, and the star on the minimap marks the spot. Light the <b>Well of Light</b>, collect ❄ snowflakes, play the minigames, buy hats at the Gift Shop, then hunt down all twelve <b>Glow Drops</b>.<br />
-      Past the stage lies the <b>Arena District</b>: games built by the community, the <b>Giant Claw</b>, and the <b>Lofi Igloo</b>. <kbd>TAB</kbd> opens your Den Pass, <kbd>K</kbd> shares a moment, and the Sui panel keeps your wins on chain, with the gas paid by us.`],
+      Past the stage lies the <b>Arena District</b>: games built by the community, the <b>Lofi Arcade</b>, the <b>Giant Claw</b>, and the <b>Lofi Big Top</b>, the world of Lofi under one roof. <kbd>TAB</kbd> opens your Den Pass, <kbd>K</kbd> shares a moment, and the Sui panel keeps your wins on chain, with the gas paid by us.`],
     credits: ['CREDITS', false, `Made for <b>CLAY Hackathon III</b> on Sui. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made entry.<br />
       Props, buildings and penguins: ZaddyFi, Makovice, Kenney (CC0) · Music: PghNerd, Fablefly · Sound: Spaceyyy, Anipixels.`],
   };
