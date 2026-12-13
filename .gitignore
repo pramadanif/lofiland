@@ -13,3 +13,6 @@ next-env.d.ts
 # private planning notes, not part of the project
 PLAN.md
 winplan.md
+
+# Move build output
+move/**/build/
