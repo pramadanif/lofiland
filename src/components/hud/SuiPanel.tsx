@@ -14,6 +14,10 @@ export default function SuiPanel() {
           <span>Den lights</span>
           <b id="suiLights">…</b>
         </div>
+        <div className="row">
+          <span>Yetis online</span>
+          <b id="suiOnline">1</b>
+        </div>
         <div id="suiGas" className="row gas hidden">⛽ gas is on us</div>
         <div id="suiHolder" className="row holder hidden">$LOFI holder · claw 10 ❄</div>
         <div id="suiNext" className="next hidden" />

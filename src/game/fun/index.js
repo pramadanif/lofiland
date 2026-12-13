@@ -19,6 +19,7 @@ import { createPass } from './pass.js';
 import { createMilestones } from './milestones.js';
 import { createShare } from './share.js';
 import { createMuseum } from './museum.js';
+import { createPresence } from './presence.js';
 import { groundRing } from './util.js';
 import { fanfare } from './audio.js';
 
@@ -47,6 +48,7 @@ export function createFun(ctx) {
   fun.milestones = createMilestones(ctx, fun);
   fun.share = createShare(ctx, fun);
   fun.museum = createMuseum(ctx, fun);
+  fun.presence = createPresence(ctx, fun);
   // $LOFI holders walk the Den in a ring of gold
   const aura = groundRing(ctx.THREE, 0.8, 0xffd25a, 0.18);
   aura.visible = false;
@@ -66,6 +68,7 @@ export function createFun(ctx) {
     fun.district.update(t, dt);
     fun.milestones.update(t);
     fun.museum.update(t);
+    fun.presence.update(t, dt);
     aura.visible = playing && !!fun.onchain?.holder;
     if (aura.visible) {
       aura.position.set(ctx.player.pos.x, 0.06, ctx.player.pos.z);
