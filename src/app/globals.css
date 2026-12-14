@@ -431,6 +431,8 @@ body.arcade #toast { z-index: 19; top: 6vh; }
 #ride.hidden { display: none; }
 body.riding #hud, body.riding #wallet, body.riding #quest, body.riding #guide, body.riding #guideArrow, body.riding #mapWrap, body.riding #showChip, body.riding #sui, body.riding #touch, body.riding #prompt, body.riding #banner, body.riding #areaTag, body.riding #music, body.riding #view, body.riding #chat, body.riding #bubble { visibility: hidden; }
 body.riding #toast { z-index: 19; top: 9vh; }
+/* ?director: H hides every Den overlay for clean video */
+body.director #hud, body.director #wallet, body.director #quest, body.director #guide, body.director #guideArrow, body.director #mapWrap, body.director #showChip, body.director #sui, body.director #touch, body.director #prompt, body.director #banner, body.director #areaTag, body.director #music, body.director #view, body.director #chat, body.director #bubble, body.director #toast, body.director .wallet-chip { visibility: hidden; }
 #ride .ride-top { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 6px; background: rgba(11, 16, 34, 0.82); border: 2px solid #0b1022; border-radius: 14px; box-shadow: 0 0 0 2px var(--rc), 0 8px 18px rgba(0, 0, 0, 0.35); white-space: nowrap; }
 #ride .ride-name { font-family: 'Lilita One', sans-serif; font-size: 20px; letter-spacing: 0.02em; padding: 3px 12px; border-radius: 9px; background: var(--rc); color: #fff; -webkit-text-stroke: 4px #0b1022; paint-order: stroke fill; }
 #ride .ride-clock, #ride .ride-score { font-weight: 800; font-size: 15px; color: #a9b8d8; padding-right: 6px; }

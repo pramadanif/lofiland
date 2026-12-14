@@ -16,6 +16,7 @@ import { createFun } from './fun/index.js';
 import { playPrologue } from './prologue.js';
 import { createCinematic } from './cinematic.js';
 import { setupTouch } from './touch.js';
+import { createDirector } from './director.js';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
@@ -2347,6 +2348,7 @@ export async function startGame() {
   setupTouch(); // a joystick and buttons on phones and tablets
 
   // the prologue's cinematic (Lofi coding, then BREAKING NEWS on his TV)
+  const director = createDirector({ camera, fun, THREE }); // ?director: HUD off, camera tour, ride autopilot
   const cinematic = createCinematic({ THREE, renderer, renderPass, scene, camera, lofiGltf, sources, lofiSwing, lofiSide, loadGLB });
 
   // ?debug exposes the player and the fun state on window.__dbg
@@ -2391,7 +2393,7 @@ export async function startGame() {
     // seated at a Lofi Arcade cabinet its screen fills the view: the Den waits, saving the battery
     if (fun.arcade?.open || fun.rideRuntime?.active) { fun.presence?.update(t, dt); return; } // (a ride draws its own world)
     // keep the sun's shadow box centred on what the camera is looking at
-    const focus = view === 'fpp' || fun.camHold ? player.pos : controls.target; // a minigame camera follows Lofi's spot
+    const focus = fun.camFocus || (view === 'fpp' || fun.camHold ? player.pos : controls.target); // a minigame camera follows Lofi's spot; the director tour, its shot
     sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z));
     sun.position.copy(sun.target.position).add(SUN_OFFSET);
     festival.update(t, dt);
@@ -2399,6 +2401,7 @@ export async function startGame() {
     clouds.rotation.y = t * 0.004;
 
     // Lofi: slow breathing and an occasional glance around
+    director?.update(dt);
     updatePlayer(dt, t);
     statue.update(t);
     wellBeacon.update(t, dt);

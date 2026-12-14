@@ -11,6 +11,7 @@ import * as sfx from '../fun/audio.js';
 import D from '../../sui/deployment.json';
 
 const STEP = 1 / 60;
+const DIRECTOR = typeof location !== 'undefined' && new URLSearchParams(location.search).has('director'); // N: autopilot for recording
 const MODULES = {
   'walrus-fishing': () => import('./walrus/ride.js'),
   'cave-tycoon': () => import('./cave-tycoon/ride.js'),
@@ -86,6 +87,7 @@ export function createRideRuntime(ctx, fun) {
     st.seed = null;
     st.s = st.game.create(seeded(seed));
     st.rec = recorder();
+    if (st.autopilot) st.run = null; // an autopilot run is footage, not a score
     Object.assign(st, { ticks: 0, prev: 0, latch: 0, acc: 0, phase: 'play', t: 0 });
     $('rideResult').classList.add('hidden');
     st.mod.start?.(st.s);
@@ -163,6 +165,7 @@ export function createRideRuntime(ctx, fun) {
     if (e.code === 'Escape') { e.stopImmediatePropagation(); if (st.mod?.closePanel?.()) return; leave(); return; }
     if (e.code === 'KeyP' && st.phase === 'result') { e.stopImmediatePropagation(); if (!e.repeat) post(); return; }
     if (e.code === 'KeyF') { st.mod?.togglePanel?.(); e.stopImmediatePropagation(); return; }
+    if (e.code === 'KeyN' && DIRECTOR && !e.repeat) { st.autopilot = !st.autopilot; st.run = null; ctx.toast(st.ride.name, st.autopilot ? 'Autopilot on (this run can\'t be posted).' : 'Autopilot off.', 2); e.stopImmediatePropagation(); return; }
     const b = KEYS[e.code];
     if (b) { st.down |= b; if (!e.repeat) st.latch |= b; }
     if (!e.repeat && b === BTN.A && (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8))) { st.latch = 0; start(); }
@@ -203,7 +206,7 @@ export function createRideRuntime(ctx, fun) {
       let n = 0;
       while (st.acc >= STEP && n++ < 6) {
         st.acc -= STEP;
-        const held = st.down | st.latch;
+        const held = st.autopilot && st.game.demo ? st.game.demo(st.s) : st.down | st.latch;
         st.latch = 0;
         st.rec.push(held);
         st.ticks++;

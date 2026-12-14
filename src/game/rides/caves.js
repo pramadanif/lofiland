@@ -198,7 +198,7 @@ export function createCaves(ctx, fun, pass) {
       // over SUI Surfers, Lofi himself boardslides a rail on his Sui-blue board
       const top = new THREE.Group();
       top.userData.dynamic = true;
-      top.position.set(0, 7.45, -1.0);
+      top.position.set(0, 7.85, 0.35);
       grp.add(top);
       const steel = flat(0xc8d0e0, { metalness: 0.7, roughness: 0.3 });
       const railBar = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 0.14), steel);
@@ -415,7 +415,7 @@ export function createCaves(ctx, fun, pass) {
         w.board.position.x = x;
         w.board.rotation.z = Math.sin(t * 1.8) * 0.08;
         w.board.rotation.x = Math.sin(t * 1.3) * 0.06;
-        w.top.position.y = 7.45 + Math.sin(t * 1.6) * 0.04;
+        w.top.position.y = 7.85 + Math.sin(t * 1.6) * 0.04;
         w.sparks.children.forEach((sp, i) => {
           const f = (t * 2.2 + i / 6) % 1, dir = Math.cos(t * 0.9) >= 0 ? -1 : 1;
           sp.position.set(x + dir * (0.6 + f * 1.4), 0.25 + f * 0.6 - f * f * 1.1, ((i % 3) - 1) * 0.25 * f);
