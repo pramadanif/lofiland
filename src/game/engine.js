@@ -2450,10 +2450,17 @@ export async function startGame() {
     well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every ornament you hang lights up Lofiland, and the <b>Well of Light</b> sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
       <div class="stats"><div><b>$230K+</b>raised</div><div><b>12</b>water wells</div><div><b>25,000+</b>people with clean water</div></div>
       <a class="pxbtn" href="https://donate.lofifoundation.com/" target="_blank" rel="noopener">💧 DONATE NOW ↗</a>
-      <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. In-game donations open with the event on Dec 13.</div>`],
-    how: ['HOW TO PLAY', false, `<kbd>W A S D</kbd> walk &nbsp; <kbd>SHIFT</kbd> run &nbsp; <kbd>SPACE</kbd> jump &nbsp; <kbd>E</kbd> use &nbsp; <kbd>V</kbd> first / third person<br />
-      Not sure what to do? Follow the <b>gold arrow</b>: the bar at the top always shows your next step and how far away it is, and the star on the minimap marks the spot. Light the <b>Well of Light</b>, collect ❄ snowflakes, play the minigames, buy hats at the Gift Shop, then hunt down all twelve <b>Glow Drops</b>.<br />
-      Past the stage lies the <b>Arena District</b>: games built by the community, the <b>Lofi Arcade</b>, the <b>Giant Claw</b>, and the <b>Lofi Big Top</b>, the world of Lofi under one roof. <kbd>G</kbd> opens the Ride Pass to the Mystic Games caves, <kbd>TAB</kbd> opens your Lofiland Pass, <kbd>K</kbd> shares a moment, and the Sui panel keeps your wins on chain, with the gas paid by us.`],
+      <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. During the hackathon Lofiland runs on Sui testnet, so in-game gifts are test SUI; the button above gives for real.</div>`],
+    how: ['HOW TO PLAY', false, `<div class="how">
+      <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot.</div>
+      <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
+      <div><h5>3 · Ride the Mystic Games</h5>Six caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
+      <div><h5>4 · The Arena District</h5>Past the stage: the <b>Lofi Arcade</b> (sit at a cabinet with <kbd>E</kbd>), the <b>Giant Claw</b>, community arenas and the <b>Lofi Big Top</b> with all of Lofi's world inside.</div>
+      <div><h5>5 · The park</h5>Ride the Avalanche coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>.</div>
+      <div><h5>6 · Snowflakes ❄</h5>Earn them in every game and on the paths. Spend them on hats at the <b>Gift Shop</b>; open the daily gift by its door.</div>
+      <div class="wide"><h5>7 · Keep it on Sui (optional)</h5>Open the Sui panel and sign in with Google through Slush, or any Sui wallet. <b>Gas is on us.</b> Post your scores (every run is replayed before it's signed), collect soulbound keepsakes, open your own Cave Tycoon mine and give to Lofi Foundation. $LOFI holders get a gold aura and the Golden Flurry Beanie.</div>
+      <div class="wide keys"><kbd>W A S D</kbd> walk · <kbd>SHIFT</kbd> run · <kbd>SPACE</kbd> jump · <kbd>E</kbd> use · <kbd>V</kbd> first / third person · <kbd>G</kbd> Ride Pass · <kbd>TAB</kbd> Lofiland Pass · <kbd>K</kbd> share · <kbd>ESC</kbd> leave a ride. On a phone: the joystick and buttons.</div>
+    </div>`],
     credits: ['CREDITS', false, `Made for <b>CLAY Hackathon III</b> on Sui. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made entry.<br />
       Props, buildings and penguins: ZaddyFi, Makovice, Kenney (CC0) · Music: PghNerd, Fablefly · Sound: Spaceyyy, Anipixels.`],
   };

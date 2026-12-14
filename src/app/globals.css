@@ -1,6 +1,6 @@
 /* the pixel font joins "fi" into one glyph (Lofi would read Loﬁ) */
 body { font-variant-ligatures: none; }
-/* Lofiglow: shared look for the loading screen, title screen and HUD.
+/* Lofiland: shared look for the loading screen, title screen and HUD.
    Pixel frames with hard 4px steps, no blur, no glass. */
 :root { --ink: #eaf3ff; --muted: #9fb4d6; --panel: rgba(10, 18, 38, 0.55); }
 html, body { margin: 0; height: 100%; background: #8ec4f0; overflow: hidden; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -15,10 +15,10 @@ canvas { display: block; touch-action: none; }
 .hidden { opacity: 0 !important; pointer-events: none !important; }
 
 /* ---------------------------------------------------------------- loading */
-#loading { position: fixed; inset: 0; z-index: 30; background: #3d86dc; transition: opacity 0.8s; overflow: hidden; }
+#loading { position: fixed; inset: 0; z-index: 30; background: #16205a; transition: opacity 0.8s; overflow: hidden; }
 #loadArt { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 #loadInfo { position: absolute; left: 50%; top: 12vh; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); text-align: center; }
-#loadPanel { margin-top: 26px; padding: 14px 18px 12px; background: rgba(12, 28, 58, 0.62); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 6px; box-shadow: 0 6px 0 rgba(12, 28, 58, 0.35); }
+#loadPanel { margin-top: 22px; padding: 14px 18px 12px; background: rgba(10, 14, 48, 0.72); border: 2px solid rgba(127, 232, 255, 0.45); border-radius: 6px; box-shadow: 0 6px 0 rgba(6, 8, 30, 0.45), 0 0 26px rgba(127, 232, 255, 0.18); }
 .logo { font-family: var(--pix); font-weight: 700; letter-spacing: 0.04em; color: var(--ice); line-height: 0.9;
   text-shadow: 0 4px 0 #2c5ea8, 0 8px 0 #1d3f7a, 0 0 28px rgba(140, 210, 255, 0.85); }
 .logo .glow { color: var(--gold); text-shadow: 0 4px 0 #b37a12, 0 8px 0 #6e4708, 0 0 30px rgba(255, 210, 90, 0.9); }
@@ -72,6 +72,12 @@ canvas { display: block; touch-action: none; }
 #dialog .stats b { display: block; font-size: 38px; line-height: 1; color: #1b2336; }
 #dialog a.pxbtn { display: inline-block; margin-top: 10px; padding: 6px 14px; font-weight: 700; color: #fff; background: #1f7fc0; text-decoration: none; box-shadow: 0 0 0 3px #1b2336, 0 5px 0 3px #1b2336; }
 #dialog .small { font: 500 12px system-ui, sans-serif; color: #5b6884; margin-top: 10px; }
+#dialog .how { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; max-height: min(62vh, 560px); overflow-y: auto; padding-right: 4px; font-size: 19px; line-height: 1.12; }
+#dialog .how h5 { margin: 0 0 3px; font: 700 14px var(--pix); letter-spacing: 0.04em; color: #1f5fc0; }
+#dialog .how .wide { grid-column: 1 / -1; }
+#dialog .how .keys { font-size: 17px; color: #4a5875; border-top: 2px dashed #c8d2e2; padding-top: 8px; }
+#dialog .how kbd { font-size: 12px; }
+@media (max-width: 640px) { #dialog .how { grid-template-columns: 1fr; max-height: 58vh; } }
 #dialog .more { position: absolute; right: 16px; bottom: 8px; font-size: 14px; animation: blink 0.8s steps(1) infinite; }
 #dialog kbd { font-family: var(--pix); padding: 0 6px; background: #1b2336; color: #fff; }
 #hud, #music { transition: opacity 0.6s; }
