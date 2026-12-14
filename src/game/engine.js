@@ -771,28 +771,6 @@ export async function startGame() {
     flagMesh.instanceMatrix.needsUpdate = true;
   }
 
-  // ---------------------------------------------------------------- birds
-  // two little flocks of robins circling the valley
-  const birdBody = new THREE.BoxGeometry(0.11, 0.09, 0.18);
-  const birdWing = new THREE.BoxGeometry(0.3, 0.015, 0.08);
-  const FLOCKS = [{ c: [-6, -6], r: 11, h: 9, n: 6 }, { c: [10, 6], r: 8, h: 7.5, n: 5 }];
-  const birdCount = FLOCKS.reduce((s, f) => s + f.n, 0);
-  const bodies = new THREE.InstancedMesh(birdBody, new THREE.MeshLambertMaterial({ color: 0xc8402a }), birdCount);
-  const wings = new THREE.InstancedMesh(birdWing, new THREE.MeshLambertMaterial({ color: 0x5a4636 }), birdCount);
-  for (const m of [bodies, wings]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; scene.add(m); }
-  function animateBirds(t) {
-    let i = 0;
-    for (const f of FLOCKS)
-      for (let k = 0; k < f.n; k++, i++) {
-        const th = t * 0.35 + (k / f.n) * Math.PI * 2 + Math.sin(t * 0.7 + k) * 0.15;
-        _p.set(f.c[0] + Math.cos(th) * f.r, f.h + Math.sin(t * 1.3 + k * 2) * 0.6, f.c[1] + Math.sin(th) * f.r);
-        _e.set(0, -th, 0);
-        bodies.setMatrixAt(i, _m.compose(_p, _q.setFromEuler(_e), _s.set(1, 1, 1)));
-        wings.setMatrixAt(i, _m.compose(_p, _q, _s.set(1, 0.4 + Math.abs(Math.sin(t * 14 + k)) * 2, 1)));
-      }
-    bodies.instanceMatrix.needsUpdate = wings.instanceMatrix.needsUpdate = true;
-  }
-
   // ---------------------------------------------------------------- smoke
   // soft puffs from the gingerbread chimney and the cave mouth
   const puffTex = (() => {
@@ -1639,7 +1617,7 @@ export async function startGame() {
   const START_SHOT = {
     // the whole park from high over its north end: the plaza below, the coaster and the
     // race track either side, the Glow Wheel, and the boulevard running to the Big Top
-    lofi: new THREE.Vector3(1.4, 0, 3.5),
+    lofi: new THREE.Vector3(world.lofi[0], 0, world.lofi[1]), // where play starts: Main Street, clear of the Santa statue
     target: new THREE.Vector3(-1.5, 4.5, 22),
     eye: new THREE.Vector3(8.5, 13.5, -15.5),
     focus: new THREE.Vector3(0, 0, 12), // where the sun's shadow box sits during the title // behind the giant Santa: him in front, then Main Street, the Well's beam and the Big Top beyond
@@ -2474,7 +2452,6 @@ export async function startGame() {
     snowUniforms.uCam.value.copy(camera.position);
     animateCrowd(t);
     animateFlags(t);
-    animateBirds(t);
     animateSmoke(t);
     animateFlyer(t);
     billboard.update(t);

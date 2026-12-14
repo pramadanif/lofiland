@@ -1,6 +1,8 @@
 # Credits
 
-Lofi the Yeti is a brand of Lofi The Yeti Corp. The voxel Lofi model and the Winter Den habitat in this repo were made for CLAY Hackathon III.
+Lofi the Yeti is a brand of Lofi The Yeti Corp. The voxel Lofi model and the Lofiland habitat in this repo were made for CLAY Hackathon III.
+
+The Walrus and the friends at the Lofi Arcade's door (the monitor-headed robot, the blue axolotl and the pilot in the pink helmet) are fan-made voxel versions of characters from Lofi The Yeti's Mystic Games artwork; they belong to their creators.
 
 ## Third-party assets
 

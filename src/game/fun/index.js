@@ -19,6 +19,7 @@ import { createPass } from './pass.js';
 import { createMilestones } from './milestones.js';
 import { createShare } from './share.js';
 import { createBigTop } from './bigtop.js';
+import { createFriends } from './friends.js';
 import { createPresence } from './presence.js';
 import { createArcade } from '../arcade/hall.js';
 import { createCaves } from '../rides/caves.js';
@@ -54,6 +55,7 @@ export function createFun(ctx) {
   fun.bigTop = createBigTop(ctx, fun);
   fun.presence = createPresence(ctx, fun);
   fun.arcade = createArcade(ctx, fun);
+  fun.friends = createFriends(ctx);
   fun.rides = createRidePass(ctx, fun);
   fun.caves = createCaves(ctx, fun, fun.rides);
   fun.rides.attach(fun.caves);
@@ -79,6 +81,7 @@ export function createFun(ctx) {
     fun.bigTop.update(t);
     fun.presence.update(t, dt);
     fun.arcade.update(t, dt);
+    fun.friends.update(t);
     fun.caves.update(t);
     aura.visible = playing && !!fun.onchain?.holder;
     if (aura.visible) {
