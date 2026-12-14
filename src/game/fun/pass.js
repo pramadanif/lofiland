@@ -31,7 +31,7 @@ export function createPass(ctx, fun) {
         <span>${p.rarity}</span><em>× ${plush[k]}${unclaimed.filter((u) => u === k).length ? ` · ${unclaimed.filter((u) => u === k).length} to claim` : ''}</em></div>`).join('');
     return `<div class="grid2">
       <div><h4>WALLET</h4>${addr ? `<p class="mono">${short(addr)} <small>${D.network}</small></p>` : '<p>Not connected. Use the Sui panel (top right); Slush signs in with Google.</p>'}
-        <p>${chain()?.holder ? '<span class="gold">✦ $LOFI holder</span> · gold aura · Giant Claw 10 ❄' : '<small>Hold $LOFI on mainnet for a gold aura and a cheaper Giant Claw.</small> <a href="https://dexscreener.com/sui/0xd6918afa64d432b84b48088d165b0dda0b7459463a7d66365f7ff890cae22d2d" target="_blank" rel="noopener">$LOFI ↗</a>'}</p></div>
+        <p>${chain()?.holder ? '<span class="gold">✦ $LOFI holder</span> · gold aura · Golden Flurry Beanie · +15 ❄ daily gift · Giant Claw 10 ❄' : '<small>Hold $LOFI on mainnet for a gold aura, the Golden Flurry Beanie, a bigger daily gift and a cheaper Giant Claw.</small> <a href="https://dexscreener.com/sui/0xd6918afa64d432b84b48088d165b0dda0b7459463a7d66365f7ff890cae22d2d" target="_blank" rel="noopener">$LOFI ↗</a>'}</p></div>
       <div><h4>GLOW</h4><p>Level <b>${st.level}</b> · <b>${st.flakes}</b> ❄</p><p>${st.played.length} games played · ${st.hats.length} hats</p></div>
     </div>
     <h4>PLUSHIES <small>won at the Giant Claw · claim them on Sui with P</small></h4><div class="cards">${cards}</div>`;
