@@ -11,7 +11,10 @@ import * as sfx from '../fun/audio.js';
 import D from '../../sui/deployment.json';
 
 const STEP = 1 / 60;
-const MODULES = { 'walrus-fishing': () => import('./walrus/ride.js') };
+const MODULES = {
+  'walrus-fishing': () => import('./walrus/ride.js'),
+  'cave-tycoon': () => import('./cave-tycoon/ride.js'),
+};
 const KEYS = {
   Space: BTN.A, KeyZ: BTN.A, KeyJ: BTN.A, Enter: BTN.A, KeyX: BTN.B, KeyK: BTN.B,
   ArrowLeft: BTN.LEFT, KeyA: BTN.LEFT, ArrowRight: BTN.RIGHT, KeyD: BTN.RIGHT, ArrowUp: BTN.UP, KeyW: BTN.UP, ArrowDown: BTN.DOWN, KeyS: BTN.DOWN,
@@ -163,14 +166,26 @@ export function createRideRuntime(ctx, fun) {
   }, true);
   addEventListener('keyup', (e) => { if (st.active && KEYS[e.code]) st.down &= ~KEYS[e.code]; }, true);
   addEventListener('blur', () => { st.down = 0; });
-  // one big button on a phone: the screen itself
+  // on a phone the screen is the controller: touch and hold is the action
+  // button; a swipe is a direction, held for as long as the finger stays down
+  let touch = null;
   el?.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, a, .ride-panel')) return;
+    touch = { x: e.clientX, y: e.clientY, dir: 0 };
     st.down |= BTN.A;
     st.latch |= BTN.A;
     if (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8)) { st.latch = 0; start(); }
   });
-  addEventListener('pointerup', () => { if (st.active) st.down &= ~BTN.A; });
+  addEventListener('pointermove', (e) => {
+    if (!st.active || !touch || touch.dir) return;
+    const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+    if (Math.hypot(dx, dy) < 28) return;
+    touch.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? BTN.RIGHT : BTN.LEFT) : (dy > 0 ? BTN.DOWN : BTN.UP);
+    st.down = (st.down & ~BTN.A) | touch.dir;
+    st.latch = (st.latch & ~BTN.A) | touch.dir;
+  });
+  addEventListener('pointerup', () => { if (!st.active) return; st.down &= ~(BTN.A | (touch?.dir || 0)); touch = null; });
+  addEventListener('pointercancel', () => { if (!st.active) return; st.down &= ~(BTN.A | (touch?.dir || 0)); touch = null; });
 
   let last = 0;
   function loop(now) {

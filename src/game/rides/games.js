@@ -1,5 +1,6 @@
 // The rules of every ride that keeps a score, without their scenes: what the
 // score server imports to replay a session before it signs (src/app/api/attest).
 import walrusFishing from './walrus/fishing.js';
+import caveTycoon from './cave-tycoon/rules.js';
 
-export default [walrusFishing];
+export default [walrusFishing, caveTycoon];

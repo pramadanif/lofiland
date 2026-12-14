@@ -105,7 +105,7 @@ export const RIDES = [
   {
     id: 'cave-tycoon', name: 'CAVE TYCOON', title: 'Cave Tycoon', tagline: 'Dig, upgrade, get rich (in crystals)!', color: '#c46a2a', accent: '#7fe8ff',
     desc: 'Build your own Mystic Yeti mining empire. Swing the pickaxe, hire yeti workers, lay rails and upgrade the drill. Your mine lives on Sui: its crystals add up on chain, even while you sleep.',
-    tags: ['Simulation', 'Management', 'On Sui'], open: false,
+    tags: ['Simulation', 'Management', 'On Sui'], open: true,
     icon: [
       '.nnnnnnnnn..........',
       'nggggggggGn.........',

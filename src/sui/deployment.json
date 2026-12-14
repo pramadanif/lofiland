@@ -17,7 +17,8 @@
     "snowball-storm": 6,
     "ice-runner": 7,
     "water-works": 8,
-    "walrus-fishing": 9
+    "walrus-fishing": 9,
+    "cave-tycoon": 10
   },
   "images": {
     "lantern": "https://aggregator.walrus-testnet.walrus.space/v1/blobs/mRBbf-cw4lr2f_qxbWYmH5KNn3zzsbt3wecdC8dZ2Og",
@@ -36,5 +37,8 @@
   "txDigest": "GS3LCqzcwoycU7gWSbi8FHNKxKkCcFYeYhnpa6VBtUAv",
   "plushTransferPolicy": "0x10cb6489a1d1fcfff0dfab3a2aca08df3460239329614d44c600a651e62dd2ed",
   "walrusRepointTx": "DhwuYi8Fb4eCPMwDbfT8jkPFFd7nQzPzJ8tfe2uBApKy",
-  "arcadeTx": "61BjPRtQ5M4DtAtvG4W4GMVFgrW7RU6mL23XLTYkpQh3"
+  "arcadeTx": "61BjPRtQ5M4DtAtvG4W4GMVFgrW7RU6mL23XLTYkpQh3",
+  "tycoonPackage": "0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766",
+  "tycoon": "0xfc1cd509c1c818d1b9b9711488a8cd82d956b0a4519a05e3abc47cd6f9a632d4",
+  "upgradeTx": "8hZu1rcH2BfMgV2Pf58XrMMY3kQosEEm6U579RFD9jUK"
 }

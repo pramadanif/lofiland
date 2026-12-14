@@ -110,6 +110,8 @@ export function createOnchain(ctx, fun) {
   return {
     get holder() { return st.holder; },
     board: (slug) => chain.board(slug),
+    chain, // the rides talk to their own contracts through it (Cave Tycoon's mine)
+    run: (o) => runAction(o), // a transaction with the usual wallet prompts, toasts and sounds
     donate: () => openDonate(), // the donation card, from anywhere (the Lofi Big Top's Foundation tablet)
     lights: () => chain.lights(),
     donations: () => chain.donations(),

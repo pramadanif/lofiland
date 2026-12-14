@@ -18,6 +18,9 @@ export const LOFI_COIN = '0xf22da9a24ad027cccb5f2d496cbe91de953d363513db08a3a734
 const URLS = { testnet: 'https://fullnode.testnet.sui.io:443', mainnet: 'https://fullnode.mainnet.sui.io:443' };
 const MIST = 1_000_000_000n;
 
+// a Cave Tycoon mine, as stored on chain (move/lofiglow/sources/tycoon.move)
+const MineBcs = bcs.struct('Mine', { id: bcs.Address, owner: bcs.Address, crystals: bcs.u64(), mined: bcs.u64(), levels: bcs.vector(bcs.u8()), last_ms: bcs.u64() });
+
 const Entry = bcs.struct('Entry', { player: bcs.Address, score: bcs.u64() });
 const Arena = bcs.struct('Arena', {
   slug: bcs.string(), name: bcs.string(), author: bcs.Address, source_url: bcs.string(),
@@ -104,6 +107,20 @@ export function createChain() {
       const a = Arena.parse(dynamicField.value.bcs);
       return { name: a.name, plays: Number(a.plays), top: a.top.map((e) => ({ player: e.player, score: Number(e.score) })) };
     },
+    // Cave Tycoon: the player's mine (null if they haven't opened one), and the diggers' board
+    async mine(who = address()) {
+      if (!who || !D.tycoonPackage) return null;
+      const { objects } = await client.listOwnedObjects({ owner: who, type: `${D.tycoonPackage}::tycoon::Mine`, include: { content: true } });
+      const o = objects[0];
+      if (!o) return null;
+      const m = MineBcs.parse(o.content);
+      return { id: o.objectId, crystals: Number(m.crystals), mined: Number(m.mined), levels: [...m.levels], lastMs: Number(m.last_ms) };
+    },
+    async tycoonBoard() {
+      if (!D.tycoon) return [];
+      const { object } = await client.getObject({ objectId: D.tycoon, include: { json: true } });
+      return (object.json.top || []).map((e) => ({ player: e.player, score: Number(e.mined) }));
+    },
     async lofiBalance(who = address()) {
       if (!who) return 0n;
       try { return BigInt((await mainnet.getBalance({ owner: who, coinType: LOFI_COIN })).balance.balance); } catch { return 0n; }
@@ -127,6 +144,10 @@ export function createChain() {
         arguments: [tx.object(D.plushMachine), tx.pure.u8(a.plush), tx.pure.u64(a.nonce), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', sigBytes(a.signature)), tx.object.clock()],
       }));
     },
+
+    openMine: () => run((tx) => tx.moveCall({ target: `${D.tycoonPackage}::tycoon::open_mine`, arguments: [tx.object(D.tycoon), tx.object.clock()] })),
+    claimMine: (mineId) => run((tx) => tx.moveCall({ target: `${D.tycoonPackage}::tycoon::claim`, arguments: [tx.object(D.tycoon), tx.object(mineId), tx.object.clock()] })),
+    upgradeMine: (mineId, kind) => run((tx) => tx.moveCall({ target: `${D.tycoonPackage}::tycoon::upgrade`, arguments: [tx.object(D.tycoon), tx.object(mineId), tx.pure.u8(kind), tx.object.clock()] })),
 
     gasFree: () => fetch('/api/sponsor').then((r) => r.json()).then((j) => !!j.enabled).catch(() => false),
 

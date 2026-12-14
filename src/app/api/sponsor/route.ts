@@ -14,7 +14,9 @@ import deployment from '../../../sui/deployment.json';
 
 export const runtime = 'nodejs';
 
-const ALLOWED = new Set(['den::light_well', 'arena::submit_score', 'plush::claim_plush']);
+const ALLOWED = new Set(['den::light_well', 'arena::submit_score', 'plush::claim_plush', 'tycoon::open_mine', 'tycoon::claim', 'tycoon::upgrade']);
+// the first package and its upgrade (which added Cave Tycoon's mines)
+const PACKAGES = new Set([deployment.packageId, (deployment as { tycoonPackage?: string }).tycoonPackage].filter(Boolean));
 const PER_DAY = 25; // sponsored transactions per address per day
 const PER_IP_DAY = 80; // and per IP, so fresh addresses can't drain the station
 const BUDGET = 30_000_000; // 0.03 SUI, far more than any of the three needs
@@ -47,7 +49,7 @@ export async function POST(req: Request) {
   try { tx = Transaction.fromKind(fromBase64(kind)); } catch { return fail('not a transaction kind'); }
   const commands = tx.getData().commands;
   const ok = commands.length > 0 && commands.every((c) => c.$kind === 'MoveCall' && c.MoveCall
-    && c.MoveCall.package === deployment.packageId && ALLOWED.has(`${c.MoveCall.module}::${c.MoveCall.function}`));
+    && PACKAGES.has(c.MoveCall.package) && ALLOWED.has(`${c.MoveCall.module}::${c.MoveCall.function}`));
   if (!ok) return fail('only the Den\'s own calls are sponsored');
 
   const who = sender.toLowerCase(), day = new Date().toISOString().slice(0, 10);
