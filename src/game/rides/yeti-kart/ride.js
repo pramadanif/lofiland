@@ -1,0 +1,352 @@
+// Yeti Kart, the ride: the Glacier Raceway, a snowy circuit in a valley of
+// ice walls and pines under the mountains. Lofi drives a red kart against
+// five Mystic Yetis; the camera chases from behind, drifts throw sparks and
+// boosts flare. The rules are in rules.js; this draws them and runs the HUD.
+import game, { TRACK, ROAD, PADS, RIVALS, LAPS, NP, dirAt } from './rules.js';
+
+export { game };
+
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+
+export function mount(ctx, { el, sfx }) {
+  const { THREE } = ctx;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9fd3f5);
+  scene.fog = new THREE.Fog(0xcfe8f8, 60, 230);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400);
+  const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, ...o });
+  const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
+  const style = document.createElement('style');
+  document.head.append(style);
+  const P = TRACK.pts;
+
+  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x8aa0b8, 1.4));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 1.8);
+  sun.position.set(40, 80, 20);
+  scene.add(sun);
+
+  // ------------------------------------------------ the ground, the road, the kerbs
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), flat(0xf2f7fd, { roughness: 1 }));
+  ground.position.set(40, -0.02, 10);
+  scene.add(ground);
+  {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#6f7d92'; g.fillRect(0, 0, 64, 128);
+    for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'; g.fillRect((i * 37) % 64, (i * 53) % 128, 2, 2); }
+    g.fillStyle = '#eef4ff'; g.fillRect(30, 0, 4, 64); // the dashed centre line
+    g.fillStyle = '#ffffff'; g.fillRect(2, 0, 3, 128); g.fillRect(59, 0, 3, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.magFilter = THREE.NearestFilter;
+    const pos = [], uv = [], idx = [];
+    for (let i = 0; i <= NP; i++) {
+      const p = P[i % NP], d = dirAt(i % NP), v = TRACK.len[i] / 8;
+      pos.push(p[0] + d[1] * ROAD, 0.02, p[1] - d[0] * ROAD, p[0] - d[1] * ROAD, 0.02, p[1] + d[0] * ROAD);
+      uv.push(0, v, 1, v);
+      if (i < NP) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide })));
+  }
+  // red and white kerbs along both edges
+  {
+    const kerbs = [];
+    for (let i = 0; i < NP; i += 1) for (const sd of [-1, 1]) {
+      const p = P[i], d = dirAt(i);
+      kerbs.push([p[0] + d[1] * (ROAD + 0.5) * sd, p[1] - d[0] * (ROAD + 0.5) * sd, Math.atan2(d[0], d[1]), i % 2]);
+    }
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.22, 3.2), flat(0xffffff), kerbs.length);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), col = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+    kerbs.forEach(([x, z, a, alt], k) => { M.compose(new THREE.Vector3(x, 0.11, z), Q.setFromAxisAngle(Y, a), new THREE.Vector3(1, 1, 1)); mesh.setMatrixAt(k, M); mesh.setColorAt(k, col.setHex(alt ? 0xe0283a : 0xffffff)); });
+    scene.add(mesh);
+  }
+  // boost pads: glowing chevrons across the road
+  {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(40,140,255,0.55)'; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = '#bff6ff'; g.lineWidth = 12; g.lineJoin = 'round';
+    for (const y of [30, 70, 110]) { g.beginPath(); g.moveTo(20, y); g.lineTo(64, y - 30); g.lineTo(108, y); g.stroke(); }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    for (const i of PADS) {
+      const p = P[i], d = dirAt(i);
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 1.2, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }));
+      pad.position.set(p[0], 0.05, p[1]);
+      pad.rotation.y = Math.atan2(d[0], d[1]) + Math.PI;
+      scene.add(pad);
+    }
+  }
+  // the start: a chequered line and an arch with the banner
+  {
+    const p = P[0], d = dirAt(0), yaw = Math.atan2(d[0], d[1]);
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 16;
+    const g = c.getContext('2d');
+    for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 4, y * 4, 4, 4); }
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter;
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex }));
+    line.position.set(p[0], 0.04, p[1]);
+    line.rotation.y = yaw;
+    scene.add(line);
+    const arch = new THREE.Group();
+    arch.position.set(p[0], 0, p[1]);
+    arch.rotation.y = yaw;
+    for (const sd of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.8, 7, 0.8), flat(0xe0283a)); post.position.set(sd * (ROAD + 1.2), 3.5, 0); arch.add(post); }
+    const b = document.createElement('canvas');
+    b.width = 1024; b.height = 160;
+    const bg = b.getContext('2d');
+    bg.fillStyle = '#1b2336'; bg.fillRect(0, 0, 1024, 160);
+    bg.fillStyle = '#ffd25a'; bg.fillRect(0, 0, 1024, 12); bg.fillRect(0, 148, 1024, 12);
+    bg.font = '104px "Lilita One", sans-serif'; bg.textAlign = 'center'; bg.textBaseline = 'middle';
+    bg.lineWidth = 14; bg.strokeStyle = '#0b1022'; bg.strokeText('YETI KART', 512, 84); bg.fillStyle = '#fff'; bg.fillText('YETI KART', 512, 84);
+    const btex = new THREE.CanvasTexture(b);
+    btex.colorSpace = THREE.SRGBColorSpace;
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2 + 3, 2.3), new THREE.MeshBasicMaterial({ map: btex, toneMapped: false, side: THREE.DoubleSide }));
+    banner.position.y = 6.4;
+    arch.add(banner);
+    scene.add(arch);
+  }
+  // pines, ice boulders and the glacier walls round the valley
+  {
+    const rand = (() => { let a = 11; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+    const far = (x, z) => { let m = Infinity; for (let i = 0; i < NP; i += 2) { const dx = P[i][0] - x, dz = P[i][1] - z; m = Math.min(m, dx * dx + dz * dz); } return Math.sqrt(m); };
+    const pines = [], rocks = [];
+    for (let k = 0; k < 700 && pines.length < 220; k++) {
+      const x = -60 + rand() * 200, z = -110 + rand() * 230, d = far(x, z);
+      if (d < ROAD + 6) continue;
+      if (d < 26 && rand() < 0.7) continue;
+      (rand() < 0.82 ? pines : rocks).push([x, z, 0.8 + rand() * 0.9, rand() * 6]);
+    }
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+    const trunkM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.3, 1.6, 5), flat(0x6a4a2a), pines.length);
+    const leafM = new THREE.InstancedMesh(new THREE.ConeGeometry(1.8, 4.6, 6), flat(0x2f6a50), pines.length);
+    const capM = new THREE.InstancedMesh(new THREE.ConeGeometry(1.0, 1.6, 6), flat(0xf4f8ff), pines.length);
+    pines.forEach(([x, z, s, a], k) => {
+      M.compose(new THREE.Vector3(x, 0.8 * s, z), Q.setFromAxisAngle(Y, a), new THREE.Vector3(s, s, s)); trunkM.setMatrixAt(k, M);
+      M.compose(new THREE.Vector3(x, 3.6 * s, z), Q, new THREE.Vector3(s, s, s)); leafM.setMatrixAt(k, M);
+      M.compose(new THREE.Vector3(x, 5.6 * s, z), Q, new THREE.Vector3(s, s, s)); capM.setMatrixAt(k, M);
+    });
+    const rockM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.3, 0), flat(0xbfe2f6, { roughness: 0.3 }), Math.max(1, rocks.length));
+    rocks.forEach(([x, z, s, a], k) => { M.compose(new THREE.Vector3(x, 0.6 * s, z), Q.setFromAxisAngle(Y, a), new THREE.Vector3(s * 1.2, s, s)); rockM.setMatrixAt(k, M); });
+    scene.add(trunkM, leafM, capM, rockM);
+    // the glacier: big blocks of ice in a ring, and mountains beyond
+    const ice = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), flat(0xcfeaff, { roughness: 0.25, emissive: 0x16384d }), 70);
+    for (let k = 0; k < 70; k++) {
+      const a = (k / 70) * Math.PI * 2, r = 135 + rand() * 20, h = 14 + rand() * 22;
+      M.compose(new THREE.Vector3(35 + Math.sin(a) * r, h / 2, 5 + Math.cos(a) * r * 1.1), Q.setFromAxisAngle(Y, a), new THREE.Vector3(18 + rand() * 10, h, 10));
+      ice.setMatrixAt(k, M);
+    }
+    scene.add(ice);
+    const mtn = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), flat(0xdfeefa), 18);
+    for (let k = 0; k < 18; k++) {
+      const a = (k / 18) * Math.PI * 2, r = 210, h = 60 + rand() * 50;
+      M.compose(new THREE.Vector3(35 + Math.sin(a) * r, h / 2, 5 + Math.cos(a) * r), Q.identity(), new THREE.Vector3(55, h, 55));
+      mtn.setMatrixAt(k, M);
+    }
+    scene.add(mtn);
+  }
+
+  // ------------------------------------------------ karts
+  function buildKart(color, driverColor) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 2.3), flat(new THREE.Color(color).getHex(), { roughness: 0.5 }));
+    body.position.y = 0.45;
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 0.7), flat(new THREE.Color(color).getHex(), { roughness: 0.5 }));
+    nose.position.set(0, 0.4, 1.35);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.5), flat(0x1b2336));
+    seat.position.set(0, 0.8, -0.55);
+    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.4), flat(0x1b2336));
+    spoiler.position.set(0, 1.05, -1.1);
+    g.add(body, nose, seat, spoiler);
+    const wheels = [];
+    for (const [x, z] of [[-0.78, 0.8], [0.78, 0.8], [-0.78, -0.8], [0.78, -0.8]]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.3, 10), flat(0x141418));
+      w.rotation.z = Math.PI / 2;
+      w.position.set(x, 0.32, z);
+      g.add(w);
+      wheels.push(w);
+    }
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 8), glow(0x7fe8ff, { transparent: true, opacity: 0.9 }));
+    flame.rotation.x = -Math.PI / 2;
+    flame.position.set(0, 0.5, -1.55);
+    flame.visible = false;
+    g.add(flame);
+    scene.add(g);
+    return { g, wheels, flame, driverColor };
+  }
+  const me = buildKart('#e0283a');
+  const rivals = RIVALS.map((r) => buildKart(r.color, r.color));
+  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.48); l.position.set(0, 0.5, -0.35); me.g.add(l); }).catch(() => {});
+  ctx.loadGLB('lofi_far.glb').then((g) => {
+    rivals.forEach((k) => {
+      const l = g.scene.clone(true);
+      const tint = new THREE.Color(k.driverColor).lerp(new THREE.Color(0xffffff), 0.45);
+      l.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: tint, vertexColors: !!o.geometry.attributes.color, roughness: 0.85 }); });
+      l.scale.setScalar(0.48);
+      l.position.set(0, 0.5, -0.35);
+      k.g.add(l);
+    });
+  }).catch(() => {});
+  // drift sparks
+  const SPARK = 120;
+  const sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), glow(0xffffff), SPARK);
+  sparks.frustumCulled = false;
+  scene.add(sparks);
+  const sp = Array.from({ length: SPARK }, () => ({ p: new THREE.Vector3(0, -99, 0), v: new THREE.Vector3(), life: 0 }));
+  let spI = 0;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
+
+  // ------------------------------------------------ the HUD
+  style.textContent = `
+    #ride .yk-place { position: absolute; left: 22px; top: 18px; font-family: 'Lilita One', sans-serif; font-size: 64px; line-height: 1; color: #fff; -webkit-text-stroke: 9px #0b1022; paint-order: stroke fill; text-shadow: 5px 5px 0 #0b1022; }
+    #ride .yk-place small { font-size: 26px; color: #ffd25a; margin-left: 6px; }
+    #ride .yk-lap { position: absolute; left: 24px; top: 92px; padding: 4px 12px; font-family: 'Lilita One', sans-serif; font-size: 20px; background: rgba(11,16,34,.82); border: 2px solid #0b1022; border-radius: 10px; box-shadow: 0 0 0 2px #e0283a; }
+    #ride .yk-map { position: absolute; right: 16px; top: 64px; width: 170px; height: 170px; background: rgba(11,16,34,.78); border: 2px solid #0b1022; border-radius: 16px; box-shadow: 0 0 0 2px #3b4d7c; }
+    #ride .yk-dash { position: absolute; right: 20px; bottom: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    #ride .yk-speed { font-family: 'Lilita One', sans-serif; font-size: 54px; line-height: 1; color: #fff; -webkit-text-stroke: 8px #0b1022; paint-order: stroke fill; }
+    #ride .yk-speed small { font-size: 18px; color: #a9b8d8; margin-left: 4px; }
+    #ride .yk-drift { width: 200px; height: 14px; border-radius: 99px; background: #0b1022; border: 2px solid #0b1022; overflow: hidden; }
+    #ride .yk-drift i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4fb3ff, #ff9a3a 60%, #c85aff); }
+    #ride .yk-lights { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; gap: 14px; padding: 12px 16px; background: #141c33; border: 3px solid #0b1022; border-radius: 18px; box-shadow: 0 0 0 3px #e0283a; }
+    #ride .yk-lights.hidden { display: none; }
+    #ride .yk-lights i { width: 44px; height: 44px; border-radius: 50%; background: #3a1418; border: 3px solid #0b1022; }
+    #ride .yk-lights i.on { background: #ff3a4a; box-shadow: 0 0 22px #ff3a4a; }
+    #ride .yk-lights.go i { background: #3aff7a; box-shadow: 0 0 22px #3aff7a; }
+    #ride .yk-msg { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-family: 'Lilita One', sans-serif; font-size: 64px; color: #fff; -webkit-text-stroke: 9px #0b1022; paint-order: stroke fill; text-shadow: 5px 5px 0 #0b1022; opacity: 0; pointer-events: none; white-space: nowrap; }
+    #ride .yk-msg.on { opacity: 1; animation: rpIn .3s; }
+    #ride .yk-msg.title { color: #ffd25a; font-size: clamp(48px, 9vw, 96px); }
+    #ride .yk-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 7px 16px; font-weight: 800; font-size: 15px; background: rgba(11,16,34,.75); border-radius: 99px; white-space: nowrap; }
+    #ride .yk-hint kbd { font-family: var(--pix); font-size: 10px; padding: 1px 5px; background: #fff; color: #1b2336; border-radius: 3px; margin-right: 4px; }
+    @media (max-width: 700px) { #ride .yk-map { width: 120px; height: 120px; } #ride .yk-place { font-size: 46px; } }
+  `;
+  el.innerHTML = `
+    <div class="yk-place">6<small>th</small></div>
+    <div class="yk-lap">LAP 1/${LAPS}</div>
+    <canvas class="yk-map" width="340" height="340"></canvas>
+    <div class="yk-dash"><div class="yk-speed">0<small>km/h</small></div><div class="yk-drift"><i></i></div></div>
+    <div class="yk-lights hidden"><i></i><i></i><i></i></div>
+    <div class="yk-msg"></div>
+    <div class="yk-hint"></div>`;
+  const q = (s) => el.querySelector(s);
+  const placeEl = q('.yk-place'), lapEl = q('.yk-lap'), mapC = q('.yk-map'), mg = mapC.getContext('2d'), speedEl = q('.yk-speed'), driftEl = q('.yk-drift i'), lights = q('.yk-lights'), msg = q('.yk-msg'), hint = q('.yk-hint');
+  // the minimap: the track outline, drawn once
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const p of P) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minZ = Math.min(minZ, p[1]); maxZ = Math.max(maxZ, p[1]); }
+  const sc = 280 / Math.max(maxX - minX, maxZ - minZ), mx = (x) => 30 + (x - minX) * sc, mz = (z) => 310 - (z - minZ) * sc;
+  const drawMap = (s) => {
+    mg.clearRect(0, 0, 340, 340);
+    mg.lineJoin = 'round';
+    for (const [w, c] of [[22, '#0b1022'], [14, '#6f7d92']]) {
+      mg.strokeStyle = c; mg.lineWidth = w; mg.beginPath();
+      P.forEach((p, i) => (i ? mg.lineTo(mx(p[0]), mz(p[1])) : mg.moveTo(mx(p[0]), mz(p[1]))));
+      mg.closePath(); mg.stroke();
+    }
+    if (!s) return;
+    s.rivals.forEach((r, k) => { mg.fillStyle = RIVALS[k].color; mg.beginPath(); mg.arc(mx(r.x), mz(r.z), 9, 0, 7); mg.fill(); });
+    mg.fillStyle = '#fff'; mg.strokeStyle = '#e0283a'; mg.lineWidth = 5; mg.beginPath(); mg.arc(mx(s.p.x), mz(s.p.z), 12, 0, 7); mg.fill(); mg.stroke();
+  };
+  drawMap(null);
+  const flash = (text, color = '#fff', ms = 1100) => { msg.textContent = text; msg.style.color = color; msg.className = 'yk-msg on'; clearTimeout(flash.t); flash.t = setTimeout(() => (msg.className = 'yk-msg'), ms); };
+
+  function event(e, s) {
+    if (e === 'go') { sfx.fanfare(); lights.classList.add('go'); setTimeout(() => lights.classList.add('hidden'), 700); flash('GO!', '#3aff7a', 700); }
+    if (e === 'drift') sfx.whoosh();
+    if (e === 'turbo') { sfx.goldChime(); flash('TURBO!', '#7fe8ff', 600); }
+    if (e === 'pad') sfx.whoosh();
+    if (e === 'lap') { sfx.chime(); flash(s.p.lap === LAPS - 1 ? 'FINAL LAP!' : `LAP ${s.p.lap + 1}`, '#ffd25a'); }
+    if (e === 'bump') sfx.thud();
+    if (e === 'finish') { sfx.fanfare(); flash(`FINISH! ${ORD[s.place - 1]}`, s.place === 1 ? '#ffd25a' : '#fff', 2600); }
+    if (e === 'timeout') flash('TIME!', '#ff7a8a', 2000);
+  }
+
+  const place = (k, x, z, h, v, t, drift) => {
+    k.g.position.set(x, 0, z);
+    k.g.rotation.y = Math.atan2(h[0], h[1]) + drift;
+    for (const w of k.wheels) w.rotation.x += v * 0.05;
+  };
+  const camPos = new THREE.Vector3(), camAim = new THREE.Vector3();
+  let fovKick = 0, lastLight = -1, mapT = 0;
+
+  return {
+    scene, camera,
+    intro() {
+      flash('YETI KART', '#ffd25a', 99999);
+      msg.className = 'yk-msg title on';
+      hint.innerHTML = '<kbd>SPACE</kbd> start the race · <kbd>ESC</kbd> leave';
+      const s0 = game.create(() => 0.5);
+      place(me, s0.p.x, s0.p.z, s0.p.h, 0, 0, 0);
+      s0.rivals.forEach((r, k) => place(rivals[k], r.x, r.z, r.h, 0, 0, 0));
+      camPos.set(s0.p.x - s0.p.h[0] * 9, 4, s0.p.z - s0.p.h[1] * 9);
+    },
+    start() {
+      msg.className = 'yk-msg';
+      lights.className = 'yk-lights';
+      lights.querySelectorAll('i').forEach((i) => i.classList.remove('on'));
+      lastLight = -1;
+      hint.innerHTML = '<kbd>SPACE / ↑</kbd> gas · <kbd>← →</kbd> steer · hold <kbd>X</kbd> into a turn to drift, let go to boost · <kbd>↓</kbd> brake';
+    },
+    event,
+    summary(s) {
+      return `<p class="rr-line">${s.finish ? `Finished <b>${ORD[s.place - 1]}</b> in ${(s.finish / 60).toFixed(2)} s` : 'Out of time'} · ${LAPS} laps of the Glacier Raceway</p>`;
+    },
+    update(dt, t, s, phase) {
+      const p = s.p;
+      const drift = p.drift ? -p.dsign * 0.35 : 0;
+      place(me, p.x, p.z, p.h, p.v, t, drift);
+      s.rivals.forEach((r, k) => place(rivals[k], r.x, r.z, r.h, r.v, t, 0));
+      me.flame.visible = p.boost > 0;
+      me.flame.scale.setScalar(0.8 + Math.random() * 0.5);
+      // sparks from the back wheels while drifting: blue, then orange, then purple
+      if (p.drift && p.v > 8) for (let k = 0; k < 2; k++) {
+        const b = sp[spI++ % SPARK];
+        const side = k ? 0.8 : -0.8;
+        b.p.set(p.x - p.h[0] * 1 + p.h[1] * side, 0.2, p.z - p.h[1] * 1 - p.h[0] * side);
+        b.v.set((Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3);
+        b.life = 0.35;
+        sparks.setColorAt(spI % SPARK, col.setHex(p.charge > 140 ? 0xc85aff : p.charge > 50 ? 0xff9a3a : 0x4fb3ff));
+      }
+      for (let i = 0; i < SPARK; i++) {
+        const b = sp[i];
+        if (b.life <= 0) { M.makeScale(0, 0, 0); sparks.setMatrixAt(i, M); continue; }
+        b.life -= dt; b.v.y -= 9 * dt; b.p.addScaledVector(b.v, dt);
+        M.compose(b.p, Q.identity(), S.setScalar(b.life * 3)); sparks.setMatrixAt(i, M);
+      }
+      sparks.instanceMatrix.needsUpdate = true;
+      if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
+      // the chase camera
+      const behind = phase === 'play' ? 6.5 + Math.min(3, p.v * 0.08) : 9;
+      camPos.lerp(new THREE.Vector3(p.x - p.h[0] * behind, 2.8, p.z - p.h[1] * behind), Math.min(1, dt * 5));
+      camAim.set(p.x + p.h[0] * 6, 1.2, p.z + p.h[1] * 6);
+      camera.position.copy(camPos);
+      camera.lookAt(camAim);
+      fovKick += ((p.boost > 0 ? 12 : 0) + Math.max(0, p.v - 15) * 0.4 - fovKick) * Math.min(1, dt * 4);
+      camera.fov = 62 + fovKick;
+      // the HUD
+      if (phase === 'play' && s.phase === 'grid') {
+        const n = Math.min(3, Math.floor(s.t / 40) + 1);
+        if (n !== lastLight) { lastLight = n; lights.querySelectorAll('i').forEach((i, k) => i.classList.toggle('on', k < n)); sfx.tick(false); }
+      }
+      placeEl.innerHTML = `${s.place}<small>${ORD[s.place - 1].slice(-2)}</small>`;
+      lapEl.textContent = `LAP ${Math.min(LAPS, Math.max(1, p.lap + 1))}/${LAPS}`;
+      speedEl.innerHTML = `${Math.round(Math.abs(p.v) * 3.6)}<small>km/h</small>`;
+      driftEl.style.width = `${(p.charge / 180) * 100}%`;
+      if ((mapT += dt) > 0.066) { mapT = 0; drawMap(s); }
+    },
+    dispose() {
+      style.remove();
+      el.innerHTML = '';
+      scene.traverse((o) => { if (o.isMesh) o.geometry?.dispose(); });
+    },
+  };
+}

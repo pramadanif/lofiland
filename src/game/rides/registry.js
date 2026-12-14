@@ -15,8 +15,8 @@ export const ICON_PAL = {
 export const RIDES = [
   {
     id: 'yeti-kart', name: 'YETI KART', title: 'Yeti Kart', tagline: 'Drift, boost, throw snowballs!', color: '#e0283a', accent: '#ffd25a',
-    desc: 'High-speed kart racing round a glacier cavern with Lofi and the Mystic Yetis. Three laps, drift boosts, snowballs, and a ghost of the fastest lap on Sui to beat.',
-    tags: ['Racing', '3 laps', 'Ghost on Walrus'], open: false,
+    desc: 'High-speed kart racing round the Glacier Raceway with Lofi and five Mystic Yetis. Three laps, drift boosts and ice boost pads, and every finishing time is replay-checked before it goes on Sui.',
+    tags: ['Racing', '3 laps', '5 rivals'], open: true,
     icon: [
       '........nnnnnn..........',
       '.......nwwwwwwn.........',

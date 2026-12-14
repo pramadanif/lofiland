@@ -14,6 +14,7 @@ const STEP = 1 / 60;
 const MODULES = {
   'walrus-fishing': () => import('./walrus/ride.js'),
   'cave-tycoon': () => import('./cave-tycoon/ride.js'),
+  'yeti-kart': () => import('./yeti-kart/ride.js'),
 };
 const KEYS = {
   Space: BTN.A, KeyZ: BTN.A, KeyJ: BTN.A, Enter: BTN.A, KeyX: BTN.B, KeyK: BTN.B,

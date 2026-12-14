@@ -2,5 +2,6 @@
 // score server imports to replay a session before it signs (src/app/api/attest).
 import walrusFishing from './walrus/fishing.js';
 import caveTycoon from './cave-tycoon/rules.js';
+import yetiKart from './yeti-kart/rules.js';
 
-export default [walrusFishing, caveTycoon];
+export default [walrusFishing, caveTycoon, yetiKart];
