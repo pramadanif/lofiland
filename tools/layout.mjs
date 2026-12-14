@@ -181,7 +181,7 @@ export const LANDS = [
   { id: 'festival', name: 'Festival Grounds', center: [0, 46], r: 22, color: '#9a4ae0' },
   { id: 'coaster', name: 'Avalanche Coaster', center: [-15, 44], r: 10, color: '#e0a050' },
   { id: 'race', name: 'Sleigh Race', center: RACE.center, r: 11, color: '#9a4ae0' },
-  { id: 'stage', name: 'Festival Plaza', center: STAGE, r: 5.5, color: '#f2b632' },
+  { id: 'stage', name: 'Big Top Promenade', center: STAGE, r: 5.5, color: '#f2b632' },
   { id: 'wheel', name: 'Glow Wheel', center: WHEEL.pos, r: 6, color: '#ff8fc8' },
 ];
 const land = (id) => LANDS.find((l) => l.id === id).center;
@@ -561,21 +561,9 @@ for (const zz of [34, 43, 51]) place('kn:bench', -2.3, zz, { scale: KIT, rot: Ma
 for (const [x, zz] of [[-2.3, 31.6], [2.4, 36.4], [-2.3, 48.6]]) place('kn:trash', x, zz, { scale: KIT });
 for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp', sd * 2.05, zz, { scale: 0.8, rot: sd * Math.PI / 2 });
 
-// ---------------------------------------------------------------- festival stage
-// the boulevard's end: an arch into a round plaza and the stage facing it,
-// flanked by two big trees
-{
-  const [sx, sz] = STAGE;
-  place('tv:festival_arch', sx, sz - 4.6, { scale: 1.15 });
-  // an open plaza: nothing tall blocks the view down the boulevard to the Arena District
-  for (const sd of [-1, 1]) {
-    place('xmas_tree_medium', sx + sd * 6, sz + 2.6, { scale: 1.5 });
-    place('presents_pile_small', sx + sd * 4.6, sz + 3.6, { rot: sd, scale: 1.3 });
-    place('lantern_post', sx + sd * 3.3, sz - 3, { rot: sd, scale: 0.6 });
-  }
-  place('snowman_earmuffs', sx - 4.4, sz - 1, { rot: Math.PI / 2, scale: 0.75 });
-  place('snowman_small_beanie', sx + 4.4, sz - 1, { rot: -Math.PI / 2, scale: 0.75 });
-}
+// ---------------------------------------------------------------- the promenade
+// the boulevard's end is left open: nothing stands between it and the Arena
+// District gate, so the Big Top shows the whole way up
 
 // ---------------------------------------------------------------- Arena District
 // lamps down the avenue and round the Big Top's promenade, lanterns at the
@@ -743,7 +731,7 @@ export const SIGNS = [
   sign('Merry Christmas, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
   sign('Festival Grounds', 1.9, 27.8, { rot: 0 }),
   sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
-  sign('Festival Plaza', 2.4, 55.6, { rot: Math.PI / 2 }),
+  sign('Big Top Promenade', 2.4, 55.6, { rot: Math.PI / 2 }),
   sign('Avalanche Coaster', -5.4, 28.2, { rot: 0, w: 2.2 }),
   sign('Lofiland', 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
 ];
