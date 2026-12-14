@@ -12,7 +12,7 @@ export function createChatter(ctx, fun) {
     () => 'Gift Catch at the Christmas Market is my favourite. Golden stars are worth 5!',
     () => 'Snowball Smash is over at the Snowball Yard. Click the targets, fast!',
     () => 'Have you ridden the Avalanche? Hop on at the coaster station!',
-    () => 'Golden snowflakes are worth five. They hide in the corners of the Den.',
+    () => 'Golden snowflakes are worth five. They hide in the corners of Lofiland.',
     () => 'Light the Well of Light! Lofi Foundation has built 12 real wells.',
     () => 'The Gift Shop on Main Street sells hats. I’m saving up for the crown…',
     () => `Nice ${fun.economy.st.hat ? 'hat' : 'fur'}, Lofi! ${fun.economy.st.hat ? 'Where did you get it?' : 'You should get a hat at the Gift Shop.'}`,

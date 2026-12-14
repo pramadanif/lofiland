@@ -124,7 +124,7 @@ export function createRideRuntime(ctx, fun) {
     else delete runs[ride.id];
     st.result = { score, record, reward, best: Math.max(best, score) };
     if (score > 0) fun.onScore?.({ id: ride.id, name: ride.name, score, record });
-    if (record && score > 0) fun.share?.remember(`New best: ${score} at ${ride.title}`, `New best of ${score} at ${ride.title} in Lofi's Winter Den`);
+    if (record && score > 0) fun.share?.remember(`New best: ${score} at ${ride.title}`, `New best of ${score} at ${ride.title} in Lofiland`);
     fetchSeed(ride.id);
     renderResult();
     record ? sfx.fanfare() : sfx.chime();

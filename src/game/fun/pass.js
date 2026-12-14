@@ -75,7 +75,7 @@ export function createPass(ctx, fun) {
     const tier = lights === null ? 0 : tierOf(lights), next = MILESTONES[tier], prev = MILESTONES[tier - 1]?.at ?? 0;
     const pct = next && lights !== null ? Math.round(((lights - prev) / (next.at - prev)) * 100) : 100;
     const steps = MILESTONES.map((m, i) => `<li class="${i < tier ? 'done' : i === tier ? 'next' : ''}"><b>${m.at}</b> ${m.name} <small>${m.what}</small></li>`).join('');
-    return `<h4>THE DEN GLOWS TOGETHER <small>every light on Sui moves everyone closer</small></h4>
+    return `<h4>LOFILAND GLOWS TOGETHER <small>every light on Sui moves everyone closer</small></h4>
     <div class="meter"><i style="width:${pct}%"></i><span>${next ? `${lights ?? '–'} / ${next.at} · next: ${next.name}` : 'every milestone reached'}</span></div>
     <ul class="steps">${steps}</ul>
     <div class="grid2">

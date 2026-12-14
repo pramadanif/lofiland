@@ -5,7 +5,7 @@ export default function ShareCard() {
     <div id="share" className="pxbox hidden">
       <div className="who">SHARE A MOMENT</div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img alt="Your Lofiglow moment" />
+      <img alt="Your Lofiland moment" />
       <div className="actions">
         <button type="button" data-act="post">POST ON X</button>
         <button type="button" data-act="save">SAVE IMAGE</button>

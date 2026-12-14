@@ -1,4 +1,4 @@
-// The 3D game: Lofi's Winter Den in three.js. startGame() builds the scene
+// The 3D game: Lofiland in three.js. startGame() builds the scene
 // from public/models (world.json + GLBs made by tools/), then runs the loop.
 // The loading screen, title screen and HUD are React components
 // (src/components); this module drives them through their element ids.
@@ -206,7 +206,7 @@ export async function startGame() {
 
   // ---------------------------------------------------------------- assets
   const manager = new THREE.LoadingManager();
-  const STEPS = [['habitat', 'Raising the ice cliff…'], ['lofi', 'Waking Lofi up…'], ['npc', 'Calling the Flurry…'], ['props', 'Decorating the Den…'], ['kenney', 'Building the Avalanche coaster…'], ['audio', 'Tuning the lofi radio…']];
+  const STEPS = [['habitat', 'Raising the ice cliff…'], ['lofi', 'Waking Lofi up…'], ['npc', 'Calling the Flurry…'], ['props', 'Decorating Lofiland…'], ['kenney', 'Building the Avalanche coaster…'], ['audio', 'Tuning the lofi radio…']];
   manager.onProgress = (url, loaded, total) => {
     const label = STEPS.find(([k]) => url.includes(k));
     window.__loading?.progress(loaded / Math.max(total, 24), label && label[1]);
@@ -946,8 +946,8 @@ export async function startGame() {
     const SLIDES = [
       { bg: ['#1d3f7a', '#2f6fc0'], draw: () => {
         icon('lofi', 14, 22, 3);
-        text("LOFI'S", 128, 16, 18, '#ffffff');
-        text('WINTER DEN', 128, 38, 18, '#ffd84a');
+        text('WELCOME TO', 128, 16, 14, '#ffffff');
+        text('LOFILAND', 128, 36, 22, '#ffd84a');
         text('welcome, Flurry!', 128, 64, 11, '#cfe6ff');
       } },
       { bg: ['#6a1d2a', '#b8323f'], draw: () => {
@@ -2259,7 +2259,7 @@ export async function startGame() {
         renderQuest('qWell');
         fun.fireworks.show([world.well[0], world.well[1] - 6], 6);
         fun.economy.earn(20, [world.well[0], 2.4, world.well[1]]);
-        toast('THE WELL OF LIGHT IS GLOWING', 'Every light in the Den stands for clean water. <b>Lofi Foundation</b> has built <b>12 wells</b> for 25,000+ people so far.', 6);
+        toast('THE WELL OF LIGHT IS GLOWING', 'Every light in Lofiland stands for clean water. <b>Lofi Foundation</b> has built <b>12 wells</b> for 25,000+ people so far.', 6);
       },
     });
 
@@ -2299,7 +2299,7 @@ export async function startGame() {
           popped.set(i, t);
           store();
           renderQuest('qDrops');
-          if (save.drops.length === DROPS.length) { sfx('sfx-victory'); toast('ALL GLOW DROPS FOUND', 'The whole Den is shining. Thank you for lighting up the Flurry! ✦', 6); }
+          if (save.drops.length === DROPS.length) { sfx('sfx-victory'); toast('ALL GLOW DROPS FOUND', 'All of Lofiland is shining. Thank you for lighting up the Flurry! ✦', 6); }
           else sfx('sfx-item');
         });
 
@@ -2447,13 +2447,13 @@ export async function startGame() {
   // the event runs Dec 13-24; before it starts, show the dates rather than a countdown
   document.querySelector('.ribbon').textContent = dayIdx < 0 ? '✦ 12 DAYS OF FLURRY · DEC 13–24 ✦' : dayIdx < 12 ? `✦ DAY ${dayIdx + 1} OF 12 ✦` : '✦ THANK YOU, FLURRY ✦';
   const PAGES = {
-    well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every ornament you hang lights up the Den, and the <b>Well of Light</b> sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
+    well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every ornament you hang lights up Lofiland, and the <b>Well of Light</b> sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
       <div class="stats"><div><b>$230K+</b>raised</div><div><b>12</b>water wells</div><div><b>25,000+</b>people with clean water</div></div>
       <a class="pxbtn" href="https://donate.lofifoundation.com/" target="_blank" rel="noopener">💧 DONATE NOW ↗</a>
       <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. In-game donations open with the event on Dec 13.</div>`],
     how: ['HOW TO PLAY', false, `<kbd>W A S D</kbd> walk &nbsp; <kbd>SHIFT</kbd> run &nbsp; <kbd>SPACE</kbd> jump &nbsp; <kbd>E</kbd> use &nbsp; <kbd>V</kbd> first / third person<br />
       Not sure what to do? Follow the <b>gold arrow</b>: the bar at the top always shows your next step and how far away it is, and the star on the minimap marks the spot. Light the <b>Well of Light</b>, collect ❄ snowflakes, play the minigames, buy hats at the Gift Shop, then hunt down all twelve <b>Glow Drops</b>.<br />
-      Past the stage lies the <b>Arena District</b>: games built by the community, the <b>Lofi Arcade</b>, the <b>Giant Claw</b>, and the <b>Lofi Big Top</b>, the world of Lofi under one roof. <kbd>G</kbd> opens the Ride Pass to the Mystic Games caves, <kbd>TAB</kbd> opens your Den Pass, <kbd>K</kbd> shares a moment, and the Sui panel keeps your wins on chain, with the gas paid by us.`],
+      Past the stage lies the <b>Arena District</b>: games built by the community, the <b>Lofi Arcade</b>, the <b>Giant Claw</b>, and the <b>Lofi Big Top</b>, the world of Lofi under one roof. <kbd>G</kbd> opens the Ride Pass to the Mystic Games caves, <kbd>TAB</kbd> opens your Lofiland Pass, <kbd>K</kbd> shares a moment, and the Sui panel keeps your wins on chain, with the gas paid by us.`],
     credits: ['CREDITS', false, `Made for <b>CLAY Hackathon III</b> on Sui. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made entry.<br />
       Props, buildings and penguins: ZaddyFi, Makovice, Kenney (CC0) · Music: PghNerd, Fablefly · Sound: Spaceyyy, Anipixels.`],
   };

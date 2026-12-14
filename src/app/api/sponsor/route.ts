@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   const commands = tx.getData().commands;
   const ok = commands.length > 0 && commands.every((c) => c.$kind === 'MoveCall' && c.MoveCall
     && PACKAGES.has(c.MoveCall.package) && ALLOWED.has(`${c.MoveCall.module}::${c.MoveCall.function}`));
-  if (!ok) return fail('only the Den\'s own calls are sponsored');
+  if (!ok) return fail('only Lofiland\'s own calls are sponsored');
 
   const who = sender.toLowerCase(), day = new Date().toISOString().slice(0, 10);
   const ip = `ip:${(req.headers.get('x-forwarded-for') || 'local').split(',')[0].trim()}`;

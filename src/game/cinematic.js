@@ -4,11 +4,13 @@
 //   2. The TV on the wall cuts to BREAKING NEWS on LOFI NEWS 24: a Lofi anchor
 //      reports on families in Sindh walking for hours for water, with real
 //      photos from Lofi Foundation × Tayaba. Lofi turns to watch.
-//   3. He turns back to his computer: looks up the Foundation's water
-//      projects (a gallery of their photos), opens the donation dashboard,
-//      then calls the Flurry in a group chat, and together they set up the
-//      event: the 12 Days of Flurry, light the Well of Light. The camera
-//      pushes into the invite and the prologue whites out onto the Den.
+//   3. He turns back to his computer and draws a park: Lofiland, with the
+//      Well of Light in the middle and every ride round it (the coaster, the
+//      Glow Wheel, the Big Top, the arcade and the six Mystic Games caves),
+//      then how it runs on Sui (free to play, scores on chain, every light
+//      for Lofi Foundation's clean water), then calls the Flurry in a group
+//      chat to build it. The camera pushes into the grand-opening invite and
+//      the prologue whites out onto Lofiland.
 // The news is a second small set, rendered into the TV every frame.
 import { tone } from './fun/audio.js';
 
@@ -16,7 +18,7 @@ const CODE = `module lofi::well {
     use sui::coin::Coin;
     use sui::sui::SUI;
 
-    /// every light in the Den stands for clean water
+    /// every light in Lofiland stands for clean water
     public struct WellOfLight has key {
         id: UID,
         lights: u64,
@@ -28,6 +30,7 @@ const CODE = `module lofi::well {
     }
 }`;
 
+// Lofi Foundation × Tayaba photos (the news backdrops and the frame on the wall)
 const GALLERY = [
   ['building', 'Building a solar facility · Jacobabad'],
   ['facility', 'Lofi × Tayaba H2O Solar Facility'],
@@ -36,12 +39,28 @@ const GALLERY = [
   ['kharan', 'Killi Shaheedabad · Kharan'],
   ['wheel-man', 'H2O in action · Umerkot'],
 ];
+// the park Lofi draws: [label, icon, x, y] on the 1024 x 582 screen, in the order he adds them
+const PLAN = [
+  ['WELL OF LIGHT', '💧', 512, 330],
+  ['Santa Plaza', '🎄', 512, 430],
+  ['Avalanche coaster', '🎢', 300, 400],
+  ['Glow Wheel', '🎡', 700, 250],
+  ['Lofi Big Top', '🎪', 512, 165],
+  ['Lofi Arcade', '🕹️', 370, 200],
+  ['Giant Claw', '🧸', 655, 160],
+  ['Walrus Fishing', '🐟', 880, 330],
+  ['SUI Surfers', '🚂', 880, 450],
+  ['Cave Tycoon', '⛏️', 140, 300],
+  ['Mystic Dungeon', '🏰', 140, 420],
+  ['Jeet Escape', '🗝️', 160, 180],
+  ['Yeti Kart', '🏎️', 860, 160],
+];
 const CHAT = [
   [0.0, 'LOFI', 'Flurry! Families in Sindh still walk hours every day for water 💧'],
-  [1.6, 'LOFI', 'What if we light up the Den for them this Christmas? 🎄'],
-  [2.9, 'MINTY', "I'm in!! 🥶"],
-  [3.8, 'ROSIE', 'A Well of Light right in the middle of the Den?'],
-  [4.8, 'HONEY', '12 days, 12 Glow Drops, one big Well of Light ✨'],
+  [1.6, 'LOFI', "Let's build Lofiland: a park where every game helps light the Well of Light 🎢"],
+  [2.9, 'MINTY', "a WHOLE theme park?? I'm in 🥶"],
+  [3.8, 'ROSIE', 'Rides in the caves and a Big Top in the middle!'],
+  [4.8, 'HONEY', '12 Days of Flurry, one big Well of Light ✨'],
   [5.7, 'LILAC', "let's gooo"],
 ];
 const FRIEND = { MINTY: '#46c2b4', ROSIE: '#e486b0', HONEY: '#e0a050', LILAC: '#9a7ae0' };
@@ -441,38 +460,61 @@ export function createCinematic(ctx) {
           x += g.measureText(tok).width;
         }
       });
-    } else if (mode === 'gallery') {
-      browser(g, 'lofifoundation.com/project', 'Projects · Lofi Foundation');
-      g.fillStyle = '#1b2336'; g.font = 'bold 30px system-ui, sans-serif'; g.fillText('Real Work, Real Impact', 40, 126);
-      g.fillStyle = '#5b6884'; g.font = '18px system-ui, sans-serif'; g.fillText('Clean water projects with Tayaba Organisation · Sindh & Balochistan, Pakistan', 40, 154);
-      GALLERY.forEach(([key, cap], i) => {
-        if (i >= k) return;
-        const x = 40 + (i % 3) * 320, y = 176 + Math.floor(i / 3) * 200;
-        g.fillStyle = '#f2f4f8'; rr(g, x, y, 300, 186, 10); g.fill();
-        cover(g, photos[key], x + 6, y + 6, 288, 144);
-        g.fillStyle = '#1b2336'; g.font = '15px system-ui, sans-serif'; g.fillText(cap, x + 10, y + 172);
-      });
-    } else if (mode === 'donate') {
-      browser(g, 'donate.lofifoundation.com', 'Donation Dashboard');
-      g.fillStyle = '#1f7fc0'; g.fillRect(0, 78, 1024, 120);
-      g.fillStyle = '#fff'; g.font = 'bold 34px system-ui, sans-serif'; g.fillText('Lofi Foundation', 40, 132);
-      g.font = '20px system-ui, sans-serif'; g.fillText('Donate crypto with 100% transparency', 40, 166);
-      [['12', 'Water Wells Established'], ['25,000+', 'People with clean water'], ['$230K', 'Total Funds Raised']].forEach(([n, l], i) => {
+    } else if (mode === 'plan') {
+      // a blueprint: the grid, then the rides popping in one by one with dotted paths to the Well
+      g.fillStyle = '#16407a'; g.fillRect(0, 0, 1024, 582);
+      g.strokeStyle = 'rgba(160,200,255,0.16)'; g.lineWidth = 1;
+      for (let x = 0; x <= 1024; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 582); g.stroke(); }
+      for (let y = 0; y <= 582; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
+      g.fillStyle = '#dff1ff'; g.font = 'bold 30px "Pixelify Sans", system-ui'; g.fillText('LOFILAND', 28, 46);
+      g.fillStyle = '#9fc4f0'; g.font = '18px system-ui, sans-serif'; g.fillText('park plan · v1 · every ride lights the Well', 186, 44);
+      g.strokeStyle = 'rgba(223,241,255,0.55)'; g.lineWidth = 3; rr(g, 70, 96, 884, 440, 40); g.stroke(); // the hills round the park
+      const shown = Math.max(0, Math.min(PLAN.length, Math.floor(k)));
+      const [, , wx, wy] = PLAN[0];
+      g.setLineDash([8, 8]); g.strokeStyle = 'rgba(255,210,90,0.7)'; g.lineWidth = 3;
+      for (let i = 1; i < shown; i++) { const [, , x, y] = PLAN[i]; g.beginPath(); g.moveTo(wx, wy); g.lineTo(x, y); g.stroke(); }
+      g.setLineDash([]);
+      g.textAlign = 'center';
+      for (let i = 0; i < shown; i++) {
+        const [label, icon, x, y] = PLAN[i], pop = Math.min(1, (k - i) * 3), well = i === 0;
+        const r = (well ? 46 : 32) * (0.6 + 0.4 * pop);
+        g.fillStyle = well ? '#ffd25a' : '#f4f8ff'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#0b1022'; g.lineWidth = 3; g.stroke();
+        g.font = `${Math.round(r * 1.05)}px system-ui, sans-serif`; g.fillText(icon, x, y + r * 0.38);
+        g.font = `bold ${well ? 20 : 16}px system-ui, sans-serif`;
+        g.lineWidth = 5; g.strokeStyle = '#16407a'; g.strokeText(label, x, y + r + 22);
+        g.fillStyle = well ? '#ffd25a' : '#e8f4ff'; g.fillText(label, x, y + r + 22);
+      }
+      g.textAlign = 'left';
+      // his pen moving to the next spot
+      const next = PLAN[Math.min(PLAN.length - 1, shown)], prev = PLAN[Math.max(0, shown - 1)], f = Math.min(1, k - Math.floor(k) + (shown >= PLAN.length ? 1 : 0));
+      const mx = lerp(prev[2], next[2], f) + 18, my = lerp(prev[3], next[3], f) + 18;
+      g.fillStyle = '#ffd25a'; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + 8, my + 22); g.lineTo(mx - 2, my + 18); g.closePath(); g.fill();
+    } else if (mode === 'sui') {
+      browser(g, 'lofiland · how it works', 'Lofiland on Sui');
+      g.fillStyle = '#1f5fc0'; g.fillRect(0, 78, 1024, 104);
+      g.fillStyle = '#fff'; g.font = 'bold 34px system-ui, sans-serif'; g.fillText('Lofiland on Sui', 40, 130);
+      g.font = '20px system-ui, sans-serif'; g.fillText('A theme park where every light stands for clean water', 40, 162);
+      const cards = [
+        ['🎟️', 'Free to play', 'No wallet needed. Sign in with Google when you want to keep things.'],
+        ['🏆', 'Scores on Sui', 'Every run is replayed by the game, then posted to its board on chain.'],
+        ['💧', 'The Well of Light', 'Every light goes to Lofi Foundation: 12 wells, 25,000+ people so far.'],
+      ];
+      cards.forEach(([icon, title, line], i) => {
+        if (i > k * 1.6) return;
         const x = 40 + i * 320;
-        g.fillStyle = '#f2f6fb'; rr(g, x, 222, 296, 128, 12); g.fill();
-        g.fillStyle = '#1f7fc0'; g.font = 'bold 46px system-ui, sans-serif'; g.fillText(n, x + 22, 286);
-        g.fillStyle = '#5b6884'; g.font = '18px system-ui, sans-serif'; g.fillText(l, x + 22, 322);
+        g.fillStyle = '#f2f6fb'; rr(g, x, 206, 296, 186, 14); g.fill();
+        g.font = '40px system-ui, sans-serif'; g.fillText(icon, x + 22, 260);
+        g.fillStyle = '#1b2336'; g.font = 'bold 24px system-ui, sans-serif'; g.fillText(title, x + 22, 302);
+        g.fillStyle = '#5b6884'; g.font = '16px system-ui, sans-serif';
+        wrapText(g, line, 250).forEach((l, j) => g.fillText(l, x + 22, 330 + j * 22));
       });
-      g.fillStyle = '#5b6884'; g.font = '18px system-ui, sans-serif'; g.fillText('Or send SUI / USDC directly to  0xb1a9…e69c', 40, 392);
-      const pulse = 1;
-      g.save(); g.translate(512, 470); g.scale(pulse, pulse);
-      g.fillStyle = '#2aa860'; rr(g, -150, -34, 300, 68, 34); g.fill();
-      g.fillStyle = '#fff'; g.font = 'bold 28px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('💧 Donate Now', 0, 10); g.textAlign = 'left';
-      g.restore();
-      // the mouse pointer drifts onto the button
-      const f = Math.min(1, Math.max(0, k));
-      const mx = lerp(820, 560, f), my = lerp(260, 482, f);
-      g.fillStyle = '#1b2336'; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx, my + 26); g.lineTo(mx + 7, my + 20); g.lineTo(mx + 18, my + 20); g.closePath(); g.fill();
+      // the Well of Light filling up as the plan comes together
+      const fill = Math.min(1, Math.max(0, (k - 1.2) / 2.4));
+      g.fillStyle = '#5b6884'; g.font = '18px system-ui, sans-serif'; g.fillText('Lights on the Well, shared by everyone in the park', 40, 438);
+      g.fillStyle = '#e3e9f2'; rr(g, 40, 452, 944, 30, 15); g.fill();
+      g.fillStyle = '#ffc23a'; rr(g, 40, 452, Math.max(30, 944 * fill), 30, 15); g.fill();
+      g.fillStyle = '#1b2336'; g.font = 'bold 18px system-ui, sans-serif'; g.fillText(`✦ ${Math.round(fill * 100)} lights`, 56, 474);
     } else if (mode === 'chat') {
       g.fillStyle = '#eef3fa'; g.fillRect(0, 0, 1024, 582);
       g.fillStyle = '#1f7fc0'; g.fillRect(0, 0, 1024, 76);
@@ -518,12 +560,12 @@ export function createCinematic(ctx) {
       g.textAlign = 'center';
       g.fillStyle = '#e0283a'; rr(g, 362, 50, 300, 44, 8); g.fill();
       g.fillStyle = '#fff'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText("YOU'RE INVITED", 512, 80);
-      g.fillStyle = '#fff'; g.font = 'bold 64px "Pixelify Sans", system-ui'; g.fillText('12 DAYS OF FLURRY', 512, 186);
-      g.fillStyle = '#ffd25a'; g.font = 'bold 36px "Pixelify Sans", system-ui'; g.fillText("Lofi's Winter Den · Dec 13–24", 512, 244);
-      g.fillStyle = '#bfefff'; g.font = '30px system-ui, sans-serif'; g.fillText('💧 Light the Well of Light together', 512, 316);
-      g.fillStyle = '#e8f1ff'; g.font = '24px system-ui, sans-serif'; g.fillText('Every light we hang stands for clean water', 512, 360);
-      g.fillStyle = '#2aa860'; rr(g, 332, 420, 360, 62, 31); g.fill();
-      g.fillStyle = '#fff'; g.font = 'bold 26px system-ui, sans-serif'; g.fillText('✓ Event created · 5 going', 512, 461);
+      g.fillStyle = '#ffd25a'; g.font = 'bold 84px "Pixelify Sans", system-ui'; g.fillText('LOFILAND', 512, 190);
+      g.fillStyle = '#fff'; g.font = 'bold 34px "Pixelify Sans", system-ui'; g.fillText('Grand opening · 12 Days of Flurry · Dec 13–24', 512, 248);
+      g.fillStyle = '#bfefff'; g.font = '28px system-ui, sans-serif'; g.fillText('🎢 Rides, games and a Big Top, free to play', 512, 312);
+      g.fillStyle = '#e8f1ff'; g.font = '24px system-ui, sans-serif'; g.fillText('💧 Every light on the Well stands for clean water', 512, 356);
+      g.fillStyle = '#2aa860'; rr(g, 312, 420, 400, 62, 31); g.fill();
+      g.fillStyle = '#fff'; g.font = 'bold 26px system-ui, sans-serif'; g.fillText('✓ Park opening · 5 going', 512, 461);
       g.textAlign = 'left';
     }
     tex.needsUpdate = true;
@@ -550,10 +592,10 @@ export function createCinematic(ctx) {
     [13.4, 'Lofi Foundation and Tayaba have built solar water facilities. More villages are still waiting.'],
     [17.4, 'Lofi stopped typing.'],
     [21.8, ''],
-    [23.4, 'He looked up what the Flurry had already built together…'],
-    [28.8, '12 water wells. 25,000+ people with clean water. And more still waiting.'],
-    [33.2, 'So he called his friends.'],
-    [40.4, 'The 12 Days of Flurry were on.'],
+    [23.4, 'He opened a blank page and started drawing a park.'],
+    [28.8, 'Every ride, every game, every light: all of it for clean water.'],
+    [33.2, 'Then he called the Flurry.'],
+    [40.4, 'Lofiland was opening.'],
   ];
   const TURN_BACK = 21.5;
   const v = new THREE.Vector3(), la = new THREE.Vector3(), lb = new THREE.Vector3();
@@ -584,7 +626,7 @@ export function createCinematic(ctx) {
     // every frame while active, before the composer renders
     render(time) {
       if (!active) return;
-      if (t0 < 0) t0 = time;
+      if (t0 < 0) t0 = time - (window.__dbg?.cineSeek || 0); // ?debug: __dbg.cineSeek starts it that many seconds in
       const t = time - t0, b = built;
 
       // camera
@@ -611,8 +653,8 @@ export function createCinematic(ctx) {
 
       // the screen
       let mode = 'code', k = Math.min(CODE.length, Math.floor(Math.min(t, 6.6) * 70));
-      if (t >= 23) { mode = 'gallery'; k = Math.floor((t - 23.6) / 0.55) + 1; }
-      if (t >= 28.5) { mode = 'donate'; k = (t - 28.8) / 2.5; }
+      if (t >= 23) { mode = 'plan'; k = (t - 23.4) / 0.38; }
+      if (t >= 28.5) { mode = 'sui'; k = t - 28.7; }
       if (t >= 33) { mode = 'chat'; k = t - 33.4; }
       if (t >= 40) { mode = 'poster'; k = t - 40; }
       drawScreen(mode, k);

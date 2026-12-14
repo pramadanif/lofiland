@@ -31,7 +31,7 @@ export function createGuide(ctx, fun) {
     { title: 'Win a plush at the Giant Claw', where: () => [world.district.claw.center[0], world.district.claw.center[1] - 2.4], done: () => st.played.includes('giant-claw'),
       say: "Last one! Round the stage is the Arena District, where friends build new games. The Giant Claw's in the middle: 15 ❄ a go! 🧸" },
   ];
-  const FREE = { title: 'Find the Glow Drops ✦', say: "That's the Den! Now find all 12 Glow Drops. I'll point you to the nearest one. The parade comes round every few minutes too 🎉" };
+  const FREE = { title: 'Find the Glow Drops ✦', say: "That's Lofiland! Now find all 12 Glow Drops. I'll point you to the nearest one. The parade comes round every few minutes too 🎉" };
 
   // the marker over the target: a bobbing gold arrow and a ring on the ground
   const marker = new THREE.Group();

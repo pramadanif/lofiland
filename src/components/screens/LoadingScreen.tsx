@@ -6,9 +6,9 @@ export default function LoadingScreen() {
       <canvas id="loadArt" width={320} height={180} />
       <div id="loadInfo">
         <div className="logo">
-          LOFI<span className="glow">GLOW</span>
+          LOFI<span className="glow">LAND</span>
         </div>
-        <div className="sub">Lofi&apos;s Winter Den · 12 Days of Flurry</div>
+        <div className="sub">Lofi&apos;s theme park on Sui · 12 Days of Flurry</div>
         <div id="loadPanel">
           <div id="bar">
             <div id="barFill" />

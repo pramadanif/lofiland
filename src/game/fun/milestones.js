@@ -8,8 +8,8 @@ export const MILESTONES = [
   { at: 3, name: 'First Glow', what: 'an aurora rises over the ice mountain' },
   { at: 10, name: 'Bright Night', what: 'the aurora spreads across the sky' },
   { at: 25, name: 'Northern Lights', what: 'the aurora turns gold at the edges' },
-  { at: 50, name: 'Den Ablaze', what: 'the whole sky dances' },
-  { at: 100, name: 'A Light for Every Well', what: 'the Den shines as bright as it gets' },
+  { at: 50, name: 'Lofiland Ablaze', what: 'the whole sky dances' },
+  { at: 100, name: 'A Light for Every Well', what: 'Lofiland shines as bright as it gets' },
 ];
 export const tierOf = (n) => MILESTONES.filter((m) => n >= m.at).length;
 
@@ -58,7 +58,7 @@ export function createMilestones(ctx, fun) {
   const drawSign = () => {
     if (sign) scene.remove(sign);
     const next = MILESTONES[tier];
-    const text = lights === null ? '✦ THE DEN GLOWS TOGETHER' : next ? `✦ ${lights} ON SUI · ${next.at - lights} MORE: ${next.name.toUpperCase()}` : `✦ ${lights} LIGHTS ON SUI`;
+    const text = lights === null ? '✦ LOFILAND GLOWS TOGETHER' : next ? `✦ ${lights} ON SUI · ${next.at - lights} MORE: ${next.name.toUpperCase()}` : `✦ ${lights} LIGHTS ON SUI`;
     sign = labelSprite(THREE, text, { w: 5.4, color: '#bff5dc' });
     sign.position.set(world.well[0], 4.3, world.well[1]);
     scene.add(sign);
@@ -74,7 +74,7 @@ export function createMilestones(ctx, fun) {
       const m = MILESTONES[tier - 1];
       ctx.toast(`${m.name.toUpperCase()}!`, `${m.at} players have lit the Well of Light on Sui, so ${m.what}. Thank you, everyone 💧`, 6);
       fun.fireworks.show([world.well[0], world.well[1] - 8], 6);
-      fun.share?.remember(`${m.name}: ${m.at} lights on Sui`, `The Den reached ${m.name}: ${m.at} players lit the Well of Light on Sui`);
+      fun.share?.remember(`${m.name}: ${m.at} lights on Sui`, `Lofiland reached ${m.name}: ${m.at} players lit the Well of Light on Sui`);
     }
     shown = 1;
   }).catch(() => {});

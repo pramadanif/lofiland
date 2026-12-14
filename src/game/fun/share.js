@@ -41,7 +41,7 @@ export function createShare(ctx, fun) {
         g.fillText('GLOW', 36 + lw, H - 84);
         g.font = '600 24px "Pixelify Sans", monospace';
         g.fillStyle = '#cfe3ff';
-        g.fillText(noLig("Lofi's Winter Den · built on Sui"), 36, H - 40);
+        g.fillText(noLig("Lofiland · built on Sui"), 36, H - 40);
         g.textAlign = 'right';
         g.fillStyle = '#ffffff';
         g.font = '600 30px "Pixelify Sans", monospace';
@@ -58,9 +58,9 @@ export function createShare(ctx, fun) {
 
   const open = async () => {
     if (fun.games.active || !ctx.isStarted()) return;
-    const m = Date.now() < until && moment ? moment : { title: 'Out and about in the Den', tweet: "Out exploring Lofi's Winter Den" };
+    const m = Date.now() < until && moment ? moment : { title: 'Out and about in Lofiland', tweet: "Out exploring Lofiland" };
     card = await compose(m.title);
-    text = `${m.tweet} 🥶 Every light in the Den helps @lofitheyeti's Lofi Foundation build clean-water wells. Built on @SuiNetwork #LofiGlow`;
+    text = `${m.tweet} 🥶 Every light in Lofiland helps @lofitheyeti's Lofi Foundation build clean-water wells. Built on @SuiNetwork #Lofiland`;
     img.src = card;
     el.classList.remove('hidden');
     fun.lock.move = true;
@@ -73,7 +73,7 @@ export function createShare(ctx, fun) {
     if (b.dataset.act === 'save') {
       const a = document.createElement('a');
       a.href = card;
-      a.download = 'lofiglow.png';
+      a.download = 'lofiland.png';
       a.click();
     } else if (b.dataset.act === 'post') {
       const url = location.origin.includes('localhost') ? 'https://github.com/pramadanif/lofiglow' : location.origin;

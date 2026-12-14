@@ -7,7 +7,7 @@ export default function TitleScreen() {
       <div id="start" className="hidden">
         <div id="titleLogo">
           <div className="logo">
-            LOFI<span className="glow">GLOW</span>
+            LOFI<span className="glow">LAND</span>
           </div>
           <div className="ribbon">✦ 12 DAYS OF FLURRY ✦</div>
         </div>

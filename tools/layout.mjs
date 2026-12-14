@@ -1,4 +1,4 @@
-// Static world layout for Lofi's Winter Den, laid out like a theme park:
+// Static world layout for Lofiland, laid out like a theme park:
 // a hub (Santa Plaza) with the statue and the community tree, a wide ring
 // promenade round it (the Flurry Loop), and six lands outside the ring, each
 // gathered round one landmark you can see from the loop. Main Street runs
@@ -745,7 +745,7 @@ export const SIGNS = [
   sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
   sign('Festival Stage', 2.4, 55.6, { rot: Math.PI / 2 }),
   sign('Avalanche Coaster', -5.4, 28.2, { rot: 0, w: 2.2 }),
-  sign("Lofi's Winter Den", 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
+  sign('Lofiland', 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
 ];
 
 // ---------------------------------------------------------------- bunting

@@ -13,7 +13,7 @@ export function createWheelRide(ctx, wheel) {
     id: 'wheel', name: 'GLOW WHEEL', duration: null, lockMove: true, countdown: false,
     hint: 'Sit back and enjoy the view ✦',
     reward: () => 8,
-    resultText: () => 'What a view of the Den!',
+    resultText: () => 'What a view of Lofiland!',
     begin(api) {
       // the cabin closest to the bottom right now
       let best = Infinity;

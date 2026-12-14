@@ -35,7 +35,7 @@ export function createFun(ctx) {
   ctx.onLevelUp = (lv) => {
     fanfare();
     fireworks.burst(ctx.player.pos.x, 8, ctx.player.pos.z, 0xffd25a, 140, 8);
-    ctx.toast(`GLOW LEVEL ${lv}!`, 'The Den shines a little brighter. Keep collecting ❄ for new hats at the Gift Shop.', 3.5);
+    ctx.toast(`GLOW LEVEL ${lv}!`, 'Lofiland shines a little brighter. Keep collecting ❄ for new hats at the Gift Shop.', 3.5);
   };
   Object.assign(fun, { fireworks, economy });
   fun.shows = createShows(ctx, fireworks);

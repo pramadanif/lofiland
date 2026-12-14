@@ -336,7 +336,7 @@ export function createArcade(ctx, fun) {
     else delete runs[game.id];
     st.result = { score, record, reward, best: Math.max(prev, score) };
     if (score > 0) fun.onScore?.({ id: game.id, name: game.name, score, record });
-    if (record && score > 0) fun.share?.remember(`New best: ${score} at ${game.name}`, `New best of ${score} at ${game.name} in the Lofi Arcade, Lofi's Winter Den`);
+    if (record && score > 0) fun.share?.remember(`New best: ${score} at ${game.name}`, `New best of ${score} at ${game.name} in the Lofi Arcade, Lofiland`);
     fetchSeed(game); // ready for another go
     renderResult();
     record ? sfx.fanfare() : sfx.thud();

@@ -11,7 +11,7 @@ const FLEE = 3.2; // how close Lofi can get before they run
 export default defineArena({
   id: 'penguin-roundup',
   name: 'PENGUIN ROUND-UP',
-  author: 'Lofiglow team',
+  author: 'Lofiland team',
   description: 'Herd the runaway penguins into their igloo pen.',
   hint: 'Walk round behind the penguins to herd them into the pen',
   size: 6.5,

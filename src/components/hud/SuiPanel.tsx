@@ -11,7 +11,7 @@ export default function SuiPanel() {
         </div>
         <div id="suiConnect" />
         <div className="row">
-          <span>Den lights</span>
+          <span>Lofiland lights</span>
           <b id="suiLights">…</b>
         </div>
         <div className="row">
@@ -23,7 +23,7 @@ export default function SuiPanel() {
         <div id="suiNext" className="next hidden" />
         <a id="suiLast" className="last hidden" target="_blank" rel="noopener">last transaction ↗</a>
         <button id="passBtn" type="button" className="pass">
-          DEN PASS <kbd>TAB</kbd>
+          LOFILAND PASS <kbd>TAB</kbd>
         </button>
       </div>
       <div id="donate" className="pxbox hidden">
