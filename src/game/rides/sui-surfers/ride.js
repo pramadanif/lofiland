@@ -133,7 +133,7 @@ export function mount(ctx, { el, sfx }) {
   }
   scene.add(beds, rails);
   const dashG = new THREE.Group();
-  const SLEEPERS = 120, SL_DZ = 1.2;
+  const SLEEPERS = 165, SL_DZ = 1.2; // out past the fog (185 m), so the far end never blinks as they wrap
   const sleepers = new THREE.InstancedMesh(BOX, flat(0x5a3a22, { roughness: 1 }), SLEEPERS * 3);
   for (let k = 0; k < SLEEPERS; k++) for (let l = 0; l < 3; l++) put(sleepers, k * 3 + l, (l - 1) * LANE, 0.055, 12 - k * SL_DZ, 1.95, 0.07, 0.26);
   sleepers.frustumCulled = false;

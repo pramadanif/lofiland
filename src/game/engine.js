@@ -20,10 +20,10 @@ import { createDirector } from './director.js';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
-  // no MSAA on the canvas: every frame is drawn through the bloom chain's own targets,
-  // so canvas antialiasing would only cost memory and bandwidth without changing a pixel
+  // no MSAA on the canvas: every frame is drawn through the post chain, whose scene target
+  // is multisampled instead (see "post" below)
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
+  renderer.setPixelRatio(Math.min(1.25, devicePixelRatio)); // with 4x MSAA in the post chain, 1.25 looks as clean as 1.75 did without it
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
@@ -203,6 +203,19 @@ export async function startGame() {
   sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
   const SUN_OFFSET = new THREE.Vector3(6, 9, 8).multiplyScalar(2.2);
+  // the shadow box follows the camera, moved in whole shadow-map texels as the light sees
+  // them: moved any other way its edges crawl and shimmer as you walk
+  const SUN_F = SUN_OFFSET.clone().normalize().negate();
+  const SUN_R = new THREE.Vector3().crossVectors(SUN_F, new THREE.Vector3(0, 1, 0)).normalize();
+  const SUN_U = new THREE.Vector3().crossVectors(SUN_R, SUN_F).normalize();
+  const _sunAt = new THREE.Vector3();
+  const aimSun = (x, z) => {
+    const cam = sun.shadow.camera, texel = (cam.right - cam.left) / sun.shadow.mapSize.x;
+    _sunAt.set(x, 0, z);
+    const a = Math.round(_sunAt.dot(SUN_R) / texel) * texel, b = Math.round(_sunAt.dot(SUN_U) / texel) * texel, c = _sunAt.dot(SUN_F);
+    sun.target.position.copy(SUN_R).multiplyScalar(a).addScaledVector(SUN_U, b).addScaledVector(SUN_F, c);
+    sun.position.copy(sun.target.position).add(SUN_OFFSET);
+  };
 
   // ---------------------------------------------------------------- assets
   const manager = new THREE.LoadingManager();
@@ -1883,7 +1896,12 @@ export async function startGame() {
   scene.add(snow);
 
   // ---------------------------------------------------------------- post
-  const composer = new EffectComposer(renderer);
+  // the scene is drawn into a 4x multisampled target, so thin things (fences, rails, sleepers,
+  // poles, string lights) don't crawl and blink as the camera moves, and bloom has no flickering
+  // sub-pixel highlights to flare up. The rides draw through the same composer.
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(innerWidth, innerHeight);
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.4, 1.0);
@@ -2401,8 +2419,9 @@ export async function startGame() {
   // (never below 80% of a CSS pixel) until the frame rate holds near 60, and
   // creeps back up when there's room. Models, shadows and effects stay the
   // same; only the pixel count changes, and only as much as needed.
-  const PR_MAX = Math.min(1.75, devicePixelRatio), PR_MIN = Math.min(PR_MAX, 0.8);
-  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, lightShadows = false;
+  const PR_MAX = Math.min(1.25, devicePixelRatio), PR_MIN = Math.min(PR_MAX, 0.8);
+  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, lightShadows = false, drops = 0;
+  const warmUntil = performance.now() + 8000; // the first seconds compile shaders and stream models: they say nothing about speed
   const setPR = (v) => {
     pr = v;
     renderer.setPixelRatio(pr);
@@ -2416,11 +2435,13 @@ export async function startGame() {
     const fps = (adaptFrames * 1000) / span;
     adaptT = now;
     adaptFrames = 0;
-    if (document.hidden || span > 3000) return; // a backgrounded tab says nothing about speed
+    if (document.hidden || span > 3000 || now < warmUntil) return; // a backgrounded tab, or the warm-up, says nothing about speed
     // at the lowest resolution and still slow: a lighter shadow map is the one thing left to trade
     if (fps < 45 && pr <= PR_MIN && !lightShadows && ++slowSecs >= 4) { lightShadows = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-    if (fps < 52 && pr > PR_MIN) { setPR(Math.max(PR_MIN, pr - (fps < 40 ? 0.25 : 0.12))); lastDrop = now; goodSecs = 0; }
-    else if (fps > 58 && pr < PR_MAX) { if (++goodSecs >= (now - lastDrop < 20000 ? 8 : 4)) { setPR(Math.min(PR_MAX, pr + 0.1)); goodSecs = 0; } }
+    // a resolution change shows as a blink, so it changes rarely: down when it must, up only after
+    // a long smooth stretch, and never up again once it has had to come down twice
+    if (fps < 50 && pr > PR_MIN) { setPR(Math.max(PR_MIN, pr - (fps < 40 ? 0.25 : 0.15))); lastDrop = now; goodSecs = 0; drops++; }
+    else if (fps > 58 && pr < PR_MAX && drops < 2) { if (++goodSecs >= (now - lastDrop < 60000 ? 20 : 10)) { setPR(Math.min(PR_MAX, pr + 0.1)); goodSecs = 0; } }
     else goodSecs = 0;
   };
   renderer.setAnimationLoop(() => {
@@ -2431,8 +2452,7 @@ export async function startGame() {
     if (fun.arcade?.open || fun.rideRuntime?.active) { fun.presence?.update(t, dt); return; } // (a ride draws its own world)
     // keep the sun's shadow box centred on what the camera is looking at
     const focus = fun.camFocus || (!started ? START_SHOT.focus : view === 'fpp' || fun.camHold ? player.pos : controls.target); // a minigame camera follows Lofi's spot; the director tour, its shot; the title holds still so its shadows don't jump
-    sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z));
-    sun.position.copy(sun.target.position).add(SUN_OFFSET);
+    aimSun(focus.x, focus.z);
     festival.update(t, dt);
     twinkle.value = t;
     clouds.rotation.y = t * 0.004;
