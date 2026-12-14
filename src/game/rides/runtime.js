@@ -17,6 +17,7 @@ const MODULES = {
   'yeti-kart': () => import('./yeti-kart/ride.js'),
   'sui-surfers': () => import('./sui-surfers/ride.js'),
   'mystic-dungeon': () => import('./mystic-dungeon/ride.js'),
+  'jeet-escape': () => import('./jeet-escape/ride.js'),
 };
 const KEYS = {
   Space: BTN.A, KeyZ: BTN.A, KeyJ: BTN.A, Enter: BTN.A, KeyX: BTN.B, KeyK: BTN.B,

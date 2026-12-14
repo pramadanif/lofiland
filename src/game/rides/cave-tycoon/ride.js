@@ -25,7 +25,7 @@ export function mount(ctx, { el, sfx, fun }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0d18);
   scene.fog = new THREE.Fog(0x0a0d18, 14, 34);
-  const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 120);
   const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...o });
   const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
   const style = document.createElement('style');
@@ -40,9 +40,31 @@ export function mount(ctx, { el, sfx, fun }) {
 
   // ------------------------------------------------ the shaft: blocks, the wall behind, gems, boulders
   const N = W * VIEW;
+  // rock texture: speckles and a bevelled edge, tinted per block by its colour
+  const rockTex = (seed, bevel) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g = c.getContext('2d');
+    g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, 32, 32);
+    let r = seed;
+    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 90; i++) { const v = rnd() < 0.5 ? 150 : 255; g.fillStyle = `rgba(${v},${v},${v},0.5)`; g.fillRect(Math.floor(rnd() * 31), Math.floor(rnd() * 31), 2, 2); }
+    if (bevel) { g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(0, 0, 32, 2); g.fillRect(0, 0, 2, 32); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 30, 32, 2); g.fillRect(30, 0, 2, 32); }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    return t;
+  };
   const blockGeo = new THREE.BoxGeometry(0.98, 0.98, 1);
-  const blocks = new THREE.InstancedMesh(blockGeo, flat(0xffffff), N);
-  const back = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.4), flat(0xffffff, { roughness: 1 }), N);
+  const blocks = new THREE.InstancedMesh(blockGeo, flat(0xffffff, { map: rockTex(5, true) }), N);
+  const back = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.4), flat(0xffffff, { roughness: 1, map: rockTex(9, false) }), N);
+  // the mine's timbering: posts down both sides, cross beams on the back wall, and lanterns
+  const timber = flat(0x8a5a32, { map: rockTex(13, false) });
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 1, 0.3), timber, 2);
+  const beams = new THREE.InstancedMesh(new THREE.BoxGeometry(W - 1.6, 0.26, 0.22), timber, 8);
+  const lanterns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.3, 0.22), glow(0xffc870), 12);
+  const caps = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.1, 1.02), flat(0xf4f8ff, { roughness: 1 }), W);
+  for (const m of [posts, beams, lanterns, caps]) { m.frustumCulled = false; scene.add(m); }
   const gems = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.26, 0), glow(0xffffff), N);
   const boulders = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.46, 0), flat(0x8a8f9c), 64);
   for (const m of [blocks, back, gems, boulders]) { m.frustumCulled = false; scene.add(m); }
@@ -67,7 +89,7 @@ export function mount(ctx, { el, sfx, fun }) {
           blocks.setMatrixAt(n, M);
           blocks.setColorAt(n, col.setHex(COLORS[c]).multiplyScalar(shade(x, y)));
           if (GEM[c]) {
-            M.compose(V.set(x, -y, 0.52), Q.setFromAxisAngle(UP, t * 1.5 + x), S.setScalar(c === DIAMOND ? 1.15 : 1));
+            M.compose(V.set(x, -y, 0.52), Q.setFromAxisAngle(UP, t * 1.5 + x), S.setScalar((c === DIAMOND ? 1.15 : 1) * (1 + Math.sin(t * 4 + x * 1.7 + y) * 0.12)));
             gems.setMatrixAt(g, M);
             gems.setColorAt(g, col.setHex(GEM[c]));
             g++;
@@ -81,6 +103,19 @@ export function mount(ctx, { el, sfx, fun }) {
       }
     }
     blocks.count = n; back.count = n; gems.count = g; boulders.count = b;
+    // a cap of snow on whatever's left of the top row
+    let ci = 0;
+    if (topRow <= 0) for (let x = 1; x < W - 1; x++) if (s.grid[0][x] !== AIR) { M.compose(V.set(x, 0.53, 0), Q.identity(), S.set(1, 1, 1)); caps.setMatrixAt(ci++, M); }
+    caps.count = ci;
+    caps.instanceMatrix.needsUpdate = true;
+    // timbering for the rows in view
+    const mid = topRow + VIEW / 2;
+    for (const [k, x] of [[0, 0.32], [1, W - 1.32]]) { M.compose(V.set(x, -mid, 0.56), Q.identity(), S.set(1, VIEW, 1)); posts.setMatrixAt(k, M); }
+    let bi = 0, li = 0;
+    for (let y = Math.max(0, Math.ceil(topRow / 6) * 6); y < topRow + VIEW && bi < 8; y += 6) { M.compose(V.set(W / 2 - 0.5, -y + 0.4, -0.42), Q.identity(), S.set(1, 1, 1)); beams.setMatrixAt(bi++, M); }
+    for (let y = Math.max(2, Math.ceil(topRow / 8) * 8 + 2); y < topRow + VIEW && li < 12; y += 8) for (const x of [0.32, W - 1.32]) if (li < 12) { M.compose(V.set(x, -y, 0.78), Q.identity(), S.set(1, 1, 1)); lanterns.setMatrixAt(li++, M); }
+    beams.count = bi; lanterns.count = li;
+    for (const m of [posts, beams, lanterns]) m.instanceMatrix.needsUpdate = true;
     for (const m of [blocks, back, gems, boulders]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
 
@@ -94,27 +129,99 @@ export function mount(ctx, { el, sfx, fun }) {
   // ------------------------------------------------ the surface: snow, and the player's mine on Sui
   const top = new THREE.Group();
   scene.add(top);
-  const snowGround = new THREE.Mesh(new THREE.BoxGeometry(W + 30, 0.6, 6), flat(0xf2f7fd));
-  snowGround.position.set(W / 2 - 0.5, 0.8, -1.5);
-  top.add(snowGround);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(80, 30), new THREE.MeshBasicMaterial({ color: 0x8fc8f0, fog: false }));
-  sky.position.set(5, 14, -6);
-  top.add(sky);
-  for (let k = 0; k < 14; k++) { // pines on the hill behind
-    const p = new THREE.Mesh(new THREE.ConeGeometry(0.7 + (k % 3) * 0.2, 2.4 + (k % 4) * 0.4, 6), flat(0x2f6a50));
-    p.position.set(-8 + k * 2.1, 2.2 + (k % 3) * 0.2, -3.2 - (k % 2));
-    top.add(p);
+  // the ground is level with the top of the shaft (y 0.5): snow either side of
+  // the hole and behind it, a snowy cap on the first row of rock, voxel pines,
+  // mountains and a sky behind
+  const GROUND = 0.5, SX = Math.floor(W / 2);
+  const snowM = flat(0xf4f8ff, { roughness: 1 }), packed = flat(0xd6e4f4, { roughness: 1 });
+  const slab = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); top.add(b); return b; };
+  for (const [x0, x1] of [[-16, -0.5], [W - 0.5, W + 15]]) {
+    slab(x1 - x0, 0.5, 2, snowM, (x0 + x1) / 2, GROUND - 0.25, 0); // the cut edge, seen from the front
+    slab(x1 - x0, 0.12, 2.02, packed, (x0 + x1) / 2, GROUND - 0.5, 0.01);
+  }
+  slab(W + 31, 0.5, 18, snowM, W / 2 - 0.5, GROUND - 0.25, -10); // the snowfield behind the shaft
+  {
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 128;
+    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, '#3d7fd6'); gr.addColorStop(0.6, '#8fc8f0'); gr.addColorStop(1, '#e4f4ff');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const skyM = new THREE.Mesh(new THREE.PlaneGeometry(240, 70), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
+    skyM.position.set(W / 2, 30, -45);
+    top.add(skyM);
+  }
+  const M2 = new THREE.Matrix4(), Q2 = new THREE.Quaternion(), V2 = new THREE.Vector3(), S2 = new THREE.Vector3();
+  {
+    // mountains: stepped voxel peaks with snow on top
+    const steps = [];
+    for (const [mx, mz, h, w] of [[-18, -34, 16, 22], [6, -40, 22, 28], [30, -34, 15, 20], [-4, -30, 10, 16], [20, -28, 11, 16]])
+      for (let k = 0; k < 6; k++) steps.push([mx, (h * k) / 6 + h / 12, mz, w * (1 - k / 6.5), h / 6, k >= 4]);
+    const mtn = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), flat(0xffffff, { roughness: 1, fog: false }), steps.length);
+    const col2 = new THREE.Color();
+    steps.forEach(([x, y, z, w, h, snowy], k) => { M2.compose(V2.set(x, y, z), Q2.identity(), S2.set(w, h, w * 0.6)); mtn.setMatrixAt(k, M2); mtn.setColorAt(k, col2.setHex(snowy ? 0xf4f8ff : 0x9fb2d0)); });
+    top.add(mtn);
+    // voxel pines on the snowfield, kept clear of the shaft and its headframe
+    const spots = [];
+    for (let k = 0; k < 30; k++) {
+      const x = -15 + ((k * 37) % 43) + ((k * 13) % 7) * 0.15, z = -3.5 - ((k * 17) % 10);
+      if (Math.abs(x - SX) < 4.5 || (x > -10 && x < -6 && z > -5)) continue; // the headframe and the cabin
+      spots.push([x, z, 0.85 + ((k * 7) % 5) * 0.1]);
+    }
+    const tiers = [[1.7, 0x2f7a4c], [1.3, 0x3a8a56], [0.9, 0x46a062], [0.5, 0x55b06e]];
+    const trunk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.7, 0.34), flat(0x6a4a2a), spots.length);
+    const leaf = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.55, 1), flat(0xffffff, { emissive: 0x0e2a18 }), spots.length * 4);
+    const cap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.2, 0.6), flat(0xf4f8ff, { roughness: 1, emissive: 0x5a6878 }), spots.length);
+    const tint = new THREE.Color();
+    spots.forEach(([x, z, k], i) => {
+      M2.compose(V2.set(x, GROUND + 0.35 * k, z), Q2.identity(), S2.set(k, k, k)); trunk.setMatrixAt(i, M2);
+      tiers.forEach(([w, c], j) => {
+        M2.compose(V2.set(x, GROUND + (0.95 + j * 0.5) * k, z), Q2.identity(), S2.set(w * k, k, w * k));
+        leaf.setMatrixAt(i * 4 + j, M2); leaf.setColorAt(i * 4 + j, tint.setHex(c));
+      });
+      M2.compose(V2.set(x, GROUND + 2.55 * k, z), Q2.identity(), S2.set(k, k, k)); cap.setMatrixAt(i, M2);
+    });
+    top.add(trunk, leaf, cap);
+    // the mine office: a little log cabin with a snowy roof
+    const cabin = new THREE.Group();
+    cabin.position.set(-8, GROUND, -2.2);
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(3, 1.8, 2.2), flat(0x8a5a32));
+    walls.position.y = 0.9;
+    const roofL = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 1.5), snowM);
+    roofL.position.set(0, 2.1, -0.5); roofL.rotation.x = 0.55;
+    const roofR = roofL.clone(); roofR.position.z = 0.5; roofR.rotation.x = -0.55;
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 0.05), flat(0x4a2e18));
+    door.position.set(0.6, 0.55, 1.11);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.05), glow(0xffd27a));
+    win.position.set(-0.7, 1.0, 1.11);
+    cabin.add(walls, roofL, roofR, door, win);
+    top.add(cabin);
   }
   // the headframe over the shaft, and the parts that grow with the upgrades
   const wood = flat(0x8a5a32), steel = flat(0x9aa4b8, { metalness: 0.4, roughness: 0.4 }), red = flat(0xd8283a);
   const beam = (w, h, d, m, x, y, z, rz = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.z = rz; top.add(b); return b; };
-  const SX = Math.floor(W / 2);
-  beam(0.25, 4.2, 0.25, wood, SX - 1.2, 3.1, 0.2, 0.18);
-  beam(0.25, 4.2, 0.25, wood, SX + 1.2, 3.1, 0.2, -0.18);
-  beam(3.2, 0.3, 0.3, wood, SX, 5.0, 0.2);
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 6, 16), steel);
-  wheel.position.set(SX, 5.0, 0.45);
+  const dark = flat(0x5e3a1e);
+  for (const x of [SX - 1.4, SX + 1.4]) for (const z of [-0.95, -2.35]) beam(0.3, 4.4, 0.3, wood, x, GROUND + 2.2, z);
+  for (const z of [-0.95, -2.35]) for (const y of [1.7, 3.4]) beam(3.1, 0.22, 0.22, dark, SX, GROUND + y, z);
+  for (const x of [SX - 1.4, SX + 1.4]) for (const y of [1.7, 3.4]) beam(0.22, 0.22, 1.6, dark, x, GROUND + y, -1.65);
+  for (const [y, sgn] of [[0.85, 1], [2.55, -1]]) { // X bracing on the face
+    beam(0.16, 3.4, 0.16, dark, SX, GROUND + y, -0.9, sgn * 1.05);
+    beam(0.16, 3.4, 0.16, dark, SX, GROUND + y, -0.9, -sgn * 1.05);
+  }
+  beam(3.5, 0.3, 1.9, wood, SX, GROUND + 4.45, -1.65); // the deck on top
+  for (const x of [SX - 0.5, SX + 0.5]) beam(0.18, 1.1, 0.18, dark, x, GROUND + 5.1, -1.65);
+  const wheel = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 6, 16), steel);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 8), steel);
+  hub.rotation.x = Math.PI / 2;
+  wheel.add(rim, hub);
+  for (let k = 0; k < 4; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.06), steel); sp.rotation.z = (k * Math.PI) / 4; wheel.add(sp); }
+  wheel.position.set(SX, GROUND + 5.55, -1.65);
   top.add(wheel);
+  const rope = beam(0.04, 5, 0.04, flat(0x2a2a30), SX + 0.62, GROUND + 3.05, -1.65);
+  void rope;
+  for (const x of [SX - 1.4, SX + 1.4]) { const l = beam(0.22, 0.3, 0.22, glow(0xffc25a), x, GROUND + 2.6, -0.75); void l; }
   const sign = (() => {
     const c = document.createElement('canvas');
     c.width = 512;
@@ -127,7 +234,7 @@ export function mount(ctx, { el, sfx, fun }) {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.7), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-    m.position.set(SX, 5.7, 0.4);
+    m.position.set(SX, GROUND + 3.95, -0.78);
     top.add(m);
     return m;
   })();
@@ -141,21 +248,28 @@ export function mount(ctx, { el, sfx, fun }) {
     upgrades.clear();
     workers.length = 0;
     // the drill: a red rig beside the shaft, taller with each level
-    const dh = 1 + lv[0] * 0.25;
-    const rig = new THREE.Mesh(new THREE.BoxGeometry(1.1, dh, 1.1), red);
-    rig.position.set(SX + 3.2, 1.1 + dh / 2, 0);
+    const dh = 1.6 + lv[0] * 0.3;
+    const rig = new THREE.Group();
+    rig.position.set(SX + 3.6, GROUND, -0.3);
+    const part = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); rig.add(b); return b; };
+    part(1.7, 0.2, 1.2, flat(0x3a3f4c), 0, 0.1, 0); // skid
+    part(0.8, 0.7, 0.9, red, -0.35, 0.55, 0); // engine
+    part(0.12, 0.4, 0.12, flat(0x2a2a30), -0.55, 1.1, 0.2); // exhaust
+    for (const z of [-0.3, 0.3]) part(0.14, dh, 0.14, red, 0.45, 0.2 + dh / 2, z); // mast
+    part(0.2, 0.18, 0.8, red, 0.45, 0.2 + dh, 0);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, dh, 8), steel);
+    rod.position.set(0.45, dh / 2, 0);
+    rig.add(rod);
+    part(0.3, 0.2, 0.3, flat(0x3a3f4c), 0.45, 0.2 + dh * 0.6, 0); // the drill head on the rod
     upgrades.add(rig);
-    const bit = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, 8), steel);
-    bit.rotation.x = Math.PI;
-    bit.position.set(SX + 3.2, 0.9, 0.6);
-    upgrades.add(bit);
     // carts on a rail to the left
     const rail = new THREE.Mesh(new THREE.BoxGeometry(8, 0.08, 0.5), steel);
-    rail.position.set(SX - 6, 1.15, 0.6);
+    rail.position.set(SX - 6, GROUND + 0.04, 0.5);
     upgrades.add(rail);
     for (let k = 0; k < 1 + lv[2]; k++) {
-      const cart = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.7), wood);
-      cart.position.set(SX - 2.6 - k * 1.05, 1.5, 0.6);
+      const cart = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.7), wood);
+      cart.position.set(SX - 2.6 - k * 1.05, GROUND + 0.42, 0.5);
+      for (const wx of [-0.28, 0.28]) { const wh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.8), flat(0x2a2a30)); wh.position.set(wx, -0.28, 0); cart.add(wh); }
       const load = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), glow(0x5fe8ff));
       load.position.set(0, 0.35, 0);
       cart.add(load);
@@ -167,18 +281,20 @@ export function mount(ctx, { el, sfx, fun }) {
       const tint = new THREE.Color().setHSL(0.55 + k * 0.07, 0.4, 0.82);
       w.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: tint, vertexColors: !!o.geometry.attributes.color, roughness: 0.85 }); });
       w.scale.setScalar(0.42);
-      w.position.set(SX + 5 + (k % 5) * 0.9, 1.1, -0.4 - Math.floor(k / 5) * 0.8);
+      w.position.set(SX + 5 + (k % 5) * 0.9, GROUND, -0.4 - Math.floor(k / 5) * 0.8);
       upgrades.add(w);
       workers.push({ w, ph: k * 1.7 });
     }
     // lamps strung along the headframe
     for (let k = 0; k < lv[3] * 3; k++) {
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 4), glow([0xffd25a, 0xff7ab8, 0x7fe0ff][k % 3]));
-      b.position.set(SX - 4 + k * (8 / Math.max(1, lv[3] * 3 - 1)), 2.6 + Math.sin(k) * 0.15, 0.7);
+      b.position.set(SX - 4 + k * (8 / Math.max(1, lv[3] * 3 - 1)), 2.3 + Math.sin(k) * 0.15, 0.7);
       upgrades.add(b);
     }
   }
   buildUpgrades([0, 0, 0, 0]);
+  // the mine's dark fog is for the depths: nothing up top fades into it
+  top.traverse((o) => { if (o.material) o.material.fog = false; });
 
   // ------------------------------------------------ Lofi and his pickaxe
   const lofiG = new THREE.Group();
@@ -193,8 +309,42 @@ export function mount(ctx, { el, sfx, fun }) {
   pick.add(handle, head);
   pick.position.set(0.18, 0.45, 0.2);
   lofiG.add(pick);
-  const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.34), flat(0xffc83a));
-  helmet.position.set(0, 0.86, 0);
+  // a miner's hard hat fitted to Lofi's head (it tops out at 0.76 m): a
+  // yellow dome with a ridge and a brim, and a headlamp whose beam shines
+  // the way he faces
+  const helmet = new THREE.Group();
+  helmet.position.set(0, 0.64, 0.01);
+  const hatM = flat(0xffc21a, { roughness: 0.45 }), hatDark = flat(0xd89a10, { roughness: 0.5 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), hatM);
+  dome.scale.set(1, 0.82, 1.04);
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.44), hatDark);
+  ridge.position.y = 0.185;
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.3, 0.035, 12), hatM);
+  brim.scale.set(1, 1, 1.08);
+  brim.position.set(0, 0.005, 0.02);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.05, 12, 1, true), flat(0x3a2a1a));
+  band.position.y = 0.04;
+  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.075, 0.09, 10), steel);
+  housing.rotation.x = Math.PI / 2;
+  housing.position.set(0, 0.11, 0.235);
+  const mount = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.05), hatDark);
+  mount.position.set(0, 0.11, 0.2);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.058, 12), glow(0xfff4c0));
+  lens.position.set(0, 0.11, 0.282);
+  const fade = (() => { // bright at the lens, gone by the far end
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 64;
+    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, '#555'); gr.addColorStop(1, '#000');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.5, 1.8, 16, 1, true),
+    glow(0xffe6a0, { alphaMap: fade, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending }));
+  ray.geometry.translate(0, -0.9, 0); // grow from the lens
+  ray.rotation.x = -Math.PI / 2 + 0.25; // forward, a little down
+  ray.position.set(0, 0.11, 0.29);
+  helmet.add(dome, ridge, brim, band, mount, housing, lens, ray);
   lofiG.add(helmet);
 
   // debris when a block breaks
@@ -331,7 +481,7 @@ export function mount(ctx, { el, sfx, fun }) {
   };
 
   // ------------------------------------------------ Lofi's place, eased between cells
-  const at = new THREE.Vector3(SX, 1, 0), aim = new THREE.Vector3();
+  const at = new THREE.Vector3(SX, 0.5, 0), aim = new THREE.Vector3();
   let face = 1, swingT = 0, shake = 0, comboT = 0;
   function event(e, s) {
     if (e === 'swing') { swingT = 0.16; sfx.tick(false); face = s.tx > s.x ? 1 : s.tx < s.x ? -1 : face; }
@@ -352,7 +502,7 @@ export function mount(ctx, { el, sfx, fun }) {
   return {
     scene, camera,
     intro() { msg.textContent = 'CAVE TYCOON'; msg.className = 'ct-msg title on'; showHint('intro'); },
-    start(s) { msg.className = 'ct-msg'; renderBag(s); drawnTop = -999; showHint('play', s); at.set(s.x, 1, 0); },
+    start(s) { msg.className = 'ct-msg'; renderBag(s); drawnTop = -999; showHint('play', s); at.set(s.x, 0.5, 0); },
     event,
     summary(s) {
       const gems = GEMS.reduce((n, k) => n + s.bag[k], 0);
@@ -365,7 +515,7 @@ export function mount(ctx, { el, sfx, fun }) {
       // where Lofi stands: the cell, eased toward the next one mid-move
       const k = s.act && s.actKind !== 'swing' ? 1 - s.act / (s.actKind === 'fall' ? 5 : 7) : 0;
       aim.set(s.x + (s.act && s.actKind !== 'swing' ? (s.tx - s.x) * k : 0), -(s.y + (s.act && s.actKind !== 'swing' ? (s.ty - s.y) * k : 0)) - 0.5, 0.15);
-      if (phase !== 'play') aim.set(SX, 1.1, 0.15);
+      if (phase !== 'play') aim.set(SX, 0.5, 0.15);
       at.lerp(aim, Math.min(1, dt * 18));
       lofiG.position.copy(at);
       lofiG.rotation.y = face > 0 ? 0.6 : -0.6;
@@ -377,7 +527,7 @@ export function mount(ctx, { el, sfx, fun }) {
       // the camera rides down with him
       const camY = phase === 'play' ? at.y + 1.5 : 3.2;
       shake = Math.max(0, shake - dt);
-      camera.position.set(W / 2 - 0.5 + (Math.random() - 0.5) * shake * 0.3, camY + (Math.random() - 0.5) * shake * 0.3, 13.5);
+      camera.position.set(W / 2 - 0.5 + (Math.random() - 0.5) * shake * 0.3, camY + (Math.random() - 0.5) * shake * 0.3, 11.2);
       camera.lookAt(W / 2 - 0.5, camY - 1.6, 0);
       // the shaft around the camera
       const topRow = Math.max(-2, Math.floor(-camY) - 9);
@@ -395,7 +545,7 @@ export function mount(ctx, { el, sfx, fun }) {
         debris.setMatrixAt(i, M);
       }
       debris.instanceMatrix.needsUpdate = true;
-      for (const w of workers) { w.w.position.y = 1.1 + Math.abs(Math.sin(t * 4 + w.ph)) * 0.06; w.w.rotation.y = Math.sin(t * 0.8 + w.ph) * 0.6; }
+      for (const w of workers) { w.w.position.y = 0.5 + Math.abs(Math.sin(t * 4 + w.ph)) * 0.06; w.w.rotation.y = Math.sin(t * 0.8 + w.ph) * 0.6; }
       wheel.rotation.z = t * 1.5;
       // the HUD
       depthEl.textContent = `${s.depth} m`;

@@ -454,7 +454,7 @@ body.riding #toast { z-index: 19; top: 9vh; }
 /* Walrus Fishing's HUD (src/game/rides/walrus/ride.js) */
 #ride .wf-buddy { position: absolute; left: 18px; top: 18px; display: flex; align-items: flex-start; gap: 10px; }
 #ride .wf-buddy canvas { width: 96px; height: 90px; image-rendering: pixelated; background: radial-gradient(circle, #1fa8a0, #0b2a3c 75%); border: 3px solid #0b1022; border-radius: 16px; box-shadow: 0 0 0 2px #4ecfe6; }
-#ride .wf-say { position: relative; max-width: 260px; margin-top: 10px; padding: 9px 13px; font-weight: 800; font-size: 15px; line-height: 1.3; color: #1b2336; background: #fff; border: 3px solid #0b1022; border-radius: 14px; box-shadow: 0 4px 0 #0b1022; opacity: 0; transform: scale(0.8); transform-origin: left center; transition: opacity 0.2s, transform 0.2s; }
+#ride .wf-say { position: absolute; left: 116px; top: 12px; width: max-content; max-width: 260px; padding: 9px 13px; font-family: Nunito, system-ui, sans-serif; text-shadow: none; letter-spacing: 0; font-weight: 800; font-size: 15px; line-height: 1.3; color: #1b2336; background: #fff; border: 3px solid #0b1022; border-radius: 14px; box-shadow: 0 4px 0 #0b1022; opacity: 0; transform: scale(0.8); transform-origin: left center; transition: opacity 0.2s, transform 0.2s; }
 #ride .wf-say::before { content: ''; position: absolute; left: -12px; top: 14px; border: 8px solid transparent; border-right-color: #0b1022; }
 #ride .wf-say.pop { opacity: 1; transform: scale(1); }
 #ride .wf-log { position: absolute; right: 16px; top: 64px; width: 210px; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: rgba(11, 16, 34, 0.78); border: 2px solid #0b1022; border-radius: 14px; box-shadow: 0 0 0 2px #2a6a88; }
@@ -485,7 +485,7 @@ body.riding #toast { z-index: 19; top: 9vh; }
 #ride .wf-reel .tip { font-weight: 800; font-size: 13px; color: #a9b8d8; }
 #ride .wf-reel .tip.ok { color: #7ee24a; } #ride .wf-reel .tip.bad { color: #ff5a6a; animation: rpPulse 0.3s infinite; }
 #ride .wf-reel .fishname { font-weight: 800; font-size: 13px; color: #ffd25a; }
-#ride .wf-reel .tension { position: relative; display: grid; grid-template-columns: 35fr 45fr 20fr; height: 20px; margin: 5px 0 8px; border-radius: 99px; overflow: hidden; border: 2px solid #0b1022; }
+#ride .wf-reel .tension { position: relative; display: grid; grid-template-columns: 30fr 50fr 20fr; height: 20px; margin: 5px 0 8px; border-radius: 99px; overflow: hidden; border: 2px solid #0b1022; }
 #ride .wf-reel .tension .slack { background: #2a4a7a; } #ride .wf-reel .tension .sweet { background: #3fae5a; } #ride .wf-reel .tension .danger { background: #c8364a; }
 #ride .wf-reel .tension b { position: absolute; top: -2px; bottom: -2px; width: 8px; margin-left: -4px; background: #fff; border: 2px solid #0b1022; border-radius: 4px; transition: left 0.05s linear; }
 #ride .wf-reel .progress { height: 14px; margin-top: 4px; border-radius: 99px; background: #0b1022; overflow: hidden; border: 2px solid #0b1022; }
@@ -512,7 +512,7 @@ body.riding #toast { z-index: 19; top: 9vh; }
 #ride .wf-dex .cell canvas { width: 96px; height: 54px; image-rendering: pixelated; }
 #ride .wf-dex .cell b { font-size: 13px; }
 #ride .wf-dex .cell small { font-size: 11px; font-weight: 800; color: var(--rar); }
-@media (max-width: 640px) { #ride .wf-log { display: none; } #ride .wf-say { max-width: 170px; font-size: 13px; } #ride .wf-buddy canvas { width: 64px; height: 60px; } #ride .ride-top { top: auto; bottom: 8px; } }
+@media (max-width: 640px) { #ride .wf-log { display: none; } #ride .wf-say { left: 76px; max-width: 170px; font-size: 13px; } #ride .wf-buddy canvas { width: 64px; height: 60px; } #ride .ride-top { top: auto; bottom: 8px; } }
 #rides .rp-art img, #rides .rp-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #rides .rp-card:hover .rp-art img { transform: scale(1.05); transition: transform 0.4s ease; }
 #rides .rp-art img { transition: transform 0.4s ease; }

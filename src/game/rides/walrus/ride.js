@@ -126,33 +126,53 @@ export function mount(ctx, { el, sfx }) {
   const boat = new THREE.Group();
   scene.add(boat);
   const wood = flat(0xa8703a), dark = flat(0x6a4422), trim = flat(0xd89a50);
-  // the hull, in stacked planks narrowing to the bow
-  for (let k = 0; k < 4; k++) {
-    const w = 2.3 - k * 0.12, l = 4.4 - k * 0.2;
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, l), k % 2 ? dark : wood);
-    plank.position.set(0, 0.05 + k * 0.2, 0);
-    boat.add(plank);
+  // a hollow rowboat: a keel of stacked planks, a floor sunk inside, plank
+  // walls round it with a trim on top, two thwarts and the oars shipped.
+  // No two faces share a plane, so nothing flickers as the boat rocks.
+  const part = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); boat.add(b); return b; };
+  for (let k = 0; k < 3; k++) part(1.9 - (2 - k) * 0.22, 0.2, 4.0 - (2 - k) * 0.3, k % 2 ? dark : wood, 0, 0.1 + k * 0.19, 0);
+  part(1.82, 0.08, 3.86, flat(0x5a3418), 0, 0.6, 0); // the floor
+  for (const sx of [-1, 1]) {
+    part(0.16, 0.24, 4.3, wood, sx * 1.04, 0.66, 0); // two strakes per side, the upper one proud
+    part(0.16, 0.26, 4.36, dark, sx * 1.1, 0.9, 0);
+    part(0.3, 0.07, 4.44, trim, sx * 1.1, 1.065, 0);
   }
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.0, 1.4, 4), wood);
-  bow.rotation.x = Math.PI / 2;
-  bow.rotation.y = Math.PI / 4;
-  bow.scale.set(1, 1, 0.55);
-  bow.position.set(0, 0.42, 2.7);
+  part(2.3, 0.5, 0.16, wood, 0, 0.8, -2.1); // the transom
+  part(2.5, 0.07, 0.3, trim, 0, 1.065, -2.1);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.5, 4, 1), wood);
+  bow.rotation.set(Math.PI / 2, Math.PI / 4, 0);
+  bow.scale.set(1, 1, 0.5);
+  bow.position.set(0, 0.62, 2.85);
   boat.add(bow);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.12, 4.5), trim);
-  rim.position.y = 0.86;
-  boat.add(rim);
-  const inside = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.2, 4.0), flat(0x5a3418));
-  inside.position.y = 0.82;
-  boat.add(inside);
-  for (const z of [-1.1, 0.8]) { const seat = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.45), trim); seat.position.set(0, 0.95, z); boat.add(seat); }
+  part(0.12, 0.6, 0.12, trim, 0, 1.0, 3.45); // the stem post
+  for (const z of [-1.1, 0.8]) part(1.9, 0.1, 0.42, trim, 0, 0.86, z);
+  for (const sx of [-1, 1]) { // the oars, shipped along the gunwales
+    const oar = new THREE.Group();
+    oar.position.set(sx * 1.16, 1.13, 0.4);
+    oar.rotation.set(0, sx * 0.06, 0);
+    const loom = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 3.2), trim);
+    loom.position.z = -0.9;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.8), wood);
+    blade.position.z = -2.7;
+    oar.add(loom, blade);
+    boat.add(oar);
+    part(0.08, 0.16, 0.08, flat(0x8a93a8, { metalness: 0.4, roughness: 0.4 }), sx * 1.24, 1.15, -0.2);
+  }
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 6), dark);
   post.position.set(0.85, 1.6, -1.9);
   const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.36, 0.3), glow(0xffd27a));
   lamp.position.set(0.85, 2.45, -1.9);
   boat.add(post, lamp);
-  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.42, 10), flat(0x8a93a8, { metalness: 0.4, roughness: 0.4 }));
-  bucket.position.set(-0.6, 1.1, -1.6);
+  // the catch bucket, wooden with iron bands, by the Walrus
+  const bucket = new THREE.Group();
+  bucket.position.set(0.55, 0.64, 1.65);
+  const pail = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.46, 8), trim);
+  pail.position.y = 0.23;
+  bucket.add(pail);
+  for (const y of [0.08, 0.38]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(y > 0.2 ? 0.296 : 0.262, y > 0.2 ? 0.296 : 0.262, 0.05, 8), flat(0x4a5060, { metalness: 0.4 })); band.position.y = y; bucket.add(band); }
+  const water2 = new THREE.Mesh(new THREE.CircleGeometry(0.26, 8).rotateX(-Math.PI / 2), flat(0x2a7a9a, { roughness: 0.3 }));
+  water2.position.y = 0.42;
+  bucket.add(water2);
   boat.add(bucket);
   // the camera looks at the boat from the front quarter, so you see both faces and the lake beyond
   const lofiAt = new THREE.Vector3(-0.5, 0.62, 0.7), walrusAt = new THREE.Vector3(0.55, 0.68, -0.75), WALRUS_YAW = -1.15;
@@ -183,6 +203,16 @@ export function mount(ctx, { el, sfx }) {
   const bBot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), flat(0xffffff));
   bobber.add(bTop, bBot);
   scene.add(bobber);
+  // the bait: a hook with a wriggly worm, hanging off the rod until the cast
+  const bait = new THREE.Group();
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 4, 10, Math.PI * 1.3), flat(0xc8d0dc, { metalness: 0.6, roughness: 0.3 }));
+  hook.rotation.z = Math.PI * 0.85;
+  hook.position.y = -0.06;
+  bait.add(hook);
+  const worm = [];
+  for (let k = 0; k < 4; k++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.075), flat(k % 2 ? 0xff8aa8 : 0xff6a90)); bait.add(w); worm.push(w); }
+  scene.add(bait);
+  const mid = new THREE.Vector3();
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 24).rotateX(-Math.PI / 2), glow(0xdff6ff, { transparent: true, opacity: 0 }));
   scene.add(ring);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x020a12, transparent: true, opacity: 0 }));
@@ -315,7 +345,11 @@ export function mount(ctx, { el, sfx }) {
     tip.copy(tipLocal).applyMatrix4(rod.matrixWorld);
     const p = phase === 'play' ? s.phase : 'aim';
     let visible = p !== 'aim' && p !== 'charge' && p !== 'snap';
-    if (p === 'fly') {
+    const hang = p === 'aim' || p === 'charge';
+    if (hang) { // baited and ready: the line hangs from the tip
+      bob.set(tip.x + Math.sin(t * 1.3) * 0.06, tip.y - 1.15, tip.z + Math.sin(t * 0.9) * 0.05);
+      visible = true;
+    } else if (p === 'fly') {
       const k = Math.min(1, s.t / 36);
       bob.lerpVectors(bobFrom, bobTo, k);
       bob.y += Math.sin(k * Math.PI) * (2 + s.distance * 0.35);
@@ -329,11 +363,16 @@ export function mount(ctx, { el, sfx }) {
       visible = leapT < 0.3;
     }
     bobber.visible = visible && p !== 'catch';
-    bobber.position.copy(bob);
+    bobber.position.copy(hang ? mid.lerpVectors(tip, bob, 0.5) : bob);
+    bait.visible = hang;
+    if (hang) {
+      bait.position.copy(bob);
+      worm.forEach((w, k) => w.position.set(Math.sin(t * 6 + k) * 0.03, -0.1 - k * 0.065, 0.02));
+    }
     line.visible = visible;
     if (visible) {
       // the line sags when slack and pulls straight when tight
-      const tension = p === 'reel' ? s.tension : p === 'fly' ? 0.6 : 0.15;
+      const tension = hang ? 1 : p === 'reel' ? s.tension : p === 'fly' ? 0.6 : 0.15;
       const sag = (1 - tension) * Math.min(3, tip.distanceTo(bob) * 0.18);
       const arr = lineGeo.attributes.position.array;
       for (let i = 0; i < LINE_N; i++) {
@@ -351,7 +390,7 @@ export function mount(ctx, { el, sfx }) {
     shadow.material.opacity = p === 'reel' ? 0.55 : p === 'bite' ? 0.4 : 0;
   }
 
-  const camPos = new THREE.Vector3(-6, 2.8, -2.8), camLook = new THREE.Vector3(0.8, 1.1, 3.8);
+  const camPos = new THREE.Vector3(-5.6, 4.2, -6.4), camLook = new THREE.Vector3(0.8, 0.6, 7);
   return {
     scene, camera,
     intro() { speak(say('intro')); showPhase(null, 'intro'); msg.textContent = 'WALRUS FISHING'; msg.className = 'wf-msg title on'; },

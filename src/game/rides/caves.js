@@ -7,6 +7,8 @@
 // gets between them.
 import { RIDES, ICON_PAL, rideById } from './registry.js';
 import { bakeStatic, freeze } from '../fun/util.js';
+import { fishMesh } from './walrus/art.js';
+import { FISH } from './walrus/fishing.js';
 
 const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
 const BODY = 'Nunito, system-ui, sans-serif';
@@ -119,6 +121,7 @@ export function createCaves(ctx, fun, pass) {
   const bulbs = [], bulbCols = [];
   const portalMats = [];
   const icons = [];
+  const walrusTops = [];
   const root = new THREE.Group();
   scene.add(root);
 
@@ -157,12 +160,46 @@ export function createCaves(ctx, fun, pass) {
       grp.add(strut);
     }
 
+    const M = new THREE.Matrix4(), col = new THREE.Color();
+    // over Walrus Fishing, the Walrus himself sits on the rock with his rod out and a fish on the line
+    if (ride.id === 'walrus-fishing') {
+      const top = new THREE.Group();
+      top.userData.dynamic = true;
+      top.position.set(-0.4, 8.15, -1.1);
+      grp.add(top);
+      ctx.loadGLB('walrus.glb').then((g) => {
+        const w = g.scene.clone(true);
+        w.scale.setScalar(1.55);
+        w.rotation.y = 0.25;
+        top.add(w);
+      }).catch(() => {});
+      const rod = new THREE.Group();
+      rod.position.set(0.5, 0.95, 0.95); // in his paws
+      rod.rotation.set(0.95, 0, -0.32);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 4.6, 6), flat(0x5a3a1e));
+      pole.position.y = 2.3;
+      const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 10), flat(0xd8283a));
+      reel.rotation.z = Math.PI / 2;
+      reel.position.set(0.12, 0.6, 0);
+      rod.add(pole, reel);
+      top.add(rod);
+      const koi = fishMesh(THREE, FISH.find((f) => f.id === 'koi'), 1.7);
+      const fish = new THREE.Group();
+      koi.rotation.z = -Math.PI / 2; // hanging by its mouth, head up
+      koi.position.y = -0.85;
+      fish.add(koi);
+      top.add(fish);
+      const lineGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+      const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xeaf6ff }));
+      line.frustumCulled = false;
+      top.add(line);
+      walrusTops.push({ top, rod, fish, koi, lineGeo, tip: new THREE.Vector3(0, 4.6, 0) });
+    } else {
     // the big voxel icon on the rock above, with a glow behind it
     const rows = ride.icon, ih = rows.length, iw = Math.max(...rows.map((r) => r.length)), V = 0.22, DEPTH = 3;
     const cells = [];
     rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.' && ICON_PAL[ch]) for (let d = 0; d < DEPTH; d++) cells.push([x, ih - 1 - y, d, ICON_PAL[ch]]); }));
     const iconMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(V, V, V), new THREE.MeshStandardMaterial({ roughness: 0.55, flatShading: true }), cells.length);
-    const M = new THREE.Matrix4(), col = new THREE.Color();
     cells.forEach(([x, y, d, hex], i) => {
       M.makeTranslation((x - iw / 2 + 0.5) * V, y * V, (d - (DEPTH - 1) / 2) * V);
       iconMesh.setMatrixAt(i, M);
@@ -185,6 +222,7 @@ export function createCaves(ctx, fun, pass) {
     glowDisc.position.set(0, 8.7 + ih * V / 2, -1.8);
     grp.add(glowDisc);
     icons.push({ icon, id: ride.id, base: 8.7, phase: icons.length * 1.3 });
+    }
 
     // lanterns either side of the mouth, and queue ropes in the ride's colour
     const ropeM = flat(new THREE.Color(ride.color).getHex());
@@ -312,6 +350,20 @@ export function createCaves(ctx, fun, pass) {
     frontOf: (id) => caves.find((c) => c.id === id),
     update(t) {
       for (const pm of portalMats) pm.uniforms.uT.value = t;
+      for (const w of walrusTops) {
+        w.top.position.y = 8.15 + Math.sin(t * 1.4) * 0.05;
+        w.rod.rotation.x = 0.95 + Math.sin(t * 1.1) * 0.05;
+        // the line hangs from the rod's tip; the fish swings and wriggles on it
+        w.rod.updateMatrix();
+        const tip = w.tip.clone().applyMatrix4(w.rod.matrix);
+        w.fish.position.set(tip.x + Math.sin(t * 1.3) * 0.25, tip.y - 2.6, tip.z);
+        w.koi.rotation.y = Math.sin(t * 6) * 0.5;
+        w.koi.rotation.x = Math.sin(t * 9) * 0.15;
+        const a = w.lineGeo.attributes.position.array;
+        a[0] = tip.x; a[1] = tip.y; a[2] = tip.z;
+        a[3] = w.fish.position.x; a[4] = w.fish.position.y; a[5] = w.fish.position.z;
+        w.lineGeo.attributes.position.needsUpdate = true;
+      }
       for (const it of icons) {
         const k = t * 1.1 + it.phase;
         it.icon.position.y = it.base + Math.sin(k) * 0.18;

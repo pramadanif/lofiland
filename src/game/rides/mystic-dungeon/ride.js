@@ -17,10 +17,10 @@ const KIND = { slime: { scale: 1, y: 0 }, bat: { scale: 0.62, y: 0.42 }, skeleto
 const DEATH = { slime: 'melts into snow', bat: 'shatters into ice', skeleton: 'crumbles to bones', mage: 'fades into frost' };
 const BURST = { slime: '#dff4ff', bat: '#a98aff', skeleton: '#efe8d8', mage: '#7fe8ff', boss: '#ff8ab0' };
 const THEMES = [
-  { name: 'The Frozen Halls', floor: ['#5868b0', '#4f5fa6'], ice: '#86b8f0', gem: '#7050b8', wall: ['#3a3482', '#463e96'], cryst: ['#5fe8ff', '#b06ae0', '#9af0ff'] },
-  { name: 'The Amethyst Caves', floor: ['#56529e', '#4c4894'], ice: '#7aa0e0', gem: '#8050c8', wall: ['#3a2a7c', '#483490'], cryst: ['#b06ae0', '#5fe8ff', '#ff7ab8'] },
-  { name: 'The Deep Glow', floor: ['#4c3e8c', '#443680'], ice: '#6a8ad8', gem: '#9a58d8', wall: ['#2e1f68', '#3a287a'], cryst: ['#c070ff', '#ff7ab8', '#5fe8ff'] },
-  { name: 'The Ancient Throne', floor: ['#40306e', '#382866'], ice: '#8a70c8', gem: '#c78a00', wall: ['#2a1a58', '#34226a'], cryst: ['#ffd25a', '#c070ff', '#ff8ab0'] },
+  { name: 'The Frozen Halls', floor: ['#a4b0cc', '#96a2c2'], ice: '#bfe4ff', gem: '#9a7ad8', wall: ['#5a5a90', '#66669e'], cryst: ['#5fe8ff', '#b06ae0', '#9af0ff'] },
+  { name: 'The Amethyst Caves', floor: ['#a49cc2', '#968eb8'], ice: '#a8c8f0', gem: '#a070e0', wall: ['#5a4690', '#66529e'], cryst: ['#b06ae0', '#5fe8ff', '#ff7ab8'] },
+  { name: 'The Deep Glow', floor: ['#9486b4', '#887aaa'], ice: '#98b0e8', gem: '#b070f0', wall: ['#4a3888', '#564496'], cryst: ['#c070ff', '#ff7ab8', '#5fe8ff'] },
+  { name: 'The Ancient Throne', floor: ['#988aa8', '#8c7e9e'], ice: '#b8a0e0', gem: '#e0a830', wall: ['#4a3470', '#56407e'], cryst: ['#ffd25a', '#c070ff', '#ff8ab0'] },
 ];
 const themeOf = (f) => THEMES[f >= 10 ? 3 : f >= 7 ? 2 : f >= 4 ? 1 : 0];
 const nm = (k) => (k === 'boss' ? 'Ancient Yeti' : MONSTERS[k]?.name || 'monster');
@@ -141,7 +141,7 @@ export function mount(ctx, { el, sfx }) {
   const { THREE } = ctx;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x04050d);
-  scene.fog = new THREE.Fog(0x04050d, 12, 25);
+  scene.fog = new THREE.Fog(0x070818, 10, 22);
   const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 60);
   const geos = [], mats = [], texs = [];
   const keepG = (g) => { if (g) geos.push(g); return g; };
@@ -156,8 +156,11 @@ export function mount(ctx, { el, sfx }) {
   document.head.append(style);
 
   // ------------------------------------------------ light: a cool sky from above, one key light; the rest is glow
-  scene.add(new THREE.HemisphereLight(0xb0c0ff, 0x1a1030, 1.2));
-  const sun = new THREE.DirectionalLight(0xf0e6ff, 1.25);
+  scene.add(new THREE.HemisphereLight(0xc8d4ff, 0x2a1840, 1.55));
+  const sun = new THREE.DirectionalLight(0xf0e6ff, 1.5);
+  // Lofi carries a warm light with him, so the dungeon glows around him
+  const torch = new THREE.PointLight(0xffc890, 3.5, 7, 1.4);
+  scene.add(torch);
   sun.position.set(-4, 10, 6);
   scene.add(sun);
 
@@ -185,8 +188,26 @@ export function mount(ctx, { el, sfx }) {
     scene.add(m);
     return m;
   };
-  const floorMesh = inst(new THREE.BoxGeometry(0.97, 0.3, 0.97).translate(0, -0.15, 0), flat({ roughness: 0.55 }), N);
-  const wallMesh = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), flat({ roughness: 0.9 }), N);
+  // stone: worn flagstones underfoot, blocky bricks in the walls (tinted per tile)
+  const stoneTex = (bricks) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e8e8f0'; g.fillRect(0, 0, 64, 64);
+    let r = bricks ? 7 : 3;
+    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 260; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,30,0.08)' : 'rgba(255,255,255,0.12)'; g.fillRect(Math.floor(rnd() * 64), Math.floor(rnd() * 64), 2, 2); }
+    g.fillStyle = 'rgba(10,6,30,0.34)';
+    if (bricks) { for (const y of [0, 21, 42]) g.fillRect(0, y, 64, 3); for (const [y, xs] of [[0, [0, 32]], [21, [16, 48]], [42, [0, 32]]]) for (const x of xs) g.fillRect(x, y, 3, 21); }
+    else { g.fillRect(0, 0, 64, 3); g.fillRect(0, 0, 3, 64); g.fillStyle = 'rgba(10,6,30,0.18)'; g.fillRect(31, 0, 2, 64); g.fillRect(0, 31, 64, 2); }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    texs.push(t);
+    return t;
+  };
+  const floorMesh = inst(new THREE.BoxGeometry(0.97, 0.3, 0.97).translate(0, -0.15, 0), flat({ roughness: 0.55, map: stoneTex(false) }), N);
+  const wallMesh = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), flat({ roughness: 0.9, map: stoneTex(true) }), N);
   const CRYST = 260, PANS = 24;
   const crystMat = glow();
   const crystMesh = inst(new THREE.OctahedronGeometry(0.15, 0), crystMat, CRYST);
@@ -229,8 +250,8 @@ export function mount(ctx, { el, sfx }) {
     for (let i = 0; i < N; i++) {
       if (s.vis[i]) {
         const x = i % W, y = (i - x) / W, dx = x - s.px, dy = y - s.py;
-        fogTgt[i] = 1 - 0.5 * Math.min(1, Math.sqrt(dx * dx + dy * dy) / R);
-      } else fogTgt[i] = s.seen[i] ? 0.2 : 0;
+        fogTgt[i] = 1 - 0.4 * Math.min(1, Math.sqrt(dx * dx + dy * dy) / R);
+      } else fogTgt[i] = s.seen[i] ? 0.3 : 0;
     }
     fogDirty = true;
   }
@@ -1012,7 +1033,8 @@ export function mount(ctx, { el, sfx }) {
     const dist = (bossCam > 0.4 ? 0.7 : phase === 'intro' ? 1.15 : 1) * zoom;
     shake = Math.max(0, shake - dt);
     const sh = shake * 0.22;
-    camera.position.set(camT.x + (Math.random() - 0.5) * sh, 8.4 * dist + (Math.random() - 0.5) * sh, camT.z + 5.4 * dist);
+    camera.position.set(camT.x + (Math.random() - 0.5) * sh, 6.3 * dist + (Math.random() - 0.5) * sh, camT.z + 4.3 * dist);
+    torch.position.set(hero.position.x, 1.7, hero.position.z + 0.3);
     camera.lookAt(camT.x, 0.25, camT.z);
     camera.aspect = aspect;
     camera.updateProjectionMatrix();

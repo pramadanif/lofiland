@@ -127,9 +127,9 @@ export const RIDES = [
     ],
   },
   {
-    id: 'jeet-escape', name: 'JEET ESCAPE', title: 'Jeet Escape', tagline: 'Break out of the weirdest mountain prison!', color: '#e07a1a', accent: '#ffd25a',
+    id: 'jeet-escape', shot: '/rides/jeet-escape.jpg', name: 'JEET ESCAPE', title: 'Jeet Escape', tagline: 'Break out of the weirdest mountain prison!', color: '#e07a1a', accent: '#ffd25a',
     desc: 'Help Jeet break out of the mountain prison. Sneak past the penguin guards and their torches, find the keys, pull the levers and crawl through the vents, room after room.',
-    tags: ['Action', 'Stealth', 'Puzzle'], open: false,
+    tags: ['Action', 'Stealth', 'Puzzle'], open: true,
     icon: [
       '...nnnnnn.................',
       '..nyyyyyyn................',

@@ -10,7 +10,7 @@
 import { BTN } from '../../arcade/kit.js';
 
 export const SESSION = 180 * 60; // three minutes of fishing, in steps
-const FLY = 36, BITE = 42, CATCH = 150, SNAP = 70, SLACK = 100;
+const FLY = 36, BITE = 66, CATCH = 150, SNAP = 70, SLACK = 150, WAIT = 60;
 
 // rarity: weight in the draw, points multiplier, the colour on its card
 export const RARITY = {
@@ -49,8 +49,8 @@ export const pointsOf = (fish, grams) => fish.points ?? Math.max(1, Math.round((
 // the most a perfect session can score: back-to-back catches of the heaviest
 // legendary, each as fast as the rules allow (a 1-step charge, the flight,
 // the shortest wait, an instant strike, the fastest reel, the catch card)
-const FASTEST_REEL = Math.ceil(1 / 0.0062);
-export const MAX_SCORE = Math.ceil((SESSION + 1200) / (1 + FLY + 70 + 1 + FASTEST_REEL + CATCH)) * pointsOf(FISH.at(-1), 90000);
+const FASTEST_REEL = Math.ceil(1 / (0.0052 * 1.75));
+export const MAX_SCORE = Math.ceil((SESSION + 1200) / (1 + FLY + WAIT + 1 + FASTEST_REEL + CATCH)) * pointsOf(FISH.at(-1), 90000);
 
 const pick = (s) => {
   // further casts unlock the rarer fish; the draw is weighted by rarity
@@ -106,7 +106,7 @@ export default {
         }
         break;
       case 'fly':
-        if (s.t >= FLY) { s.phase = 'wait'; s.t = 0; s.waitFor = 70 + Math.floor(s.rnd() * 260); s.nibble = 0; event('plop'); }
+        if (s.t >= FLY) { s.phase = 'wait'; s.t = 0; s.waitFor = WAIT + Math.floor(s.rnd() * 150); s.nibble = 0; event('plop'); }
         break;
       case 'wait':
         // little nibbles tease; striking early pulls the line in empty
@@ -131,12 +131,12 @@ export default {
         if (--s.pullFor <= 0) { s.pull = 0.25 + s.rnd() * 0.75; s.pullFor = 30 + Math.floor(s.rnd() * 60); if (s.pull > 0.8) event('thrash'); }
         const fight = f.strength * s.pull;
         if (hold) {
-          s.tension += 0.009 + fight * 0.014;
-          const sweet = s.tension > 0.35 && s.tension < 0.8;
-          s.progress += 0.0042 * (1 - f.strength * 0.45) * (sweet ? 1.48 : 0.7);
+          s.tension += 0.006 + fight * 0.01;
+          const sweet = s.tension > 0.3 && s.tension < 0.8;
+          s.progress += 0.0052 * (1 - f.strength * 0.4) * (sweet ? 1.75 : 0.8);
         } else {
-          s.tension -= 0.022;
-          s.progress -= fight * 0.0018;
+          s.tension -= 0.016;
+          s.progress -= fight * 0.0011;
         }
         s.tension = Math.max(0, s.tension);
         s.progress = Math.max(0, s.progress);

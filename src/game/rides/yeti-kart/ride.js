@@ -7,6 +7,7 @@ import game, { TRACK, ROAD, PADS, RIVALS, LAPS, NP, dirAt } from './rules.js';
 export { game };
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+let fansMesh = null;
 
 export function mount(ctx, { el, sfx }) {
   const { THREE } = ctx;
@@ -157,6 +158,70 @@ export function mount(ctx, { el, sfx }) {
     scene.add(mtn);
   }
 
+  // ------------------------------------------------ trackside: snowbanks, flags, a grandstand, ice arches
+  {
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    const banks = [], flags = [];
+    for (let i = 0; i < NP; i++) {
+      const p = P[i], d = dirAt(i), yaw = Math.atan2(d[0], d[1]);
+      for (const sd of [-1, 1]) banks.push([p[0] + d[1] * (ROAD + 1.9) * sd, p[1] - d[0] * (ROAD + 1.9) * sd, yaw, 0.6 + ((i * 7 + (sd > 0 ? 3 : 0)) % 5) * 0.12]);
+      if (i % 6 === 0) flags.push([p[0] + d[1] * (ROAD + 3.2), p[1] - d[0] * (ROAD + 3.2), yaw, i]);
+    }
+    const bankM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 1, 3.4), flat(0xf8fbff, { roughness: 1 }), banks.length);
+    banks.forEach(([x, z, a, h], k) => { M.compose(new THREE.Vector3(x, h / 2, z), Q.setFromAxisAngle(Y, a), new THREE.Vector3(1, h, 1)); bankM.setMatrixAt(k, M); });
+    scene.add(bankM);
+    const poleM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 4, 5), flat(0x1b2336), flags.length);
+    const flagM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.9, 1.4), flat(0xffffff), flags.length);
+    const FLAG = ['#e0283a', '#9a5ce0', '#2aa860', '#ff7ab8', '#ff8a2a', '#ffd25a', '#4fb3ff'];
+    flags.forEach(([x, z, a, i], k) => {
+      M.compose(new THREE.Vector3(x, 2, z), Q.identity(), new THREE.Vector3(1, 1, 1)); poleM.setMatrixAt(k, M);
+      M.compose(new THREE.Vector3(x, 3.5, z + 0), Q.setFromAxisAngle(Y, a), new THREE.Vector3(1, 1, 1)); flagM.setMatrixAt(k, M);
+      flagM.setColorAt(k, col.set(FLAG[k % FLAG.length]));
+    });
+    scene.add(poleM, flagM);
+    // the grandstand by the start, packed with little voxel fans
+    const s0 = P[4], d0 = dirAt(4), out = [-d0[1], d0[0]];
+    const stand = new THREE.Group();
+    stand.position.set(s0[0] + out[0] * (ROAD + 8), 0, s0[1] + out[1] * (ROAD + 8));
+    stand.rotation.y = Math.atan2(-out[0], -out[1]);
+    for (let r = 0; r < 4; r++) { const step = new THREE.Mesh(new THREE.BoxGeometry(16, 0.6, 1.6), flat(0x3a4a6a)); step.position.set(0, 0.3 + r * 0.6, -r * 1.6); stand.add(step); }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(17, 0.3, 7), flat(0xe0283a));
+    roof.position.set(0, 5, -2.4);
+    stand.add(roof);
+    const fans = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.8, 0.4), flat(0xffffff), 64);
+    for (let k = 0; k < 64; k++) {
+      const r = k % 4, c = Math.floor(k / 4);
+      M.compose(new THREE.Vector3(-7.4 + c * 0.95, 1.0 + r * 0.6, -r * 1.6 + 0.2), Q.identity(), new THREE.Vector3(1, 1, 1));
+      fans.setMatrixAt(k, M);
+      fans.setColorAt(k, col.setHSL((k * 0.137) % 1, 0.5, 0.75));
+    }
+    stand.add(fans);
+    fansMesh = fans;
+    scene.add(stand);
+    // ice arches over the road with strings of lights
+    for (const i of [Math.floor(NP * 0.3), Math.floor(NP * 0.62), Math.floor(NP * 0.88)]) {
+      const p = P[i], d = dirAt(i);
+      const arch = new THREE.Group();
+      arch.position.set(p[0], 0, p[1]);
+      arch.rotation.y = Math.atan2(d[0], d[1]);
+      for (const sd of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(1.2, 6, 1.2), flat(0xcfeaff, { roughness: 0.2, emissive: 0x16384d })); leg.position.set(sd * (ROAD + 1), 3, 0); arch.add(leg); }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(ROAD * 2 + 3.4, 1, 1.2), flat(0xcfeaff, { roughness: 0.2, emissive: 0x16384d }));
+      top.position.y = 6.3;
+      arch.add(top);
+      const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 6, 4), glow(0xffffff), 14);
+      for (let k = 0; k < 14; k++) { M.makeTranslation(-ROAD - 1 + (k / 13) * (ROAD * 2 + 2), 5.7, 0.62); bulbs.setMatrixAt(k, M); bulbs.setColorAt(k, col.set(['#ffd25a', '#ff7ab8', '#7fe8ff'][k % 3])); }
+      arch.add(bulbs);
+      scene.add(arch);
+    }
+  }
+  // snow falling round the camera
+  const SNOW = 400;
+  const snowGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(SNOW * 3), 3));
+  const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false }));
+  snowPts.frustumCulled = false;
+  scene.add(snowPts);
+  const flakes = Array.from({ length: SNOW }, () => [Math.random() * 40 - 20, Math.random() * 14, Math.random() * 40 - 20, 1 + Math.random()]);
+
   // ------------------------------------------------ karts
   function buildKart(color, driverColor) {
     const g = new THREE.Group();
@@ -168,7 +233,17 @@ export function mount(ctx, { el, sfx }) {
     seat.position.set(0, 0.8, -0.55);
     const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.4), flat(0x1b2336));
     spoiler.position.set(0, 1.05, -1.1);
-    g.add(body, nose, seat, spoiler);
+    const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 6, 12), flat(0x1b2336));
+    wheelRing.position.set(0, 0.95, 0.15);
+    wheelRing.rotation.x = -0.9;
+    const pipes = [-0.3, 0.3].map((x) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 6), flat(0x9aa4b8, { metalness: 0.5, roughness: 0.3 })); p.rotation.x = Math.PI / 2; p.position.set(x, 0.45, -1.3); return p; });
+    const lights = [-0.4, 0.4].map((x) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.05), glow(0xfff4c0)); l.position.set(x, 0.45, 1.71); return l; });
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.46, 2.32), flat(0xffffff, { roughness: 0.5 }));
+    stripe.position.y = 0.46;
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1b2336, transparent: true, opacity: 0.28, depthWrite: false }));
+    shadow.scale.set(0.75, 1, 1.25);
+    shadow.position.y = 0.03;
+    g.add(body, nose, seat, spoiler, wheelRing, ...pipes, ...lights, stripe, shadow);
     const wheels = [];
     for (const [x, z] of [[-0.78, 0.8], [0.78, 0.8], [-0.78, -0.8], [0.78, -0.8]]) {
       const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.3, 10), flat(0x141418));
@@ -187,14 +262,14 @@ export function mount(ctx, { el, sfx }) {
   }
   const me = buildKart('#e0283a');
   const rivals = RIVALS.map((r) => buildKart(r.color, r.color));
-  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.48); l.position.set(0, 0.5, -0.35); me.g.add(l); }).catch(() => {});
+  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.64); l.position.set(0, 0.42, -0.4); me.g.add(l); }).catch(() => {});
   ctx.loadGLB('lofi_far.glb').then((g) => {
     rivals.forEach((k) => {
       const l = g.scene.clone(true);
       const tint = new THREE.Color(k.driverColor).lerp(new THREE.Color(0xffffff), 0.45);
       l.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: tint, vertexColors: !!o.geometry.attributes.color, roughness: 0.85 }); });
-      l.scale.setScalar(0.48);
-      l.position.set(0, 0.5, -0.35);
+      l.scale.setScalar(0.64);
+      l.position.set(0, 0.42, -0.4);
       k.g.add(l);
     });
   }).catch(() => {});
@@ -289,7 +364,8 @@ export function mount(ctx, { el, sfx }) {
       s0.rivals.forEach((r, k) => place(rivals[k], r.x, r.z, r.h, 0, 0, 0));
       camPos.set(s0.p.x - s0.p.h[0] * 9, 4, s0.p.z - s0.p.h[1] * 9);
     },
-    start() {
+    start(s) {
+      if (s) camPos.set(s.p.x - s.p.h[0] * 7, 2.8, s.p.z - s.p.h[1] * 7);
       msg.className = 'yk-msg';
       lights.className = 'yk-lights';
       lights.querySelectorAll('i').forEach((i) => i.classList.remove('on'));
@@ -316,6 +392,14 @@ export function mount(ctx, { el, sfx }) {
         b.life = 0.35;
         sparks.setColorAt(spI % SPARK, col.setHex(p.charge > 140 ? 0xc85aff : p.charge > 50 ? 0xff9a3a : 0x4fb3ff));
       }
+      // a little snow kicked up behind the wheels, more off the road
+      if (phase === 'play' && Math.abs(p.v) > 6 && Math.random() < (p.off ? 0.9 : 0.35)) {
+        const b = sp[spI++ % SPARK];
+        b.p.set(p.x - p.h[0] * 1.3 + (Math.random() - 0.5), 0.2, p.z - p.h[1] * 1.3 + (Math.random() - 0.5));
+        b.v.set(-p.h[0] * 2 + (Math.random() - 0.5) * 2, 1.5 + Math.random() * 1.5, -p.h[1] * 2 + (Math.random() - 0.5) * 2);
+        b.life = 0.45;
+        sparks.setColorAt(spI % SPARK, col.setHex(0xeaf6ff));
+      }
       for (let i = 0; i < SPARK; i++) {
         const b = sp[i];
         if (b.life <= 0) { M.makeScale(0, 0, 0); sparks.setMatrixAt(i, M); continue; }
@@ -324,6 +408,10 @@ export function mount(ctx, { el, sfx }) {
       }
       sparks.instanceMatrix.needsUpdate = true;
       if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
+      const sa = snowGeo.attributes.position.array;
+      flakes.forEach((f, i) => { f[1] -= dt * f[3]; if (f[1] < 0) f[1] = 14; sa[i * 3] = camPos.x + f[0]; sa[i * 3 + 1] = f[1]; sa[i * 3 + 2] = camPos.z + f[2]; });
+      snowGeo.attributes.position.needsUpdate = true;
+      if (fansMesh) fansMesh.position.y = Math.abs(Math.sin(t * 6)) * 0.12; // the crowd bounces
       // the chase camera
       const behind = phase === 'play' ? 6.5 + Math.min(3, p.v * 0.08) : 9;
       camPos.lerp(new THREE.Vector3(p.x - p.h[0] * behind, 2.8, p.z - p.h[1] * behind), Math.min(1, dt * 5));
