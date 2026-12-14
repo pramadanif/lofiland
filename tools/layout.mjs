@@ -258,8 +258,17 @@ export const DISTRICT = {
 
 const props = [];
 // rot: yaw; tilt: pitch about the model's own x axis (roof panels)
-const place = (model, x, z, { rot = 0, scale = 1, y = 0, tilt = 0 } = {}) =>
+// the square in front of each ride cave (its queue, lanterns and board) stays clear of trees and clutter
+// and trees stay out of the way further out too, so the marquee and board can be seen as you walk up
+const caveApron = (model, x, z) => CAVES.some((c) => {
+  const [xl, zl] = caveLocal(c, x, z);
+  if (Math.abs(xl) < 6.5 && zl > -1 && zl < 7.5) return true;
+  return /pine|tree|bush/.test(model) && Math.abs(xl) < 8.5 && zl > -1 && zl < 15;
+});
+const place = (model, x, z, { rot = 0, scale = 1, y = 0, tilt = 0 } = {}) => {
+  if (caveApron(model, x, z)) return;
   props.push({ model, pos: [+x.toFixed(3), +y.toFixed(3), +z.toFixed(3)], rot: +rot.toFixed(3), scale: +scale.toFixed(3), ...(tilt ? { tilt: +tilt.toFixed(3) } : {}) });
+};
 // yaw that turns a +z-facing model towards (tx, tz)
 const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 // tiny deterministic jitter so rows don't look stamped

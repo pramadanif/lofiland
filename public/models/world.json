@@ -4242,16 +4242,6 @@
    "scale": 1.1
   },
   {
-   "model": "tv:house_log_cabin",
-   "pos": [
-    21.5,
-    0,
-    9.6
-   ],
-   "rot": 3.142,
-   "scale": 1
-  },
-  {
    "model": "lights_string_multi",
    "pos": [
     22.5,
@@ -4549,16 +4539,6 @@
     9.334
    ],
    "rot": -3.927,
-   "scale": 0.8
-  },
-  {
-   "model": "tv:street_lamp",
-   "pos": [
-    -12.75,
-    0,
-    3.416
-   ],
-   "rot": -4.451,
    "scale": 0.8
   },
   {
@@ -5956,16 +5936,6 @@
   {
    "model": "gb_candy_fence",
    "pos": [
-    -20.8,
-    0,
-    -11.4
-   ],
-   "rot": 0,
-   "scale": 6
-  },
-  {
-   "model": "gb_candy_fence",
-   "pos": [
     -19.3,
     0,
     -11.4
@@ -5991,46 +5961,6 @@
     -11.4
    ],
    "rot": 0,
-   "scale": 6
-  },
-  {
-   "model": "gb_lollipop_tree",
-   "pos": [
-    -21.2,
-    0,
-    -19.2
-   ],
-   "rot": -4.2,
-   "scale": 6
-  },
-  {
-   "model": "gb_lollipop_tree",
-   "pos": [
-    -12.8,
-    0,
-    -19.2
-   ],
-   "rot": 4.2,
-   "scale": 6
-  },
-  {
-   "model": "gb_lollipop_tree",
-   "pos": [
-    -21.2,
-    0,
-    -15
-   ],
-   "rot": -4.2,
-   "scale": 6
-  },
-  {
-   "model": "gb_lollipop_tree",
-   "pos": [
-    -12.8,
-    0,
-    -15
-   ],
-   "rot": 4.2,
    "scale": 6
   },
   {
@@ -6062,46 +5992,6 @@
    ],
    "rot": -0.6,
    "scale": 6
-  },
-  {
-   "model": "market_cart",
-   "pos": [
-    20.285,
-    0,
-    15.92
-   ],
-   "rot": -0.463,
-   "scale": 1.4
-  },
-  {
-   "model": "festive_table",
-   "pos": [
-    22.456,
-    0,
-    18.909
-   ],
-   "rot": -1.423,
-   "scale": 1
-  },
-  {
-   "model": "cookies_and_milk",
-   "pos": [
-    22.456,
-    1.02,
-    18.909
-   ],
-   "rot": -1.423,
-   "scale": 1.8
-  },
-  {
-   "model": "candle_trio",
-   "pos": [
-    22.516,
-    1.02,
-    19.406
-   ],
-   "rot": 0,
-   "scale": 1.6
   },
   {
    "model": "tv:market_stall_pottery",
@@ -6152,16 +6042,6 @@
    ],
    "rot": 1.981,
    "scale": 1.4
-  },
-  {
-   "model": "xmas_tree_medium",
-   "pos": [
-    18.5,
-    0,
-    19.5
-   ],
-   "rot": 0,
-   "scale": 1.6
   },
   {
    "model": "presents_pile_small",
@@ -6531,26 +6411,6 @@
     39.05
    ],
    "rot": 0,
-   "scale": 0.994
-  },
-  {
-   "model": "fence_rail_snow",
-   "pos": [
-    25.001,
-    0,
-    39.306
-   ],
-   "rot": -0.254,
-   "scale": 0.994
-  },
-  {
-   "model": "fence_rail_snow",
-   "pos": [
-    27.015,
-    0,
-    40.138
-   ],
-   "rot": -0.529,
    "scale": 0.994
   },
   {
@@ -12564,76 +12424,6 @@
    "scale": 0.6
   },
   {
-   "model": "snow_bush",
-   "pos": [
-    16.8,
-    0,
-    27.6
-   ],
-   "rot": 16.8,
-   "scale": 0.6
-  },
-  {
-   "model": "snow_bush",
-   "pos": [
-    19,
-    0,
-    27.6
-   ],
-   "rot": 19,
-   "scale": 0.6
-  },
-  {
-   "model": "snow_bush",
-   "pos": [
-    21.2,
-    0,
-    27.6
-   ],
-   "rot": 21.2,
-   "scale": 0.6
-  },
-  {
-   "model": "snow_bush",
-   "pos": [
-    23.4,
-    0,
-    27.6
-   ],
-   "rot": 23.4,
-   "scale": 0.6
-  },
-  {
-   "model": "snow_pine_small",
-   "pos": [
-    -25.278,
-    0,
-    -20.383
-   ],
-   "rot": 3.674,
-   "scale": 1.357
-  },
-  {
-   "model": "snow_pine_small",
-   "pos": [
-    -24.781,
-    0,
-    -10.69
-   ],
-   "rot": 3.063,
-   "scale": 1.267
-  },
-  {
-   "model": "snow_pine_large",
-   "pos": [
-    -25.316,
-    0,
-    17.434
-   ],
-   "rot": 2.714,
-   "scale": 0.994
-  },
-  {
    "model": "snow_pine_large",
    "pos": [
     -24.679,
@@ -12642,76 +12432,6 @@
    ],
    "rot": 0.827,
    "scale": 0.755
-  },
-  {
-   "model": "snow_pine_large",
-   "pos": [
-    -23.485,
-    0,
-    7.538
-   ],
-   "rot": 1.546,
-   "scale": 0.778
-  },
-  {
-   "model": "snow_pine_small",
-   "pos": [
-    -20.905,
-    0,
-    9.312
-   ],
-   "rot": 6.119,
-   "scale": 1.28
-  },
-  {
-   "model": "snow_pine_medium",
-   "pos": [
-    -20.554,
-    0,
-    11.148
-   ],
-   "rot": 3.705,
-   "scale": 0.939
-  },
-  {
-   "model": "snow_pine_small",
-   "pos": [
-    -19.167,
-    0,
-    6.573
-   ],
-   "rot": 1.577,
-   "scale": 1.099
-  },
-  {
-   "model": "snow_pine_medium",
-   "pos": [
-    -18.718,
-    0,
-    9.49
-   ],
-   "rot": 6.026,
-   "scale": 0.916
-  },
-  {
-   "model": "snow_pine_large",
-   "pos": [
-    -16.979,
-    0,
-    -7.522
-   ],
-   "rot": 1.567,
-   "scale": 0.848
-  },
-  {
-   "model": "snow_pine_large",
-   "pos": [
-    -16.829,
-    0,
-    11.57
-   ],
-   "rot": 4.44,
-   "scale": 0.974
   },
   {
    "model": "snow_pine_large",
@@ -12834,26 +12554,6 @@
    "scale": 1.2
   },
   {
-   "model": "snow_pine_small",
-   "pos": [
-    16.45,
-    0,
-    9.449
-   ],
-   "rot": 3.728,
-   "scale": 1.212
-  },
-  {
-   "model": "snow_pine_small",
-   "pos": [
-    16.536,
-    0,
-    11.389
-   ],
-   "rot": 5.002,
-   "scale": 1.272
-  },
-  {
    "model": "snow_pine_medium",
    "pos": [
     19.389,
@@ -12902,16 +12602,6 @@
    ],
    "rot": 4.369,
    "scale": 0.915
-  },
-  {
-   "model": "snow_pine_medium",
-   "pos": [
-    25.278,
-    0,
-    20.595
-   ],
-   "rot": 4.145,
-   "scale": 1.131
   },
   {
    "model": "snow_bush",
@@ -13001,16 +12691,6 @@
     21.22
    ],
    "rot": -15.98,
-   "scale": 0.65
-  },
-  {
-   "model": "snow_bush",
-   "pos": [
-    -18.198,
-    0,
-    13.107
-   ],
-   "rot": -14.09,
    "scale": 0.65
   }
  ],

@@ -3,5 +3,7 @@
 import walrusFishing from './walrus/fishing.js';
 import caveTycoon from './cave-tycoon/rules.js';
 import yetiKart from './yeti-kart/rules.js';
+import suiSurfers from './sui-surfers/rules.js';
+import mysticDungeon from './mystic-dungeon/rules.js';
 
-export default [walrusFishing, caveTycoon, yetiKart];
+export default [walrusFishing, caveTycoon, yetiKart, suiSurfers, mysticDungeon];

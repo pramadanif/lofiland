@@ -15,6 +15,8 @@ const MODULES = {
   'walrus-fishing': () => import('./walrus/ride.js'),
   'cave-tycoon': () => import('./cave-tycoon/ride.js'),
   'yeti-kart': () => import('./yeti-kart/ride.js'),
+  'sui-surfers': () => import('./sui-surfers/ride.js'),
+  'mystic-dungeon': () => import('./mystic-dungeon/ride.js'),
 };
 const KEYS = {
   Space: BTN.A, KeyZ: BTN.A, KeyJ: BTN.A, Enter: BTN.A, KeyX: BTN.B, KeyK: BTN.B,

@@ -106,7 +106,7 @@ export function createRidePass(ctx, fun) {
 
   const card = (r) => `
     <article class="rp-card" data-ride="${r.id}" style="--rc:${r.color};--ra:${r.accent}" tabindex="0">
-      <div class="rp-art"><canvas width="${W}" height="${H}"></canvas>
+      <div class="rp-art">${r.shot ? `<img src="${r.shot}" alt="${r.title} gameplay" loading="lazy">` : `<canvas width="${W}" height="${H}"></canvas>`}
         <div class="rp-title">${r.name.split(' ').map((w, i) => `<span${i ? ' class="b"' : ''}>${w}</span>`).join('')}</div>
         <span class="rp-chip ${r.open ? 'on' : ''}">${r.open ? 'OPEN' : 'OPENING SOON'}</span>
       </div>
@@ -119,7 +119,8 @@ export function createRidePass(ctx, fun) {
   grid.innerHTML = RIDES.map(card).join('');
   for (const art of grid.querySelectorAll('.rp-card')) {
     const id = art.dataset.ride;
-    scenes.push({ id, g: art.querySelector('canvas').getContext('2d') });
+    const cv = art.querySelector('canvas');
+    if (cv) scenes.push({ id, g: cv.getContext('2d') }); // no gameplay shot yet: a little drawn scene
     art.addEventListener('mouseenter', () => { hover = id; });
     art.addEventListener('mouseleave', () => { if (hover === id) hover = null; });
     art.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) return; show(id); });
@@ -135,7 +136,7 @@ export function createRidePass(ctx, fun) {
     detail.style.setProperty('--ra', r.accent);
     detail.innerHTML = `
       <button type="button" class="rp-back">← All rides</button>
-      <div class="rp-hero"><canvas width="${W}" height="${H}"></canvas><div class="rp-title big">${r.name.split(' ').map((w, i) => `<span${i ? ' class="b"' : ''}>${w}</span>`).join('')}</div></div>
+      <div class="rp-hero">${r.shot ? `<img src="${r.shot}" alt="${r.title} gameplay">` : `<canvas width="${W}" height="${H}"></canvas>`}<div class="rp-title big">${r.name.split(' ').map((w, i) => `<span${i ? ' class="b"' : ''}>${w}</span>`).join('')}</div></div>
       <div class="rp-info">
         <div class="rp-icon"><canvas width="128" height="128"></canvas></div>
         <div class="rp-text">
@@ -151,7 +152,8 @@ export function createRidePass(ctx, fun) {
     drawIcon(ic, r, (128 - r.icon[0].length * s) / 2, (128 - r.icon.length * s) / 2, s);
     detail.querySelector('.rp-back').addEventListener('click', () => show(null));
     detail.querySelector('[data-go]').addEventListener('click', () => play(r.id));
-    view = { id, g: detail.querySelector('.rp-hero canvas').getContext('2d') };
+    const hc = detail.querySelector('.rp-hero canvas');
+    view = hc ? { id, g: hc.getContext('2d') } : null;
   }
 
   function show(id) {

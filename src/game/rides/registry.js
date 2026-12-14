@@ -1,7 +1,8 @@
 // The Mystic Games rides, one behind each cave mouth in the hill walls
 // (tools/layout.mjs CAVES). Each has a big voxel icon over its cave, drawn
 // here as pixel art that src/game/rides/caves.js extrudes into blocks, and
-// a card in the Ride Pass. `open` flips to true as each ride is built.
+// a card in the Ride Pass (with a real gameplay shot from public/rides/).
+// `open` flips to true as each ride is built.
 //
 // Icon palette keys: n outline, w fur, b face blue, k black, e white,
 // r red, R dark red, y gold, Y dark gold, o orange, c cyan, C deep cyan,
@@ -14,7 +15,7 @@ export const ICON_PAL = {
 
 export const RIDES = [
   {
-    id: 'yeti-kart', name: 'YETI KART', title: 'Yeti Kart', tagline: 'Drift, boost, throw snowballs!', color: '#e0283a', accent: '#ffd25a',
+    id: 'yeti-kart', shot: '/rides/yeti-kart.jpg', name: 'YETI KART', title: 'Yeti Kart', tagline: 'Drift, boost, throw snowballs!', color: '#e0283a', accent: '#ffd25a',
     desc: 'High-speed kart racing round the Glacier Raceway with Lofi and five Mystic Yetis. Three laps, drift boosts and ice boost pads, and every finishing time is replay-checked before it goes on Sui.',
     tags: ['Racing', '3 laps', '5 rivals'], open: true,
     icon: [
@@ -37,9 +38,9 @@ export const RIDES = [
     ],
   },
   {
-    id: 'sui-surfers', name: 'SUI SURFERS', title: 'SUI Surfers', tagline: 'Dash, grind, collect the drops!', color: '#2f8fe8', accent: '#7fe8ff',
+    id: 'sui-surfers', shot: '/rides/sui-surfers.jpg', name: 'SUI SURFERS', title: 'SUI Surfers', tagline: 'Dash, grind, collect the drops!', color: '#2f8fe8', accent: '#7fe8ff',
     desc: 'Snowboard down an ice tube in three lanes: jump the ramps, grind the rails and collect Sui drops. It keeps getting faster. How far can you surf?',
-    tags: ['Endless runner', 'Arcade'], open: false,
+    tags: ['Endless runner', 'Arcade'], open: true,
     icon: [
       '..........nn..........',
       '.........nBBn.........',
@@ -60,7 +61,7 @@ export const RIDES = [
     ],
   },
   {
-    id: 'walrus-fishing', name: 'WALRUS FISHING', title: 'Walrus Fishing', tagline: 'Chill (but chaotic) fishing with your buddy.', color: '#1fa8a0', accent: '#ffd25a',
+    id: 'walrus-fishing', shot: '/rides/walrus-fishing.jpg', name: 'WALRUS FISHING', title: 'Walrus Fishing', tagline: 'Chill (but chaotic) fishing with your buddy.', color: '#1fa8a0', accent: '#ffd25a',
     desc: 'Row out on a frozen grotto with the Walrus, cast, and reel in the rare ones before the line snaps. Fill the Fishdex, upgrade your boat, and enter the weekly heaviest-catch tournament.',
     tags: ['Simulation', 'Casual', 'Fishdex'], open: true,
     icon: [
@@ -80,9 +81,9 @@ export const RIDES = [
     ],
   },
   {
-    id: 'mystic-dungeon', name: 'MYSTIC DUNGEON', title: 'Mystic Dungeon', tagline: 'Explore, loot, face the ancient yeti.', color: '#7a4fd0', accent: '#ffd25a',
-    desc: 'A roguelike adventure with Lofi: every run builds new floors of the dungeon. Fight snow beasts, open chests, and face the Ancient Yeti. The rarest relics can be claimed on Sui and traded through Kiosk.',
-    tags: ['RPG', 'Roguelike', 'Relics on Sui'], open: false,
+    id: 'mystic-dungeon', shot: '/rides/mystic-dungeon.jpg', name: 'MYSTIC DUNGEON', title: 'Mystic Dungeon', tagline: 'Explore, loot, face the ancient yeti.', color: '#7a4fd0', accent: '#ffd25a',
+    desc: 'A roguelike adventure with Lofi: every run builds new floors of the dungeon. Fight snow beasts, open chests, and face the Ancient Yeti. Thirteen relics to find for your codex, and every run is replay-checked before its score goes on Sui.',
+    tags: ['RPG', 'Roguelike', 'Relics'], open: true,
     icon: [
       '.........nn.........',
       '........nssn........',
@@ -103,7 +104,7 @@ export const RIDES = [
     ],
   },
   {
-    id: 'cave-tycoon', name: 'CAVE TYCOON', title: 'Cave Tycoon', tagline: 'Dig, upgrade, get rich (in crystals)!', color: '#c46a2a', accent: '#7fe8ff',
+    id: 'cave-tycoon', shot: '/rides/cave-tycoon.jpg', name: 'CAVE TYCOON', title: 'Cave Tycoon', tagline: 'Dig, upgrade, get rich (in crystals)!', color: '#c46a2a', accent: '#7fe8ff',
     desc: 'Build your own Mystic Yeti mining empire. Swing the pickaxe, hire yeti workers, lay rails and upgrade the drill. Your mine lives on Sui: its crystals add up on chain, even while you sleep.',
     tags: ['Simulation', 'Management', 'On Sui'], open: true,
     icon: [
