@@ -17,7 +17,8 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
   - **Gas is on us.** The game sponsors its own on-chain moments, so a brand-new wallet with no SUI can take part.
   - On chain you can:
     - light the Well of Light and get a soulbound Glow Lantern;
-    - post minigame scores to leaderboards, replay-verified on the server for Snowman Stack and Ice Fishing;
+    - post scores to 15 leaderboards (the Den's two timed minigames, the three arenas, the four arcade cabinets and the six rides), replay-verified on the server for every cabinet and ride and for Snowman Stack and Ice Fishing;
+    - open a Cave Tycoon mine that keeps digging while you're away;
     - claim plushies as objects you own and can trade through Kiosk marketplaces;
     - donate SUI that reaches Lofi Foundation's published address in the same transaction.
 - **The Arena District, built to grow.** South of the stage, the hills step back round a walled quarter. Through its gate, the Lofi Arcade and the Giant Claw flank the avenue, which leads to the Lofi Big Top in the middle; eight plots for community arenas frame it.
@@ -31,18 +32,24 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
   - **Water Works**, a pipe puzzle: lay pipe from the spring to the village well before the water arrives.
 
   Every round is **replayed on the server** before its score goes on chain, and a high-score wall shows each cabinet's top three on Sui. A new cabinet is one file (see [ARENAS.md](ARENAS.md#build-a-cabinet-for-the-lofi-arcade)).
-- **The Mystic Games rides.** Six caves are cut into the hill walls, each with a lit marquee and a giant voxel icon of its ride on the rock above (a kart, a fish, a pickaxe…), and a portal at the end of its tunnel. **G** opens the Ride Pass, a game-store window of all six with a quick way to each cave.
-  - **Walrus Fishing** is open: row out on a frozen grotto with the Walrus (a voxel model of the cyan walrus from the Mystic Games art), cast, strike, and reel against the line's tension. 19 fish from Old Boot to the Mystic Leviathan fill the Fishdex, and every three-minute session is replayed on the server before its score goes on chain.
-  - Yeti Kart, SUI Surfers, Mystic Dungeon, Cave Tycoon and Jeet Escape are being built next; their caves already stand.
+- **The Mystic Games rides.** Six caves are cut into the hill walls, each with a lit marquee, a top-three board and a portal at the end of its tunnel. Above each mouth sits its ride: a giant voxel icon (a kart, a pickaxe…), or for two of them a live mascot: the Walrus fishing on top of Walrus Fishing's cave, and Lofi boardsliding a rail on top of SUI Surfers'. **G** opens the Ride Pass, a game-store window of all six with a quick way to each cave. All six are open:
+  - **Walrus Fishing**: row out on a frozen grotto with the Walrus, cast, strike and reel against the line's tension; 19 fish from Old Boot to the Mystic Leviathan fill the Fishdex.
+  - **Cave Tycoon**: the Crystal Rush, two minutes digging down a mine shaft for crystals, amethyst, gold and diamonds while dodging falling boulders. Above it stands your own **mine on Sui**, which keeps digging on the network clock while you're away; claim its crystals and buy drill, worker, cart and lamp upgrades.
+  - **Yeti Kart**: three laps of the Glacier Raceway against five Mystic Yetis, with drift boosts and ice boost pads.
+  - **SUI Surfers**: a three-minute board run down a snowy railway on three tracks: ramp up onto parked trains and run along their roofs, dodge steam engines rolling in head-on, jump and duck barriers, grind rails and collect Sui drops.
+  - **Mystic Dungeon**: a turn-based roguelike ten floors deep, built fresh each run, with relics in locked chests and the Ancient Yeti on floors 5 and 10.
+  - **Jeet Escape**: a tile-by-tile stealth breakout through eight prison rooms, past penguin guards' torches and searchlights, with keys, levers, pushable crates and vents.
+
+  Every ride session is **replayed on the server** before its score is signed for the ride's board on Sui.
 - **The Lofi Big Top.** A striped circus tent in the middle of the Arena District, with Lofi's flag on its peak and strings of lights down to the promenade, is the home of everything Lofi. Inside, under a ceiling of lights, a golden Lofi stands in the circus ring, and round the crimson walls hangs a gallery of lit posters like a cinema lobby, each showing the real product. Below every poster a tablet takes you there:
   - swap SUI for $LOFI on Aftermath, with the live price on the tablet;
-  - the LOFI/SUI chart;
+  - the LOFI/SUI chart of the Cetus pool, on GeckoTerminal;
   - give to Lofi Foundation on chain;
   - the Mystic Yetis, the merch shop, the ambassadors, the CLAY hackathon and lofitheyeti.com.
 - **The Den glows together.** Each player who lights the Well on chain moves everyone toward the next milestone (3, 10, 25, 50, 100 lights). Each milestone changes the world for all players, starting with an aurora over the ice mountain.
 - **The Den Pass (Tab)** puts the whole ecosystem in one panel: your wallet and plush collection, every arena's live top ten, the district's plots, and the Well's on-chain totals and milestones.
 - **Share a moment (K).** The game frames a photo of the scene as a Lofiglow card, ready to save or post on X. Winning a plush, setting a new best or reaching a milestone offers it automatically.
-- **$LOFI holders** walk the Den in a ring of gold and get a cheaper go on the Giant Claw. Holdings are read from mainnet, and nothing is spent.
+- **$LOFI holders** walk the Den in a gold aura, wear the Golden Flurry Beanie for free, get a bigger daily gift (+15 ❄) and a cheaper go on the Giant Claw (10 ❄ instead of 15). Holdings are read from mainnet, and nothing is spent.
 
 ## How it answers CLAY's criteria
 
@@ -50,9 +57,9 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 |---|---|
 | **Novel, and able to scale long term** | A whole theme park rather than one minigame, with an **Arena SDK** that lets anyone add to it. New arenas get a plot, and an on-chain registry where anyone can propose one. Community milestones change the world as more people join. The Den has room to grow: open plots wait in the district. |
 | **Onboards new users / adds TVL** | No wallet to play, Google sign-in through Slush, sponsored gas and phone controls, so the first on-chain step costs a new player nothing. The Lofi Big Top then leads to Lofi's own products: swapping for $LOFI, the Mystic Yetis, the ambassadors. Holder perks give people a reason to hold $LOFI. |
-| **Uses Sui's resources well** | A Move package with five modules and 37 tests, using shared objects, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush, and gRPC reads. All the NFT art is stored on **Walrus**. |
+| **Uses Sui's resources well** | A Move package with six modules and 44 tests, using shared objects, player-owned Cave Tycoon mines that dig on the network clock (added in a package upgrade), 15 on-chain leaderboards, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush, and gRPC reads. All the NFT art is stored on **Walrus**. |
 | **Integrity and passion** | Donations go directly to Lofi Foundation's address in the same transaction; the contract never holds funds. The game is free to play: the Giant Claw costs snowflakes, not money, and there's no pay-to-win. Its limits are written down below. Everything is open source. |
-| **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), an arcade of 2D games inside the 3D game, other players walking the Den with you, an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
+| **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), an arcade of 2D games and six Mystic Games rides inside the 3D game, other players walking the Den with you, an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
 
 ## Verified on chain (testnet)
 
@@ -68,8 +75,8 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 ## Honest limits
 
 - **Testnet.** Everything runs on testnet for now. Moving to mainnet means publishing the package there and funding the gas sponsor, and then donations become real gifts to the Foundation.
-- **Replays prove the moves, not the player.** Every arcade round, and Snowman Stack and Ice Fishing rounds, are replayed on the server, so their scores must come from a valid set of inputs. A bot could still press the keys. Penguin Round-Up and the Den's own minigames are attested only, with score ceilings, rate limits, and daily caps on rare plushies.
-- **One server's memory.** Several things live in a single server's memory: the attestor's and the sponsor's caps, used round seeds, and who's online. They reset when the server restarts and want a single long-running server. They should move to a store before mainnet.
+- **Replays prove the moves, not the player.** Every arcade round and ride session, and Snowman Stack and Ice Fishing rounds, are replayed on the server, so their scores must come from a valid set of inputs. A bot could still press the keys. Penguin Round-Up and the Den's own minigames are attested only, with score ceilings, rate limits, and daily caps on rare plushies.
+- **One server's memory.** The attestor's and the sponsor's caps and the list of already-posted rounds live in the server's memory (and so does who's online, unless the presence worker below is used). They reset when the server restarts, and on serverless hosts each instance keeps its own. A replayed round can still go on chain only once, wherever it's signed: its nonce comes from the round, and the contract refuses a nonce it has seen. The caps should move to a store before mainnet.
 - **Walrus storage is paid until about February 2027.** The NFT art lives on Walrus testnet until epoch 662. After that, the blobs need extending, which the deployer's wallet can do.
 
 ## Run
@@ -93,9 +100,18 @@ URL options:
 
 `pnpm assets` regenerates our own GLBs and copies the vendor props and audio. It needs ffmpeg and the packs listed in CREDITS.md, placed in `assets/vendor/`. `pnpm assets:habitat` rebuilds only the hills, the ice mountain and `world.json`.
 
+## Host it
+
+It's a Next.js 15 app: `pnpm build`, then `pnpm start`.
+
+- **Server env vars.** `ATTESTOR_SECRET_KEY` (signs scores and plush claims, and keys the round seeds) and `SPONSOR_SECRET_KEY` (a funded key that pays sponsored gas). Without them the game still runs; posting and sponsored gas are switched off.
+- **Round seeds** from `/api/round` are stateless (sealed with an HMAC), so they work on serverless hosts.
+- **Presence.** `/api/presence` keeps players in one server's memory. On a serverless host like Vercel, deploy [`workers/presence`](workers/presence) (a Cloudflare Worker with a SQLite-backed Durable Object: `npx wrangler deploy` in that folder, with the game's origins in `ALLOWED_ORIGINS` in `wrangler.toml`) and set `NEXT_PUBLIC_PRESENCE_URL` to its URL.
+- **Rate limits are per server instance.** `/api/attest` keeps its 8-second gap between one address's scores, its daily plush caps and its list of already-posted rounds in memory, so each serverless instance enforces them separately. A replayed round still goes on chain once at most: its signature's nonce is derived from the round, and `arena` refuses a used nonce.
+
 ## On Sui
 
-The Move package [`move/lofiglow`](move/lofiglow) is live on **testnet** at [`0xe8b5…b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892). It has 37 Move tests.
+The Move package [`move/lofiglow`](move/lofiglow) is live on **testnet** at [`0xe8b5…b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892), with `tycoon` added in an upgrade. It has 44 Move tests.
 
 | Module | What it does |
 |---|---|
@@ -104,11 +120,12 @@ The Move package [`move/lofiglow`](move/lofiglow) is live on **testnet** at [`0x
 | `donate` | `donate<T>` forwards the whole coin to Lofi Foundation's address in the same call (the contract never holds funds) and mints a **Patron Lantern** receipt. |
 | `plush` | Giant Claw prizes as transferable `Plush` objects, from Common to a Legendary Golden Lofi. |
 | `gallery` | Display V2 metadata, so all of these show properly in wallets. |
+| `tycoon` | Cave Tycoon: one non-transferable `Mine` per player whose crystals add up from the network clock, even while they're away, spent on upgrades; a shared top-10 of crystals dug. No signatures or game server involved. |
 
 How the pieces fit together:
 
-- **Replays.** `/api/round` hands out seeds sealed with an HMAC. Verified arenas and every arcade cabinet run on a fixed step with a seeded random and record their inputs, and `/api/attest` plays the round again with the game's own code (`src/game/arenas/replay.js` and `src/game/arcade/kit.js`, shared by browser and server) before signing.
-- **Gas.** `/api/sponsor` co-signs as gas owner. It only sponsors `light_well`, `submit_score` and `claim_plush` on our package, with daily caps per address and per IP. Donations always use the player's own SUI. Enabling it needs `SPONSOR_SECRET_KEY` in `.env.local`, for a funded testnet key.
+- **Replays.** `/api/round` hands out seeds sealed with an HMAC. Verified arenas, every arcade cabinet and every ride run on a fixed step with a seeded random and record their inputs, and `/api/attest` plays the round again with the game's own code (`src/game/arenas/replay.js`, `src/game/arcade/kit.js` and the ride rules in `src/game/rides/games.js`, shared by browser and server) before signing.
+- **Gas.** `/api/sponsor` co-signs as gas owner. It only sponsors `light_well`, `submit_score`, `claim_plush` and Cave Tycoon's `open_mine`, `claim` and `upgrade` on our package and its upgrade, with daily caps per address and per IP. Donations always use the player's own SUI. Enabling it needs `SPONSOR_SECRET_KEY` in `.env.local`, for a funded testnet key.
 - **Scores and plushies.** `/api/attest` signs scores and prize claims after checking each arena's `maxScore`, a per-address rate limit and daily caps on rare plushies. The contract verifies the signature, the sender, the expiry and a single-use nonce.
 - **What this does not prove.** The rounds run in the browser, so the server can't prove that a human played them. The caps above limit what a cheater can get.
 - **Reads** go over gRPC; public JSON-RPC has been retired.
@@ -123,10 +140,12 @@ How the pieces fit together:
 | `src/game/touch.js` | Touch controls for phones and tablets. |
 | `src/game/arcade/` | The Lofi Arcade: the hall and cabinets (`hall.js`), the 2D kit every cabinet game shares (`kit.js`: pixel font, sprites, Lofi, replay) and the games (`games/`, `registry.js`). |
 | `src/game/arenas/` | The Arena SDK (`sdk.js`), the Arena District (`district.js`), the Giant Claw (`claw.js`) and the community arenas (`community/`, `registry.js`). |
+| `src/game/rides/` | The Mystic Games rides: the caves (`caves.js`), the Ride Pass (`pass.js`), the ride runtime (`runtime.js`), the list (`registry.js`) and one folder per ride, whose rules the server replays (`games.js`). |
 | `src/sui/` | The wallet, Sui reads and writes (`chain.js`), and the deployment ids. |
 | `src/app/api/attest/` | The score and prize attestor. |
 | `src/app/api/sponsor/` | The gas sponsor. |
 | `src/app/api/round/`, `src/app/api/presence/` | Sealed seeds for replay-verified rounds, and who else is in the Den. |
+| `workers/presence/` | The same presence as a Cloudflare Durable Object, for serverless hosts. |
 | `src/components/` | The React HUD and screens. |
 | `move/lofiglow/` | The Move package, its tests, its NFT art and its deployment notes. |
 | `tools/` | The voxel model and world builders. |
@@ -140,7 +159,7 @@ A theme-park layout: Santa Plaza in the middle, the Flurry Loop promenade round 
 - **❄ Snowflakes and Glow Level**: trails of snowflakes along every path (golden ones are worth 5), pulled in as you pass, chiming up the scale when you chain them; they grow back. Every flake is XP; levelling up sets off fireworks.
 - **Minigames** (walk into the glowing ring, press E): Gift Catch at the Christmas Market, Snowball Smash at the Snowball Yard, and the Avalanche Ride, a first-person lap of the coaster. Countdown, combos up to x4, best scores, snowflakes for your score.
 - **Shows on a schedule**: the Flurry Parade (floats with Santa Lofi, a tree and snowmen, a marching band, a penguin troupe) comes out of Main Street for a lap of the loop, then fireworks go up behind the ice mountain. The HUD counts down to the next one.
-- **Gift Shop and daily gift**: six voxel hats for Lofi, bought with snowflakes; a daily present outside the shop that gives more for every day in a row.
+- **Gift Shop and daily gift**: six voxel hats for Lofi, bought with snowflakes, plus the Golden Flurry Beanie for $LOFI holders; a daily present outside the shop that gives more for every day in a row.
 - **Chatty friends**: walk past one of Lofi's friends and they tell you something worth doing next.
 
 Progress is kept in the browser (localStorage). `?debug` exposes the player and game state on `window.__dbg`.

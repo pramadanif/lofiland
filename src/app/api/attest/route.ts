@@ -13,7 +13,7 @@
 // What this does not prove: that a human, rather than a bot, pressed the
 // keys. Scores above an arena's maxScore are refused, every address is
 // rate-limited, and the rarest plushies are capped per day.
-import { createPrivateKey, randomBytes, sign, timingSafeEqual } from 'node:crypto';
+import { createHash, createPrivateKey, randomBytes, sign, timingSafeEqual } from 'node:crypto';
 import * as THREE from 'three';
 import deployment from '../../../sui/deployment.json';
 import arenas from '../../../game/arenas/registry.js';
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
   const { player } = body;
   if (!isAddress(player)) return fail('player must be a Sui address');
   const who = player.toLowerCase();
-  const nonce = randomBytes(8).readBigUInt64LE();
+  let nonce = randomBytes(8).readBigUInt64LE();
   const expiresMs = Date.now() + TTL_MS;
 
   if (body.kind === 'score') {
@@ -103,6 +103,9 @@ export async function POST(req: Request) {
       }
       if (replayed !== score) return fail(`that score doesn't match its replay (${replayed})`);
       usedRounds.add(run.token);
+      // the nonce comes from the round itself, so the chain's used-nonce table refuses a second
+      // post of the same round even if another server instance (with its own usedRounds) signs it
+      nonce = createHash('sha256').update(run.token).digest().readBigUInt64LE();
     }
     lastScore.set(who, Date.now());
     const msg = Buffer.concat([SCORE_DOMAIN, u64(arenaId), address(who), u64(score), u64(nonce), u64(expiresMs)]);
