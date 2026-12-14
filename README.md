@@ -1,14 +1,14 @@
-# Lofiglow: Lofi's Winter Den
+# Lofiland
 
-A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hackathon III. Every light in the Den stands for clean water: the Well of Light counts players on chain, and donations go straight to Lofi Foundation.
+A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hackathon III. Every light in Lofiland stands for clean water: the Well of Light counts players on chain, and donations go straight to Lofi Foundation.
 
-> Lofi's mission is to build a global brand on Sui and onboard communities into web3, with clean water as its cause. Lofiglow is a place where people meet Lofi, play, own what they win, give to the Foundation, and find the rest of the Lofi world, starting with a free game and no wallet.
+> Lofi's mission is to build a global brand on Sui and onboard communities into web3, with clean water as its cause. Lofiland is a place where people meet Lofi, play, own what they win, give to the Foundation, and find the rest of the Lofi world, starting with a free game and no wallet.
 
 ## What you can do
 
-- **Play together.** Every other player walks the Den as a yeti in their own colour, with their name (their short wallet address once connected) floating above, and the Sui panel counts the yetis online.
+- **Play together.** Every other player walks Lofiland as a yeti in their own colour, with their name (their short wallet address once connected) floating above, and the Sui panel counts the yetis online.
 - **Play without a wallet, on a computer or a phone.**
-  - Walk the Den, ride the Avalanche coaster and the Glow Wheel, catch the Flurry Parade, and play the minigames.
+  - Walk Lofiland, ride the Avalanche coaster and the Glow Wheel, catch the Flurry Parade, and play the minigames.
   - Win plushies at the Giant Claw.
   - A step-by-step guide shows what to do next and where it is.
   - On phones and tablets, a joystick and buttons replace the keyboard.
@@ -17,14 +17,14 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
   - **Gas is on us.** The game sponsors its own on-chain moments, so a brand-new wallet with no SUI can take part.
   - On chain you can:
     - light the Well of Light and get a soulbound Glow Lantern;
-    - post scores to 15 leaderboards (the Den's two timed minigames, the three arenas, the four arcade cabinets and the six rides), replay-verified on the server for every cabinet and ride and for Snowman Stack and Ice Fishing;
+    - post scores to 15 leaderboards (Lofiland's two timed minigames, the three arenas, the four arcade cabinets and the six rides), replay-verified on the server for every cabinet and ride and for Snowman Stack and Ice Fishing;
     - open a Cave Tycoon mine that keeps digging while you're away;
     - claim plushies as objects you own and can trade through Kiosk marketplaces;
     - donate SUI that reaches Lofi Foundation's published address in the same transaction.
 - **The Arena District, built to grow.** South of the stage, the hills step back round a walled quarter. Through its gate, the Lofi Arcade and the Giant Claw flank the avenue, which leads to the Lofi Big Top in the middle; eight plots for community arenas frame it.
   - A new minigame is one file plus one line in a registry. It gets its own plot, a gate sign and a leaderboard on Sui, and anyone can propose it on chain. See [ARENAS.md](ARENAS.md).
   - Three arenas stand there today: Snowman Stack, Penguin Round-Up and Ice Fishing.
-  - An arena that breaks shows OUT OF ORDER on its plot, and the rest of the Den plays on.
+  - An arena that breaks shows OUT OF ORDER on its plot, and the rest of Lofiland plays on.
 - **The Lofi Arcade: games inside the game.** Just inside the district's gate stands an arcade hall of real cabinets, each running its own 2D pixel game on a live screen, with its own cabinet shape, control deck and poster on the wall. Sit down (E) and the screen fills the view:
   - **Lofi Leap**, a three-stage platformer: run, jump, bonk gift boxes and stomp soot Grumps on the way to the Well of Light;
   - **Snowball Storm**, a shooter: clear the smog clouds before they reach the snow;
@@ -46,20 +46,20 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
   - the LOFI/SUI chart of the Cetus pool, on GeckoTerminal;
   - give to Lofi Foundation on chain;
   - the Mystic Yetis, the merch shop, the ambassadors, the CLAY hackathon and lofitheyeti.com.
-- **The Den glows together.** Each player who lights the Well on chain moves everyone toward the next milestone (3, 10, 25, 50, 100 lights). Each milestone changes the world for all players, starting with an aurora over the ice mountain.
-- **The Den Pass (Tab)** puts the whole ecosystem in one panel: your wallet and plush collection, every arena's live top ten, the district's plots, and the Well's on-chain totals and milestones.
-- **Share a moment (K).** The game frames a photo of the scene as a Lofiglow card, ready to save or post on X. Winning a plush, setting a new best or reaching a milestone offers it automatically.
-- **$LOFI holders** walk the Den in a gold aura, wear the Golden Flurry Beanie for free, get a bigger daily gift (+15 ❄) and a cheaper go on the Giant Claw (10 ❄ instead of 15). Holdings are read from mainnet, and nothing is spent.
+- **Lofiland glows together.** Each player who lights the Well on chain moves everyone toward the next milestone (3, 10, 25, 50, 100 lights). Each milestone changes the world for all players, starting with an aurora over the ice mountain.
+- **Lofiland Pass (Tab)** puts the whole ecosystem in one panel: your wallet and plush collection, every arena's live top ten, the district's plots, and the Well's on-chain totals and milestones.
+- **Share a moment (K).** The game frames a photo of the scene as a Lofiland card, ready to save or post on X. Winning a plush, setting a new best or reaching a milestone offers it automatically.
+- **$LOFI holders** walk Lofiland in a gold aura, wear the Golden Flurry Beanie for free, get a bigger daily gift (+15 ❄) and a cheaper go on the Giant Claw (10 ❄ instead of 15). Holdings are read from mainnet, and nothing is spent.
 
 ## How it answers CLAY's criteria
 
-| Criterion | What Lofiglow does |
+| Criterion | What Lofiland does |
 |---|---|
-| **Novel, and able to scale long term** | A whole theme park rather than one minigame, with an **Arena SDK** that lets anyone add to it. New arenas get a plot, and an on-chain registry where anyone can propose one. Community milestones change the world as more people join. The Den has room to grow: open plots wait in the district. |
+| **Novel, and able to scale long term** | A whole theme park rather than one minigame, with an **Arena SDK** that lets anyone add to it. New arenas get a plot, and an on-chain registry where anyone can propose one. Community milestones change the world as more people join. Lofiland has room to grow: open plots wait in the district. |
 | **Onboards new users / adds TVL** | No wallet to play, Google sign-in through Slush, sponsored gas and phone controls, so the first on-chain step costs a new player nothing. The Lofi Big Top then leads to Lofi's own products: swapping for $LOFI, the Mystic Yetis, the ambassadors. Holder perks give people a reason to hold $LOFI. |
 | **Uses Sui's resources well** | A Move package with six modules and 44 tests, using shared objects, player-owned Cave Tycoon mines that dig on the network clock (added in a package upgrade), 15 on-chain leaderboards, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush, and gRPC reads. All the NFT art is stored on **Walrus**. |
 | **Integrity and passion** | Donations go directly to Lofi Foundation's address in the same transaction; the contract never holds funds. The game is free to play: the Giant Claw costs snowflakes, not money, and there's no pay-to-win. Its limits are written down below. Everything is open source. |
-| **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), an arcade of 2D games and six Mystic Games rides inside the 3D game, other players walking the Den with you, an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
+| **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), an arcade of 2D games and six Mystic Games rides inside the 3D game, other players walking Lofiland with you, an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
 
 ## Verified on chain (testnet)
 
@@ -75,7 +75,7 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 ## Honest limits
 
 - **Testnet.** Everything runs on testnet for now. Moving to mainnet means publishing the package there and funding the gas sponsor, and then donations become real gifts to the Foundation.
-- **Replays prove the moves, not the player.** Every arcade round and ride session, and Snowman Stack and Ice Fishing rounds, are replayed on the server, so their scores must come from a valid set of inputs. A bot could still press the keys. Penguin Round-Up and the Den's own minigames are attested only, with score ceilings, rate limits, and daily caps on rare plushies.
+- **Replays prove the moves, not the player.** Every arcade round and ride session, and Snowman Stack and Ice Fishing rounds, are replayed on the server, so their scores must come from a valid set of inputs. A bot could still press the keys. Penguin Round-Up and Lofiland's own minigames are attested only, with score ceilings, rate limits, and daily caps on rare plushies.
 - **One server's memory.** The attestor's and the sponsor's caps and the list of already-posted rounds live in the server's memory (and so does who's online, unless the presence worker below is used). They reset when the server restarts, and on serverless hosts each instance keeps its own. A replayed round can still go on chain only once, wherever it's signed: its nonce comes from the round, and the contract refuses a nonce it has seen. The caps should move to a store before mainnet.
 - **Walrus storage is paid until about February 2027.** The NFT art lives on Walrus testnet until epoch 662. After that, the blobs need extending, which the deployer's wallet can do.
 
@@ -136,7 +136,7 @@ How the pieces fit together:
 | | |
 |---|---|
 | `src/game/engine.js` | The three.js game: the scene, Lofi and his friends, the penguins, the festival rides, the Well of Light, and the HUD logic. |
-| `src/game/fun/` | Snowflakes and Glow Level, the minigames, the parade and fireworks, the Gift Shop, the guide, the Den Pass (`pass.js`), community milestones (`milestones.js`), share cards (`share.js`), the Lofi Big Top (`bigtop.js`, with the product screenshots in `public/showcase/`) and the on-chain glue (`onchain.js`). |
+| `src/game/fun/` | Snowflakes and Glow Level, the minigames, the parade and fireworks, the Gift Shop, the guide, Lofiland Pass (`pass.js`), community milestones (`milestones.js`), share cards (`share.js`), the Lofi Big Top (`bigtop.js`, with the product screenshots in `public/showcase/`) and the on-chain glue (`onchain.js`). |
 | `src/game/touch.js` | Touch controls for phones and tablets. |
 | `src/game/arcade/` | The Lofi Arcade: the hall and cabinets (`hall.js`), the 2D kit every cabinet game shares (`kit.js`: pixel font, sprites, Lofi, replay) and the games (`games/`, `registry.js`). |
 | `src/game/arenas/` | The Arena SDK (`sdk.js`), the Arena District (`district.js`), the Giant Claw (`claw.js`) and the community arenas (`community/`, `registry.js`). |
@@ -144,13 +144,13 @@ How the pieces fit together:
 | `src/sui/` | The wallet, Sui reads and writes (`chain.js`), and the deployment ids. |
 | `src/app/api/attest/` | The score and prize attestor. |
 | `src/app/api/sponsor/` | The gas sponsor. |
-| `src/app/api/round/`, `src/app/api/presence/` | Sealed seeds for replay-verified rounds, and who else is in the Den. |
+| `src/app/api/round/`, `src/app/api/presence/` | Sealed seeds for replay-verified rounds, and who else is in Lofiland. |
 | `workers/presence/` | The same presence as a Cloudflare Durable Object, for serverless hosts. |
 | `src/components/` | The React HUD and screens. |
 | `move/lofiglow/` | The Move package, its tests, its NFT art and its deployment notes. |
 | `tools/` | The voxel model and world builders. |
 
-### The Den
+### Lofiland
 
 A theme-park layout: Santa Plaza in the middle, the Flurry Loop promenade round it, Main Street to the gate, the Well of Light in front of Lofi's cave, and six lands outside the loop (Snowball Yard, Ice Rink, Reindeer Stable, Candy Corner, Christmas Market, Campfire Hill), with pine-covered snow hills all round. Past the gate, the festival boulevard runs to the Festival Stage between the Avalanche coaster and the sleigh-race stadium. Goals: light the well, find the twelve Glow Drops, visit every land, play the minigames. South of the stage, the hills step back round the **Arena District**: the Lofi Arcade and the Giant Claw just inside its gate, the Lofi Big Top in the middle with a ring promenade round it, and eight walled plots for community arenas framing it all.
 
