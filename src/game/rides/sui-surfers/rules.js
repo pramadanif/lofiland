@@ -36,7 +36,7 @@ export const BLOCK_H = 1.1, BLOCK_D = 1.2, LOG_H = 0.75, LOG_D = 0.8, ARCH_Y = 1
 export const RAMP_H = 0.8, RAMP_L = 3.2, RAIL_TOP = 0.6, KICK_L = 1.8, GAP_L = 5;
 // trains: a carriage is CAR_L long, the roof is TRAIN_H up; a ramp of ROOF_L climbs to it;
 // a steam train wakes WAKE metres before Lofi reaches it and rolls toward him
-export const TRAIN_H = 2.6, CAR_L = 7.6, LOCO_L = 8.4, ROOF_L = 6.4, WAKE = 70;
+export const TRAIN_H = 2.6, CAR_L = 7.6, LOCO_L = 7.6, ROOF_L = 6.4, WAKE = 70; // every train is a line of tank engines, CAR_L each
 const ROOF_HALF = 1.05, ROOF_STEP = 0.5; // how far off a roof's centre line the board still stands on it, and how far below its edge he still gets up onto it
 const HALF = 0.4; // Lofi's half length along the track
 const LAT = 1.25, LAT_RAIL = 0.65; // lateral overlap: a lane obstacle vs Lofi, a thin rail vs Lofi

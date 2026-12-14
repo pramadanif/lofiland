@@ -91,6 +91,9 @@ export function createRideRuntime(ctx, fun) {
     Object.assign(st, { ticks: 0, prev: 0, latch: 0, acc: 0, phase: 'play', t: 0 });
     $('rideResult').classList.add('hidden');
     st.mod.start?.(st.s);
+    // a ride can play an opening first (SUI Surfers' chase): the rules wait, nothing is recorded
+    const pre = st.mod.preroll?.() || 0;
+    if (pre > 0) Object.assign(st, { phase: 'opening', pre });
     sfx.tick(true);
   }
 
@@ -201,6 +204,7 @@ export function createRideRuntime(ctx, fun) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     st.t += dt;
+    if (st.phase === 'opening' && (st.pre -= dt) <= 0) Object.assign(st, { phase: 'play', acc: 0, latch: 0, prev: 0 });
     if (st.phase === 'play') {
       st.acc += dt;
       let n = 0;
