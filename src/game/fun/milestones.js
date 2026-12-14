@@ -54,13 +54,14 @@ export function createMilestones(ctx, fun) {
   scene.add(aurora);
 
   // the sign over the well
-  let sign = null;
+  let sign = null, signOn = new URLSearchParams(location.search).has('play'); // shown once play starts
   const drawSign = () => {
     if (sign) scene.remove(sign);
     const next = MILESTONES[tier];
     const text = lights === null ? '✦ LOFILAND GLOWS TOGETHER' : next ? `✦ ${lights} ON SUI · ${next.at - lights} MORE: ${next.name.toUpperCase()}` : `✦ ${lights} LIGHTS ON SUI`;
     sign = labelSprite(THREE, text, { w: 5.4, color: '#bff5dc' });
     sign.position.set(world.well[0], 4.3, world.well[1]);
+    sign.visible = signOn;
     scene.add(sign);
   };
   drawSign();
@@ -84,6 +85,7 @@ export function createMilestones(ctx, fun) {
   return {
     get lights() { return lights; },
     get tier() { return tier; },
+    showSign(on) { signOn = on; if (sign) sign.visible = on; },
     refresh,
     update(t) {
       const level = tier ? 0.45 + 0.14 * (tier - 1) : 0;

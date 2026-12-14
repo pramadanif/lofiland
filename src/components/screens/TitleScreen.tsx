@@ -32,10 +32,6 @@ export default function TitleScreen() {
           <span>Fan-made · Lofi the Yeti is a brand of Lofi The Yeti Corp.</span>
         </div>
       </div>
-      <div id="bubble" className="pxbox hidden">
-        <div className="who">LOFI</div>
-        Every light we hang helps <b>Lofi Foundation</b> build clean-water wells. <b>12 wells</b> so far! 💧
-      </div>
     </>
   );
 }

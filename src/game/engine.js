@@ -937,8 +937,7 @@ export async function startGame() {
       }));
     };
 
-    // the 12 Days of Flurry run Dec 13-24; one mini-game a day (PLAN.md §5.2)
-    const GAMES = ['SNOWBALL TOSS', 'GIFT CATCH', 'SLED DASH', 'TREE TRIMMER', 'ICE GLIDE', 'LANTERN MEMORY'];
+    // the 12 Days of Flurry run Dec 13-24
     const now = new Date();
     const start = new Date(now.getFullYear(), 11, 13);
     const dayIndex = Math.floor((now - start) / 864e5); // 0..11 during the event
@@ -962,17 +961,17 @@ export async function startGame() {
         const sub = dayIndex < 0 ? 'DEC 13 – DEC 24' : dayIndex < 12 ? `DAY ${dayIndex + 1} · DEC ${13 + dayIndex}` : 'THANK YOU, FLURRY!';
         text(sub, SW / 2, 58, 12, '#ffd84a');
       } },
-      { bg: ['#1f5a3a', '#2f8a55'], draw: () => {
-        icon(dayIndex >= 0 && GAMES[dayIndex % 6] === 'GIFT CATCH' ? 'gift' : 'snowball', 16, 26, 4);
-        text("TODAY'S GAME", 132, 14, 12, '#cfffe0');
-        text(dayIndex >= 0 && dayIndex < 12 ? GAMES[dayIndex % 6] : 'SNOWBALL TOSS', 132, 34, 14, '#ffffff');
-        text(dayIndex >= 0 ? 'play now →' : 'opens dec 13', 132, 58, 11, '#ffd84a');
+      { bg: ['#3a1f6a', '#6a3ab0'], draw: () => {
+        icon('gift', 16, 26, 4);
+        text('MYSTIC GAMES', 132, 14, 14, '#ffffff');
+        text('6 rides in the caves', 132, 36, 11, '#e8dcff');
+        text('press G →', 132, 58, 11, '#ffd84a');
       } },
-      { bg: ['#0f4a3a', '#167a5a'], draw: () => {
+      { bg: ['#6a1d2a', '#c8283a'], draw: () => {
         icon('tree', 14, 14, 5);
-        text('HANG YOUR', 134, 14, 14, '#ffffff');
-        text('ORNAMENT', 134, 32, 14, '#ffd84a');
-        text('light up the tree', 134, 56, 11, '#cfffe0');
+        text('ARENA DISTRICT', 134, 14, 13, '#ffffff');
+        text('arcade · claw · big top', 134, 36, 10, '#ffe0e4');
+        text('past the stage →', 134, 58, 11, '#ffd84a');
       } },
       { bg: ['#0d4f7a', '#1c86c2'], draw: () => {
         icon('drop', 16, 18, 5);
@@ -982,7 +981,7 @@ export async function startGame() {
       } },
     ];
     // the ticker is rendered once into a long strip of crisp pixels, then slid
-    const TICKER = '   *  MERRY CHRISTMAS, FLURRY  *  PLAY  -  HANG AN ORNAMENT  -  LIGHT A WELL  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
+    const TICKER = '   *  WELCOME TO LOFILAND  *  RIDE THE MYSTIC GAMES  -  LIGHT THE WELL OF LIGHT  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
     const tickerStrip = (() => {
       const tc = document.createElement('canvas');
       const tg = tc.getContext('2d');
@@ -1579,7 +1578,7 @@ export async function startGame() {
     hintEl.textContent = v === 'tpp' ? 'Drag to look around · scroll to zoom' : 'Click to look with the mouse · Esc to release';
   };
   // the title shot frames Lofi beside the Well of Light
-  const bubbleEl = document.getElementById('bubble');
+  const bubbleEl = document.getElementById('bubble') ?? document.createElement('div'); // the title screen no longer has Lofi's speech bubble
   const START_SHOT = {
     // Lofi stands just south-east of the well, clear of its sign and lanterns
     lofi: new THREE.Vector3(world.well[0] + 1.9, 0, world.well[1] + 1.5),
@@ -2447,7 +2446,7 @@ export async function startGame() {
   // the event runs Dec 13-24; before it starts, show the dates rather than a countdown
   document.querySelector('.ribbon').textContent = dayIdx < 0 ? '✦ 12 DAYS OF FLURRY · DEC 13–24 ✦' : dayIdx < 12 ? `✦ DAY ${dayIdx + 1} OF 12 ✦` : '✦ THANK YOU, FLURRY ✦';
   const PAGES = {
-    well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every ornament you hang lights up Lofiland, and the <b>Well of Light</b> sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
+    well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every light on the <b>Well of Light</b> in the middle of Lofiland stands for clean water, and the Well sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
       <div class="stats"><div><b>$230K+</b>raised</div><div><b>12</b>water wells</div><div><b>25,000+</b>people with clean water</div></div>
       <a class="pxbtn" href="https://donate.lofifoundation.com/" target="_blank" rel="noopener">💧 DONATE NOW ↗</a>
       <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. During the hackathon Lofiland runs on Sui testnet, so in-game gifts are test SUI; the button above gives for real.</div>`],
@@ -2488,6 +2487,7 @@ export async function startGame() {
     if (started) return;
     started = true;
     bubbleEl.classList.add('hidden');
+    fun.milestones.showSign(true); // the Well's milestone sign is for play, not the title screen
     // face the well, so the first thing you see is the job: light it
     player.yaw = Math.atan2(world.well[0] - player.pos.x, world.well[1] - player.pos.z);
     startEl.classList.add('hidden');
