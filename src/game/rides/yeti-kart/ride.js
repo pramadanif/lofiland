@@ -14,7 +14,7 @@ export function mount(ctx, { el, sfx }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fd3f5);
   scene.fog = new THREE.Fog(0xcfe8f8, 60, 230);
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.4, 400);
   const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, ...o });
   const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
   const style = document.createElement('style');

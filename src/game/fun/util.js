@@ -97,7 +97,9 @@ export function labelSprite(THREE, text, { color = '#ffd25a', bg = 'rgba(16,35,6
   g.strokeStyle = '#ffffff';
   g.lineWidth = 6;
   g.strokeRect(8, 8, 496, 80);
-  g.font = '700 44px "Pixelify Sans", monospace';
+  // long text shrinks to fit the board instead of running off its edges
+  const fitFont = () => { let px = 44; do g.font = `700 ${px}px "Pixelify Sans", monospace`; while (g.measureText(text).width > 470 && --px > 18); };
+  fitFont();
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = color;
@@ -112,6 +114,7 @@ export function labelSprite(THREE, text, { color = '#ffd25a', bg = 'rgba(16,35,6
     g.fillStyle = bg;
     g.fillRect(8, 8, 496, 80);
     g.strokeRect(8, 8, 496, 80);
+    fitFont();
     g.fillStyle = color;
     g.fillText(text, 256, 52);
     tex.needsUpdate = true;

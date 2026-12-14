@@ -128,6 +128,21 @@ export function createArcade(ctx, fun) {
     g.fillRect(0, 0, 128, 10);
     for (const x of [X0, X1]) for (const s of [-1, 1]) plane(0.9, 1.8, bn.tex, x, 3.6, ZF + 0.3 + s * 0.37, s < 0 ? Math.PI : 0);
   }
+  // the roof: a slab over the whole hall reaching out over the front, neon along its edges
+  {
+    const RZ0 = ZF + 0.55, RZ1 = ZB + 0.45, RY = 4.95;
+    box(X1 - X0 + 1.2, 0.32, RZ1 - RZ0, trimM, CX, RY, (RZ0 + RZ1) / 2);
+    box(X1 - X0 + 0.8, 0.14, RZ1 - RZ0 - 0.4, flat(0x2a1d5c), CX, RY + 0.22, (RZ0 + RZ1) / 2); // a raised deck
+    box(X1 - X0 + 1.24, 0.07, 0.07, pink, CX, RY - 0.12, RZ1 + 0.02);
+    for (const x of [X0 - 0.62, X1 + 0.62]) box(0.07, 0.07, RZ1 - RZ0, cyan, x, RY - 0.12, (RZ0 + RZ1) / 2);
+    box(X1 - X0 + 0.4, 0.4, 0.14, trimM, CX, RY - 0.5, ZF + 0.62); // the fascia behind the sign, so the front reads closed
+    // a ceiling lit from inside: a soft panel the cabinets glow under
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 - 0.4, ZB - ZF - 1.4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1d1440 }));
+    ceil.position.set(CX, RY - 0.17, (ZF + 1.2 + ZB) / 2);
+    root.add(ceil);
+    for (let k = 0; k < 4; k++) box(0.18, 0.05, ZB - ZF - 2.4, k % 2 ? cyan : pink, X0 + 1.6 + k * ((X1 - X0 - 3.2) / 3), RY - 0.2, (ZF + 1.2 + ZB) / 2);
+  }
+
   // colliders: the back wall, the side walls, the pillars
   ctx.addCollider?.(X0, ZB, 0.4, X1, ZB);
   ctx.addCollider?.(X0, ZF + 3.2, 0.4, X0, ZB);
@@ -255,6 +270,78 @@ export function createArcade(ctx, fun) {
   let boardNext = 0;
 
   bakeStatic(THREE, root, scene);
+
+  // ------------------------------------------------ Cabby, the arcade's mascot, on the roof
+  // a giant living arcade cabinet: a pixel face on its screen that blinks and looks about,
+  // PLAY! lit on its marquee, a joystick and buttons on its deck, one arm waving a big
+  // spinning coin. Animated, so it stays out of the bake.
+  const cabby = new THREE.Group();
+  cabby.position.set(CX, 5.25, (ZF + ZB) / 2 - 0.6);
+  scene.add(cabby);
+  const body = new THREE.Group();
+  cabby.add(body);
+  const purple = flat(0x5a3ab0), dark = flat(0x1b1640), gold = flat(0xffc23a, { metalness: 0.5, roughness: 0.35 });
+  const cb = (w, h, d, m, x, y, z, parent = body) => box(w, h, d, m, x, y, z, parent);
+  for (const sx of [-0.6, 0.6]) cb(0.6, 0.7, 0.8, dark, sx, 0.35, 0); // feet
+  cb(2.3, 2.6, 1.6, purple, 0, 2.0, 0); // the cabinet
+  for (const sx of [-1, 1]) {
+    cb(0.06, 2.3, 1.2, glow(0xff4fa3), sx * 1.16, 2.0, 0.05); // side art, lit
+    cb(0.07, 0.8, 0.5, glow(0x4fe3ff), sx * 1.17, 2.5, -0.25);
+  }
+  cb(2.36, 0.12, 1.66, dark, 0, 3.32, 0);
+  const marq = canvasTex(THREE, 128, 32, { pixel: true });
+  marq.g.fillStyle = '#ff4fa3'; marq.g.fillRect(0, 0, 128, 32);
+  marq.g.fillStyle = '#2a0a2a'; marq.g.fillRect(3, 3, 122, 26);
+  text(marq.g, 'PLAY!', 64, 8, { align: 'center', scale: 4, color: '#ffd25a' });
+  cb(2.4, 0.72, 1.2, dark, 0, 3.74, 0.1); // the marquee box
+  plane(2.2, 0.56, marq.tex, 0, 3.74, -0.51, Math.PI, body);
+  // the screen: a pixel face
+  const face = canvasTex(THREE, 64, 48, { pixel: true });
+  const screenM = plane(1.7, 1.28, face.tex, 0, 2.55, -0.84, Math.PI, body); // just in front of its bezel
+  cb(1.9, 1.45, 0.08, dark, 0, 2.55, -0.78); // its bezel
+  // the control deck: a slope with a joystick and three buttons
+  const deck = cb(2.2, 0.3, 0.75, dark, 0, 1.55, -0.95);
+  deck.rotation.x = -0.35;
+  const stick = new THREE.Group();
+  stick.position.set(-0.55, 1.75, -1.0);
+  body.add(stick);
+  cb(0.08, 0.36, 0.08, flat(0x8a93a8, { metalness: 0.6 }), 0, 0.18, 0, stick);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), glow(0xff3a4a));
+  ball.position.y = 0.4;
+  stick.add(ball);
+  [[0.15, 0xffd25a], [0.45, 0x4fe3ff], [0.75, 0x7dffb0]].forEach(([x, c]) => cb(0.22, 0.1, 0.22, glow(c), x, 1.74, -1.02));
+  // arms: one on its hip, one waving a giant coin
+  cb(0.36, 0.95, 0.36, purple, 1.35, 1.9, 0).rotation.z = 0.5;
+  const arm = new THREE.Group();
+  arm.position.set(-1.25, 2.6, 0);
+  body.add(arm);
+  cb(0.36, 1.2, 0.36, purple, 0, 0.6, 0, arm);
+  const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 20), gold);
+  coin.rotation.x = Math.PI / 2;
+  coin.position.y = 1.45;
+  arm.add(coin);
+  const coinMark = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 0.14), flat(0xd89a10));
+  coin.add(coinMark);
+  coinMark.rotation.x = -Math.PI / 2;
+  let faceKey = '';
+  const drawFace = (t) => {
+    const blink = (t % 3.4) < 0.14, look = Math.round(Math.sin(t * 0.7) * 3), key = `${blink}${look}`;
+    if (key === faceKey) return;
+    faceKey = key;
+    const g = face.g;
+    g.fillStyle = '#0a1a2a'; g.fillRect(0, 0, 64, 48);
+    g.fillStyle = 'rgba(79,227,255,0.12)'; for (let y = 0; y < 48; y += 3) g.fillRect(0, y, 64, 1); // scanlines
+    for (const ex of [18, 46]) {
+      if (blink) { g.fillStyle = '#7fe8ff'; g.fillRect(ex - 6, 18, 12, 2); continue; }
+      g.fillStyle = '#e8fbff'; g.fillRect(ex - 6, 11, 12, 13);
+      g.fillStyle = '#0a1a2a'; g.fillRect(ex - 2 + look, 15, 5, 6);
+    }
+    g.fillStyle = '#ff7ab8'; g.fillRect(8, 28, 6, 3); g.fillRect(50, 28, 6, 3); // cheeks
+    g.fillStyle = '#ffd25a'; g.fillRect(22, 33, 20, 3); g.fillRect(19, 30, 3, 3); g.fillRect(42, 30, 3, 3); // a grin
+    face.tex.needsUpdate = true;
+  };
+  drawFace(0);
+  void screenM;
 
   // a sign at the street pointing in
   const sign = labelSprite(THREE, '🕹 LOFI ARCADE', { w: 3.4 });
@@ -471,6 +558,13 @@ export function createArcade(ctx, fun) {
     runOf: (slug) => runs[slug] || null,
     games,
     update(t, dt) {
+      // Cabby bounces, waves its coin and looks about
+      body.position.y = Math.abs(Math.sin(t * 2.2)) * 0.12;
+      body.rotation.y = Math.sin(t * 0.6) * 0.18;
+      arm.rotation.z = -0.5 + Math.sin(t * 3.2) * 0.35;
+      coin.rotation.z = t * 3;
+      stick.rotation.set(Math.sin(t * 2.7) * 0.35, 0, Math.cos(t * 2.1) * 0.35);
+      drawFace(t);
       if (st.open) return;
       const p = ctx.player.pos, cam = ctx.camera.position, dx = CX - cam.x, dz = CZ - cam.z;
       const fw = ctx.camera.getWorldDirection(_dir);

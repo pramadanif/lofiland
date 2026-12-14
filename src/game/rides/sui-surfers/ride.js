@@ -85,7 +85,7 @@ export function mount(ctx, { el, sfx }) {
   let disposed = false;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 300);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 300); // near 0.5: precise depth out to the far trains
   const sky = makeSky(THREE, track);
   scene.add(sky.group);
   scene.fog = new THREE.Fog(sky.fog, 45, 185);
@@ -254,6 +254,7 @@ export function mount(ctx, { el, sfx }) {
   // carriage liveries: maroon, forest green, Sui blue (body, trim)
   const LIVERY = [[C(0xb8283a), C(0xffd25a)], [C(0x2a8a5a), C(0xffd25a)], [C(0x6a3ab0), C(0xffd25a)], [C(0x2f8fe8), C(0xeaf6ff)]];
   const FACE = C(0x76b6e2), FACE2 = C(0x2c5ea8);
+  const STONE = C(0x6a7088), STONE_D = C(0x2e3240), STONE_K = C(0x8a90a8), TUNNEL = C(0x07080c);
   const add = (m, x, y, z, sx, sy, sz, rx, ry, rz) => {
     const i = m.userData.n;
     if (i >= m.instanceMatrix.count) return;
@@ -579,19 +580,19 @@ export function mount(ctx, { el, sfx }) {
     V(BLACK, 0, 1.85, 0.9, 1.6, 1.6, 0.7); // smokebox
     // the face
     V(WHITE, 0, 1.88, 0.52, 1.5, 1.44, 0.06);
-    V(FACE, 0, 1.82, 0.5, 1.08, 0.98, 0.06);
+    V(FACE, 0, 1.82, 0.47, 1.08, 0.98, 0.06);
     for (const sx of [-0.27, 0.27]) {
-      V(WHITE, sx, 1.98, 0.47, 0.3, 0.16, 0.04); // eyes, half shut
-      V(BLACK, sx + 0.04, 1.97, 0.45, 0.11, 0.11, 0.03);
-      V(FACE2, sx, 2.07, 0.46, 0.34, 0.07, 0.04); // lids
+      V(WHITE, sx, 1.98, 0.42, 0.3, 0.16, 0.04); // eyes, half shut
+      V(BLACK, sx + 0.04, 1.97, 0.38, 0.11, 0.11, 0.04);
+      V(FACE2, sx, 2.07, 0.415, 0.34, 0.07, 0.05); // lids
     }
-    V(FACE2, 0, 1.6, 0.47, 0.5, 0.07, 0.04); // a small smile
-    V(FACE2, -0.27, 1.64, 0.47, 0.08, 0.07, 0.04); V(FACE2, 0.27, 1.64, 0.47, 0.08, 0.07, 0.04);
+    V(FACE2, 0, 1.6, 0.42, 0.5, 0.07, 0.04); // a small smile
+    V(FACE2, -0.27, 1.64, 0.42, 0.08, 0.07, 0.04); V(FACE2, 0.27, 1.64, 0.42, 0.08, 0.07, 0.04);
     V(liv[0], 0, 1.85, 2.9, 1.5, 1.5, 3.3); // boiler: its top is the roof
     for (const sx of [-0.78, 0.78]) {
       V(liv[0], sx, 1.62, 3.05, 0.44, 1.36, 2.9); // side tanks
-      V(liv[1], sx * 1.02, 1.05, 3.05, 0.44, 0.08, 2.92); // lining
-      V(liv[1], sx * 1.02, 2.2, 3.05, 0.44, 0.08, 2.92);
+      V(liv[1], sx * 0.81, 1.05, 3.05, 0.5, 0.08, 2.96); // lining, standing proud of the tank
+      V(liv[1], sx * 0.81, 2.2, 3.05, 0.5, 0.08, 2.96);
     }
     V(BLACK, 0, 2.78, 0.9, 0.46, 0.4, 0.46); // chimney
     V(BLACK, 0, 2.98, 0.9, 0.6, 0.1, 0.6);
@@ -631,17 +632,17 @@ export function mount(ctx, { el, sfx }) {
     const c = COACH[id % 3], zc = zf - WL / 2;
     underframe(x, zf);
     W(c, x, 1.55, zc, 1.9, 1.9, WL); W(IRON, x, 2.55, zc, 2.0, 0.1, WL + 0.1); W(SNOWC, x, 2.62, zc - 0.3, 1.55, 0.05, WL - 1.4);
-    W(BRASS, x, 1.0, zc, 1.94, 0.1, WL + 0.02);
-    for (let j = 0; j < 5; j++) { const z = zf - 0.9 - j * ((WL - 1.8) / 4); for (const sx of [-0.96, 0.96]) addc(P.gbox, (id + j) % 3 ? WARM : WARM2, x + sx, 1.75, z, 0.04, 0.55, 0.78); }
+    W(BRASS, x, 1.0, zc, 2.0, 0.1, WL + 0.06);
+    for (let j = 0; j < 5; j++) { const z = zf - 0.9 - j * ((WL - 1.8) / 4); for (const sx of [-0.975, 0.975]) addc(P.gbox, (id + j) % 3 ? WARM : WARM2, x + sx, 1.75, z, 0.04, 0.55, 0.78); }
   }
   function van(x, zf, id) {
     const c = PLANKS[id % 3], zc = zf - WL / 2;
     underframe(x, zf);
     W(c, x, 1.55, zc, 1.9, 1.9, WL); W(IRON, x, 2.55, zc, 2.0, 0.1, WL + 0.1); W(SNOWC, x, 2.62, zc, 1.6, 0.05, WL - 0.8);
     for (const sx of [-1, 1]) {
-      for (const dz of [0.4, 1.6, WL - 1.6, WL - 0.4]) W(BLACK, x + sx * 0.97, 1.55, zf - dz, 0.05, 1.86, 0.1); // strapping
-      W(DOOR, x + sx * 0.97, 1.5, zc, 0.05, 1.6, 1.8); // the sliding door
-      W(BRASS, x + sx * 0.98, 1.5, zc + 0.75, 0.04, 0.1, 0.1);
+      for (const dz of [0.4, 1.6, WL - 1.6, WL - 0.4]) W(BLACK, x + sx * 0.98, 1.55, zf - dz, 0.08, 1.86, 0.1); // strapping
+      W(DOOR, x + sx * 0.98, 1.5, zc, 0.08, 1.6, 1.8); // the sliding door
+      W(BRASS, x + sx * 1.03, 1.5, zc + 0.75, 0.05, 0.1, 0.1);
     }
   }
   function tanker(x, zf, id) {
@@ -650,8 +651,8 @@ export function mount(ctx, { el, sfx }) {
     W(BLACK, x, 0.75, zc, 1.8, 0.16, WL - 0.2); // the deck
     W(c, x, 1.75, zc, 1.8, 1.3, WL - 0.7); W(c, x, 1.75, zc, 1.3, 1.8, WL - 0.7); // a round-ish barrel
     W(c, x, 1.75, zc, 1.62, 1.62, WL - 0.5);
-    for (const dz of [0.8, WL / 2, WL - 0.8]) W(IRON, x, 1.75, zf - dz, 1.86, 1.86, 0.1); // bands
-    W(C(0x2f8fe8), x, 1.75, zc, 1.84, 0.34, 2.4); // a Sui-blue water stripe
+    for (const dz of [0.8, WL / 2, WL - 0.8]) W(IRON, x, 1.75, zf - dz, 1.92, 1.92, 0.1); // bands
+    W(C(0x2f8fe8), x, 1.75, zc, 1.9, 0.34, 2.4); // a Sui-blue water stripe
     W(IRON, x, 2.7, zc, 0.6, 0.16, 0.6); // the filler
   }
   function truck(x, zf, id) {
@@ -781,6 +782,24 @@ export function mount(ctx, { el, sfx }) {
           for (let d = 0.6; d < len; d += 3) add(P.steel, o.x, (o.h - 0.1) / 2, near - d, 0.09, o.h - 0.1, 0.09);
           break;
       }
+    }
+    // the run starts at the mouth of a dark stone tunnel: the depot is just outside it, the
+    // conductor comes out of it, and the camera starts inside it looking out
+    if (vz < 70) {
+      const mouth = vz + 3, deep = 44, zc = mouth + deep / 2;
+      addc(P.vox, STONE_D, -4.4, 2.9, zc, 0.9, 5.8, deep); addc(P.vox, STONE_D, 4.4, 2.9, zc, 0.9, 5.8, deep);
+      addc(P.vox, STONE_D, 0, 6.0, zc, 9.8, 0.6, deep);
+      addc(P.vox, TUNNEL, 0, 5.62, zc, 8.0, 0.12, deep); // the dark of the vault
+      for (const sx of [-1, 1]) {
+        addc(P.vox, STONE, sx * 4.75, 3.3, mouth - 0.3, 1.5, 6.6, 1.2); // the portal's piers
+        for (let k = 0; k < 6; k++) addc(P.gbox, WARM2, sx * 3.92, 3.6, mouth + 3 + k * 6.5, 0.12, 0.34, 0.5); // lamps inside
+        addc(P.gbox, WARM, sx * 4.75, 4.6, mouth - 0.95, 0.34, 0.42, 0.12);
+      }
+      addc(P.vox, STONE, 0, 6.65, mouth - 0.3, 11.0, 1.4, 1.3); // lintel
+      addc(P.vox, STONE_K, 0, 6.65, mouth - 0.98, 1.2, 1.5, 0.1); // keystone
+      addc(P.vox, SNOWC, 0, 7.42, mouth - 0.3, 11.2, 0.22, 1.5);
+      addc(P.vox, STONE_D, 0, 9.2, mouth + 4, 16, 4, 8); // the hill it cuts through
+      addc(P.vox, SNOWC, 0, 11.3, mouth + 4, 16.4, 0.3, 8.4);
     }
     // the depot at the start of the line: a parked carriage beside Lofi, with the Christmas
     // lights he was hanging along it when the conductor caught him

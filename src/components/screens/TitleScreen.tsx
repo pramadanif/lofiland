@@ -9,6 +9,7 @@ export default function TitleScreen() {
           <div className="logo">
             LOFI<span className="glow">LAND</span>
           </div>
+          <div className="tagline">Lofi&apos;s theme park on Sui · every light stands for clean water</div>
           <div className="ribbon">✦ 12 DAYS OF FLURRY ✦</div>
         </div>
         <div id="press">PRESS ENTER</div>

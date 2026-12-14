@@ -59,8 +59,8 @@ export function createMilestones(ctx, fun) {
     if (sign) scene.remove(sign);
     const next = MILESTONES[tier];
     const text = lights === null ? '✦ LOFILAND GLOWS TOGETHER' : next ? `✦ ${lights} ON SUI · ${next.at - lights} MORE: ${next.name.toUpperCase()}` : `✦ ${lights} LIGHTS ON SUI`;
-    sign = labelSprite(THREE, text, { w: 5.4, color: '#bff5dc' });
-    sign.position.set(world.well[0], 4.3, world.well[1]);
+    sign = labelSprite(THREE, text, { w: 8.5, color: '#bff5dc' });
+    sign.position.set(world.well[0], 5.0, world.well[1]);
     sign.visible = signOn;
     scene.add(sign);
   };
@@ -94,7 +94,7 @@ export function createMilestones(ctx, fun) {
       uniforms.uTime.value = t;
       aurora.visible = uniforms.uLevel.value > 0.01;
       aurora.scale.x = 1 + Math.max(0, tier - 1) * 0.15;
-      if (sign) sign.position.y = 4.3 + Math.sin(t * 1.4) * 0.06;
+      if (sign) sign.position.y = 5.0 + Math.sin(t * 1.4) * 0.06;
     },
   };
 }

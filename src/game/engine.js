@@ -34,7 +34,7 @@ export async function startGame() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xd6e8f7, 0.008);
 
-  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 400);
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.25, 400); // a near plane this far out keeps the depth precise across the valley (no z-fighting flicker)
   camera.position.set(0, 6.2, 19);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 3.6, -4);
@@ -1481,16 +1481,19 @@ export async function startGame() {
   })();
 
   // ---------------------------------------------------------------- well beacon
-  // The Well of Light is the point of the whole festival, so it is lit like a
-  // landmark: a soft column of water-blue light rising from it (visible from
-  // anywhere in the valley), drops of light floating up, and a glowing ring.
+  // The Well of Light is the point of the whole park, so it is built like a
+  // monument: a ring-shaped pool of glowing water round the well, six crystal
+  // spires of ice, a giant drop of light floating high over it in a turning
+  // halo, a wide column of water-blue light rising into the sky (visible from
+  // anywhere in the valley) and drops of light floating up. Lighting it on Sui
+  // brightens all of it.
   const wellBeacon = (() => {
     const [wx, wz] = world.well;
     const g = new THREE.Group();
     g.position.set(wx, 0, wz);
     scene.add(g);
-    const H = 26;
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, H, 24, 1, true), new THREE.ShaderMaterial({
+    const H = 60;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.1, H, 32, 1, true), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
       uniforms: { uT: { value: 0 }, uLevel: { value: 0.3 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -1502,7 +1505,7 @@ export async function startGame() {
         }`,
     }));
     beam.position.y = H / 2 + 0.5;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.6, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     ring.position.y = 0.03;
     const N = 26;
     const drops = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.1), new THREE.MeshBasicMaterial({ color: 0xa8ecff, toneMapped: false }), N);
@@ -1510,6 +1513,51 @@ export async function startGame() {
     const glow = new THREE.PointLight(0x7fd8ff, 6, 9, 1.6);
     glow.position.y = 1.2;
     g.add(beam, ring, drops, glow);
+    // the monument: the pool's rim of ice blocks, its glowing water, the spires, the drop.
+    // Instanced and unlit where it can be, and no extra lights, so it costs a few draw calls
+    const box1 = new THREE.BoxGeometry(1, 1, 1), M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(), E4 = new THREE.Euler(), C4 = new THREE.Color();
+    const rim = new THREE.InstancedMesh(box1, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, flatShading: true }), 44);
+    for (let k = 0; k < 22; k++) {
+      const a = (k / 22) * Math.PI * 2, r = 3.35;
+      Q4.setFromEuler(E4.set(0, a, 0));
+      rim.setMatrixAt(k * 2, M4.compose(V4.set(Math.sin(a) * r, 0.21, Math.cos(a) * r), Q4, S4.set(1.0, 0.42, 0.55)));
+      rim.setColorAt(k * 2, C4.set(0xcfe8ff));
+      rim.setMatrixAt(k * 2 + 1, M4.compose(V4.set(Math.sin(a) * r, 0.46, Math.cos(a) * r), Q4, S4.set(1.04, 0.1, 0.6)));
+      rim.setColorAt(k * 2 + 1, C4.set(0xf6faff));
+    }
+    rim.receiveShadow = true;
+    const water = new THREE.Mesh(new THREE.RingGeometry(1.35, 3.1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3fb4f0, transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false }));
+    water.position.y = 0.2;
+    // six spires of ice leaning out round the pool, open front and back where the boulevard runs through
+    const spireMat = new THREE.MeshStandardMaterial({ color: 0xbfe2ff, emissive: 0x2a6fb0, emissiveIntensity: 0.3, roughness: 0.25, flatShading: true });
+    const spires = new THREE.InstancedMesh(box1, spireMat, 18), tips = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), 6);
+    const lean = new THREE.Matrix4(), part = new THREE.Matrix4();
+    [1.0, 1.57, 2.14, -1.0, -1.57, -2.14].forEach((a, k) => {
+      const h = 3.6 + (k % 3) * 0.95, r = 4.7;
+      lean.compose(V4.set(Math.sin(a) * r, 0, Math.cos(a) * r), Q4.setFromEuler(E4.set(Math.cos(a) * 0.12, 0, -Math.sin(a) * 0.12)), S4.set(1, 1, 1));
+      for (let j = 0; j < 3; j++) {
+        const w = 0.8 - j * 0.2;
+        part.compose(V4.set(0, h * [0.22, 0.62, 0.88][j], 0), Q4.setFromEuler(E4.set(0, j * 0.5 + k, 0)), S4.set(w, h * (0.45 - j * 0.1), w));
+        spires.setMatrixAt(k * 3 + j, M4.multiplyMatrices(lean, part));
+        spires.setColorAt(k * 3 + j, C4.set(k % 2 ? 0xe0d0ff : 0xd8f4ff));
+      }
+      part.makeTranslation(0, h + 0.2, 0);
+      tips.setMatrixAt(k, M4.multiplyMatrices(lean, part));
+      tips.setColorAt(k, C4.set(k % 2 ? 0xc8a0ff : 0xa8f4ff).multiplyScalar(2));
+    });
+    spires.castShadow = true;
+    // the giant drop of light high over the well, in two turning halos
+    const DROP_Y = 7.0;
+    const big = new THREE.Mesh(new THREE.LatheGeometry([[0, -0.28], [0.13, -0.25], [0.21, -0.16], [0.24, -0.04], [0.21, 0.08], [0.14, 0.18], [0.06, 0.27], [0, 0.34]].map(([x, y]) => new THREE.Vector2(x, y)), 20),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3fb4f0).multiplyScalar(0.95), toneMapped: false }));
+    big.scale.setScalar(5.2);
+    big.position.y = DROP_Y;
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(1.4), toneMapped: false }));
+    shine.position.set(-0.45, DROP_Y + 0.15, 0.85);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.07, 8, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd25a).multiplyScalar(1.8), toneMapped: false }));
+    const halo2 = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.04, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fe8ff).multiplyScalar(1.6), toneMapped: false }));
+    halo.position.y = halo2.position.y = DROP_Y;
+    g.add(rim, water, spires, tips, big, shine, halo, halo2);
     // until the player lights it the well only glimmers; lighting it swells
     // the beam and kindles a flame in each of the six lanterns round it
     const flames = world.props.filter((p) => p.model === 'lantern_candle' && Math.hypot(p.pos[0] - wx, p.pos[2] - wz) < 3).map((p) => {
@@ -1532,6 +1580,15 @@ export async function startGame() {
         flames.forEach((f, i) => { f.material.opacity = lit * (0.85 + Math.sin(t * 11 + i * 2) * 0.15); f.scale.setScalar(0.55 * lit + 0.001); });
         ring.material.opacity = (0.35 + Math.sin(t * 2) * 0.15) * (0.4 + level * 0.6);
         ring.scale.setScalar(1 + Math.sin(t * 2) * 0.05);
+        water.material.opacity = 0.35 + level * 0.3 + Math.sin(t * 1.7) * 0.05;
+        spireMat.emissiveIntensity = 0.2 + level * 0.45 + burst * 1.5;
+        big.position.y = DROP_Y + Math.sin(t * 0.9) * 0.25;
+        big.rotation.y = t * 0.5;
+        shine.position.y = big.position.y + 0.15;
+        halo.rotation.set(Math.PI / 2 + Math.sin(t * 0.7) * 0.25, t * 0.6, 0);
+        halo2.rotation.set(Math.PI / 2 + Math.cos(t * 0.5) * 0.3, -t * 0.4, 0.3);
+        halo.position.y = halo2.position.y = big.position.y;
+
         for (let i = 0; i < N; i++) {
           const f = (t * (0.25 + burst * 0.5) + i / N) % 1, a = i * 2.4 + t * 0.6;
           _p.set(Math.cos(a) * (0.6 + burst * 1.5 * f), 0.6 + f * 7, Math.sin(a) * (0.6 + burst * 1.5 * f));
@@ -1580,10 +1637,12 @@ export async function startGame() {
   // the title shot frames Lofi beside the Well of Light
   const bubbleEl = document.getElementById('bubble') ?? document.createElement('div'); // the title screen no longer has Lofi's speech bubble
   const START_SHOT = {
-    // Lofi stands just south-east of the well, clear of its sign and lanterns
-    lofi: new THREE.Vector3(world.well[0] + 1.9, 0, world.well[1] + 1.5),
-    target: new THREE.Vector3(world.well[0] + 0.6, 2.2, world.well[1]),
-    angle: 0.12, dist: 9.4, height: 3.1,
+    // the whole park from high over its north end: the plaza below, the coaster and the
+    // race track either side, the Glow Wheel, and the boulevard running to the Big Top
+    lofi: new THREE.Vector3(1.4, 0, 3.5),
+    target: new THREE.Vector3(-1.5, 4.5, 22),
+    eye: new THREE.Vector3(8.5, 13.5, -15.5),
+    focus: new THREE.Vector3(0, 0, 12), // where the sun's shadow box sits during the title // behind the giant Santa: him in front, then Main Street, the Well's beam and the Big Top beyond
   };
   // the start screen holds input until Play is pressed
   let started = new URLSearchParams(location.search).has('play');
@@ -1699,9 +1758,10 @@ export async function startGame() {
     if (!started) {
       // title shot: Lofi waving beside the Well of Light, cave and cliff
       // behind; the camera drifts gently so the scene feels alive
-      const a = START_SHOT.angle + Math.sin(t * 0.18) * 0.1;
-      camera.position.set(START_SHOT.target.x + Math.sin(a) * START_SHOT.dist, START_SHOT.height + Math.sin(t * 0.23) * 0.15, START_SHOT.target.z + Math.cos(a) * START_SHOT.dist);
-      controls.target.copy(START_SHOT.target);
+      // a slow drift side to side over the park, rising and falling a little
+      const a = Math.sin(t * 0.09);
+      camera.position.set(START_SHOT.eye.x + a * 5, START_SHOT.eye.y + Math.sin(t * 0.13) * 0.6, START_SHOT.eye.z);
+      controls.target.set(START_SHOT.target.x + a * 1.5, START_SHOT.target.y, START_SHOT.target.z);
       player.yaw = Math.atan2(camera.position.x - player.pos.x, camera.position.z - player.pos.z) - 0.25;
       // Lofi's speech bubble rides above his head
       _p.set(player.pos.x, 2.35, player.pos.z).project(camera);
@@ -2392,7 +2452,7 @@ export async function startGame() {
     // seated at a Lofi Arcade cabinet its screen fills the view: the Den waits, saving the battery
     if (fun.arcade?.open || fun.rideRuntime?.active) { fun.presence?.update(t, dt); return; } // (a ride draws its own world)
     // keep the sun's shadow box centred on what the camera is looking at
-    const focus = fun.camFocus || (view === 'fpp' || fun.camHold ? player.pos : controls.target); // a minigame camera follows Lofi's spot; the director tour, its shot
+    const focus = fun.camFocus || (!started ? START_SHOT.focus : view === 'fpp' || fun.camHold ? player.pos : controls.target); // a minigame camera follows Lofi's spot; the director tour, its shot; the title holds still so its shadows don't jump
     sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z));
     sun.position.copy(sun.target.position).add(SUN_OFFSET);
     festival.update(t, dt);

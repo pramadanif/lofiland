@@ -38,11 +38,12 @@ canvas { display: block; touch-action: none; }
    dialogue box; Lofi himself pitches the well in a speech bubble. */
 #start { position: fixed; inset: 0; z-index: 20; transition: opacity 0.6s; font-family: var(--pix); color: #fff; user-select: none;
   background: radial-gradient(120% 90% at 50% 40%, rgba(0,0,0,0) 55%, rgba(6, 16, 36, 0.55) 100%); }
-#titleLogo { position: absolute; left: 50%; top: 5vh; transform: translateX(-50%); text-align: center; animation: bob 3.2s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translateX(-50%) translateY(-8px) rotate(-1deg); } }
+#titleLogo { position: absolute; left: 0; right: 0; top: 4vh; text-align: center; animation: bob 3.2s ease-in-out infinite; } /* centred without a transform: the bob animation owns transform */
+@keyframes bob { 50% { transform: translateY(-4px); } }
 #titleLogo .logo { font-size: clamp(64px, 11vw, 150px); transform: rotate(-3deg);
   text-shadow: 0 5px 0 #2c5ea8, 0 10px 0 #1d3f7a, 0 14px 0 #0f2448, 0 0 40px rgba(140, 210, 255, 0.8); }
 #titleLogo .logo .glow { text-shadow: 0 5px 0 #c4870f, 0 10px 0 #8a5a06, 0 14px 0 #4e3203, 0 0 44px rgba(255, 210, 90, 0.95); }
+#titleLogo .tagline { margin-top: 10px; font-family: var(--pix); font-size: clamp(13px, 1.4vw, 18px); color: #eaf6ff; letter-spacing: 0.04em; text-shadow: 0 2px 0 #10233f, 0 0 12px rgba(95, 208, 255, 0.6); }
 .ribbon { display: inline-block; margin-top: 18px; font-size: clamp(14px, 1.6vw, 20px); letter-spacing: 0.12em; padding: 6px 18px 7px; color: #fff;
   background: var(--red); box-shadow: 0 4px 0 #8f1622, 4px 0 0 #8f1622, -4px 0 0 #8f1622, 0 -4px 0 #ff6a76; transform: rotate(-2deg); }
 #press { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); font-size: clamp(20px, 2.4vw, 30px); letter-spacing: 0.14em; cursor: pointer;

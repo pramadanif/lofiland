@@ -18,7 +18,7 @@ export function createGuide(ctx, fun) {
 
   const STEPS = [
     { title: 'Light the Well of Light', where: () => world.well, done: () => ctx.progress().well,
-      say: 'The Well of Light is right here in front of my cave. Walk up to it and press E to light it! 💧' },
+      say: 'The Well of Light is the big glowing monument up the boulevard, in front of the Big Top. Follow the arrow, walk up to it and press E to light it! 💧' },
     { title: 'Collect 10 snowflakes ❄', where: () => [0, 9], done: () => fun.pickups.collected - flakesAtStart() >= 10,
       count: () => `${Math.min(10, fun.pickups.collected - flakesAtStart())}/10`,
       say: 'See the snowflakes along the paths? Run through them to collect ❄. Golden ones are worth 5!' },
