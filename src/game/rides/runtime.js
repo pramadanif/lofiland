@@ -60,6 +60,7 @@ export function createRideRuntime(ctx, fun) {
     await new Promise((r) => setTimeout(r, 380));
     st.ride = ride;
     st.game = loaded[id].game;
+    if (window.__dbg) window.__dbg.ride = st; // ?debug: tests can drive a ride (st.down) and read its state
     st.mod = loaded[id].mount(ctx, { el: $('rideHud'), sfx, fun, ride });
     Object.assign(st, { active: true, phase: 'intro', t: 0, acc: 0, down: 0, latch: 0, prev: 0, result: null });
     st.s = st.game.create(seeded(1));
@@ -212,7 +213,8 @@ export function createRideRuntime(ctx, fun) {
         if (st.game.over(st.s) || st.ticks >= st.game.maxTicks) { st.phase = 'result'; st.t = 0; finish(); break; }
       }
     }
-    st.mod.update(dt, now / 1000, st.s, st.phase);
+    // how far into the next fixed step this frame is, so a ride can draw between steps
+    st.mod.update(dt, now / 1000, st.s, st.phase, st.phase === 'play' ? Math.min(1, st.acc / STEP) : 1);
     setTop();
     ctx.renderPass.scene = st.mod.scene;
     ctx.renderPass.camera = st.mod.camera;

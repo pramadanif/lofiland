@@ -121,7 +121,7 @@ export function createCaves(ctx, fun, pass) {
   const bulbs = [], bulbCols = [];
   const portalMats = [];
   const icons = [];
-  const walrusTops = [];
+  const walrusTops = [], surferTops = [];
   const root = new THREE.Group();
   scene.add(root);
 
@@ -194,6 +194,51 @@ export function createCaves(ctx, fun, pass) {
       line.frustumCulled = false;
       top.add(line);
       walrusTops.push({ top, rod, fish, koi, lineGeo, tip: new THREE.Vector3(0, 4.6, 0) });
+    } else if (ride.id === 'sui-surfers') {
+      // over SUI Surfers, Lofi himself boardslides a rail on his Sui-blue board
+      const top = new THREE.Group();
+      top.userData.dynamic = true;
+      top.position.set(0, 7.45, -1.0);
+      grp.add(top);
+      const steel = flat(0xc8d0e0, { metalness: 0.7, roughness: 0.3 });
+      const railBar = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 0.14), steel);
+      railBar.position.y = 0.15;
+      top.add(railBar);
+      for (const x of [-1.8, 1.8]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.7, 0.14), steel);
+        post.position.set(x, -0.2, 0);
+        top.add(post);
+      }
+      const board = new THREE.Group(); // the board and Lofi: they rock as one
+      board.position.y = 0.3;
+      top.add(board);
+      const deckM = flat(0x2f8fe8, { roughness: 0.4 });
+      for (const [x, y, sx, rz] of [[0, 0.08, 1.9, 0], [-1.12, 0.16, 0.45, -0.45], [1.12, 0.16, 0.45, 0.45]]) {
+        const d = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.1, 0.72), deckM);
+        d.position.set(x, y, 0);
+        d.rotation.z = rz;
+        board.add(d);
+      }
+      const under = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.03, 0.76), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fe8ff).multiplyScalar(2.4), toneMapped: false }));
+      under.position.y = 0.02;
+      board.add(under);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.2), flat(0xffffff));
+      stripe.position.y = 0.14;
+      board.add(stripe);
+      ctx.loadGLB('lofi.glb').then((g) => {
+        const l = g.scene.clone(true);
+        l.scale.setScalar(1.25);
+        l.position.y = 0.13;
+        l.rotation.y = 0.35; // sideways on the board, turned a little toward the path
+        board.add(l);
+      }).catch(() => {});
+      const sparks = new THREE.Group(); // grind sparks where the board meets the rail
+      for (let k = 0; k < 6; k++) {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: new THREE.Color(k % 2 ? 0xffd25a : 0x7fe8ff).multiplyScalar(2.6), toneMapped: false }));
+        sparks.add(sp);
+      }
+      top.add(sparks);
+      surferTops.push({ top, board, sparks });
     } else {
     // the big voxel icon on the rock above, with a glow behind it
     const rows = ride.icon, ih = rows.length, iw = Math.max(...rows.map((r) => r.length)), V = 0.22, DEPTH = 3;
@@ -363,6 +408,19 @@ export function createCaves(ctx, fun, pass) {
         a[0] = tip.x; a[1] = tip.y; a[2] = tip.z;
         a[3] = w.fish.position.x; a[4] = w.fish.position.y; a[5] = w.fish.position.z;
         w.lineGeo.attributes.position.needsUpdate = true;
+      }
+      for (const w of surferTops) {
+        // sliding to and fro along the rail, rocking on the board, sparks flying off the back
+        const x = Math.sin(t * 0.9) * 1.2;
+        w.board.position.x = x;
+        w.board.rotation.z = Math.sin(t * 1.8) * 0.08;
+        w.board.rotation.x = Math.sin(t * 1.3) * 0.06;
+        w.top.position.y = 7.45 + Math.sin(t * 1.6) * 0.04;
+        w.sparks.children.forEach((sp, i) => {
+          const f = (t * 2.2 + i / 6) % 1, dir = Math.cos(t * 0.9) >= 0 ? -1 : 1;
+          sp.position.set(x + dir * (0.6 + f * 1.4), 0.25 + f * 0.6 - f * f * 1.1, ((i % 3) - 1) * 0.25 * f);
+          sp.scale.setScalar(1 - f);
+        });
       }
       for (const it of icons) {
         const k = t * 1.1 + it.phase;
