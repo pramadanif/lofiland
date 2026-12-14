@@ -1,5 +1,6 @@
 import Arcade from './Arcade';
 import RidePass from './RidePass';
+import RideHud from './RideHud';
 import AreaBanner from './AreaBanner';
 import Chat from './Chat';
 import Controls from './Controls';
@@ -38,6 +39,7 @@ export default function Hud() {
       <TouchControls />
       <Arcade />
       <RidePass />
+      <RideHud />
     </>
   );
 }

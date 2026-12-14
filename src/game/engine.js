@@ -2292,7 +2292,7 @@ export async function startGame() {
   // ---------------------------------------------------------------- the fun
   // snowflakes, minigames, parade and fireworks, shop, chatty friends (src/game/fun)
   const fun = createFun({
-    THREE, scene, camera, controls, renderer, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB,
+    THREE, scene, camera, controls, renderer, composer, renderPass, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB,
     toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt, othersAt: hud.othersAt,
     canvas: renderer.domElement,
     addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
@@ -2318,7 +2318,7 @@ export async function startGame() {
     const dt = Math.min(0.05, Math.max(0, t - (lastT ?? t)));
     lastT = t;
     // seated at a Lofi Arcade cabinet its screen fills the view: the Den waits, saving the battery
-    if (fun.arcade?.open) { fun.presence?.update(t, dt); return; }
+    if (fun.arcade?.open || fun.rideRuntime?.active) { fun.presence?.update(t, dt); return; } // (a ride draws its own world)
     // keep the sun's shadow box centred on what the camera is looking at
     const focus = view === 'fpp' || fun.camHold ? player.pos : controls.target; // a minigame camera follows Lofi's spot
     sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z));

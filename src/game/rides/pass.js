@@ -125,7 +125,8 @@ export function createRidePass(ctx, fun) {
     art.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) return; show(id); });
     art.addEventListener('keydown', (e) => { if (e.key === 'Enter') show(id); });
   }
-  grid.addEventListener('click', (e) => { const go = e.target.closest('[data-go]')?.dataset.go; if (go) takeMeThere(go); });
+  const play = (id) => (RIDES.find((r) => r.id === id)?.open ? fun.rideRuntime?.enter(id) : takeMeThere(id));
+  grid.addEventListener('click', (e) => { const go = e.target.closest('[data-go]')?.dataset.go; if (go) play(go); });
 
   // a ride's own page
   function renderDetail(id) {
@@ -149,7 +150,7 @@ export function createRidePass(ctx, fun) {
     const s = Math.floor(112 / Math.max(r.icon.length, ...r.icon.map((x) => x.length)));
     drawIcon(ic, r, (128 - r.icon[0].length * s) / 2, (128 - r.icon.length * s) / 2, s);
     detail.querySelector('.rp-back').addEventListener('click', () => show(null));
-    detail.querySelector('[data-go]').addEventListener('click', () => takeMeThere(r.id));
+    detail.querySelector('[data-go]').addEventListener('click', () => play(r.id));
     view = { id, g: detail.querySelector('.rp-hero canvas').getContext('2d') };
   }
 

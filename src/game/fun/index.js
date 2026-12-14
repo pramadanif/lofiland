@@ -23,6 +23,7 @@ import { createPresence } from './presence.js';
 import { createArcade } from '../arcade/hall.js';
 import { createCaves } from '../rides/caves.js';
 import { createRidePass } from '../rides/pass.js';
+import { createRideRuntime } from '../rides/runtime.js';
 import { groundRing } from './util.js';
 import { fanfare } from './audio.js';
 
@@ -56,6 +57,7 @@ export function createFun(ctx) {
   fun.rides = createRidePass(ctx, fun);
   fun.caves = createCaves(ctx, fun, fun.rides);
   fun.rides.attach(fun.caves);
+  fun.rideRuntime = createRideRuntime(ctx, fun);
   // $LOFI holders walk the Den in a ring of gold
   const aura = groundRing(ctx.THREE, 0.8, 0xffd25a, 0.18);
   aura.visible = false;

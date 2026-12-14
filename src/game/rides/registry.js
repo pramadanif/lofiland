@@ -62,7 +62,7 @@ export const RIDES = [
   {
     id: 'walrus-fishing', name: 'WALRUS FISHING', title: 'Walrus Fishing', tagline: 'Chill (but chaotic) fishing with your buddy.', color: '#1fa8a0', accent: '#ffd25a',
     desc: 'Row out on a frozen grotto with the Walrus, cast, and reel in the rare ones before the line snaps. Fill the Fishdex, upgrade your boat, and enter the weekly heaviest-catch tournament.',
-    tags: ['Simulation', 'Casual', 'Fishdex'], open: false,
+    tags: ['Simulation', 'Casual', 'Fishdex'], open: true,
     icon: [
       '..............ng.......',
       '..............ng.......',

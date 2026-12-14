@@ -5,6 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import arenas from '../../../game/arenas/registry.js';
 import cabinets from '../../../game/arcade/registry.js';
+import rides from '../../../game/rides/games.js';
 import { sealSeed } from '../../../sui/seal';
 
 export const runtime = 'nodejs';
@@ -12,6 +13,7 @@ export const runtime = 'nodejs';
 const VERIFIED = new Set([
   ...(arenas as { id: string; verify?: boolean }[]).filter((a) => a.verify).map((a) => a.id),
   ...(cabinets as { id: string }[]).map((c) => c.id), // every cabinet game is replayed
+  ...(rides as { id: string }[]).map((r) => r.id), // and every ride
 ]);
 const TTL_MS = 10 * 60_000;
 

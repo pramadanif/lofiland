@@ -7,6 +7,7 @@ import { meshGrid, writeGLB } from './voxel.mjs';
 import { buildAnchor, buildLofi, buildNpc, buildSanta, LOFI_RES } from './lofi.mjs';
 import { buildHabitat, CLIFF_VOXEL, HABITAT_VOXEL } from './habitat.mjs';
 import { buildWheel, WHEEL_VOXEL } from './wheel.mjs';
+import { buildWalrus } from './walrus.mjs';
 import { BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, NPCS, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
 
 export const VOXEL = 0.025;
@@ -42,6 +43,12 @@ if (!only || only === 'santa') {
 if (!only || only === 'anchor') {
   // the LOFI NEWS 24 anchor in the prologue: Lofi in a suit
   save('lofi_anchor.glb', [{ name: 'Lofi', mesh: meshGrid(buildAnchor(LOFI_RES), { scale: VOXEL / LOFI_RES, cavity: 6, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.75 } }]);
+}
+
+if (!only || only === 'walrus') {
+  // the Walrus, Lofi's fishing buddy in the Walrus Fishing ride
+  const RES = 1;
+  save('walrus.glb', [{ name: 'Walrus', mesh: meshGrid(buildWalrus(RES), { scale: VOXEL / RES, cavity: 5, cavityStrength: 0.45, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.75 } }]);
 }
 
 if (!only || only === 'npc') {

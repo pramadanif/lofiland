@@ -31,6 +31,9 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
   - **Water Works**, a pipe puzzle: lay pipe from the spring to the village well before the water arrives.
 
   Every round is **replayed on the server** before its score goes on chain, and a high-score wall shows each cabinet's top three on Sui. A new cabinet is one file (see [ARENAS.md](ARENAS.md#build-a-cabinet-for-the-lofi-arcade)).
+- **The Mystic Games rides.** Six caves are cut into the hill walls, each with a lit marquee and a giant voxel icon of its ride on the rock above (a kart, a fish, a pickaxe…), and a portal at the end of its tunnel. **G** opens the Ride Pass, a game-store window of all six with a quick way to each cave.
+  - **Walrus Fishing** is open: row out on a frozen grotto with the Walrus (a voxel model of the cyan walrus from the Mystic Games art), cast, strike, and reel against the line's tension. 19 fish from Old Boot to the Mystic Leviathan fill the Fishdex, and every three-minute session is replayed on the server before its score goes on chain.
+  - Yeti Kart, SUI Surfers, Mystic Dungeon, Cave Tycoon and Jeet Escape are being built next; their caves already stand.
 - **The Lofi Big Top.** A striped circus tent in the middle of the Arena District, with Lofi's flag on its peak and strings of lights down to the promenade, is the home of everything Lofi. Inside, under a ceiling of lights, a golden Lofi stands in the circus ring, and round the crimson walls hangs a gallery of lit posters like a cinema lobby, each showing the real product. Below every poster a tablet takes you there:
   - swap SUI for $LOFI on Aftermath, with the live price on the tablet;
   - the LOFI/SUI chart;

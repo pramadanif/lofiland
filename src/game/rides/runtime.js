@@ -1,0 +1,211 @@
+// Riding a Mystic Games ride. Walking into an open ride's portal (or Play in
+// the Ride Pass) fades the Den out and the ride's own voxel world in: its
+// scene goes through the same renderer and bloom, the Den waits (and stops
+// drawing), and the ride's rules run on a fixed 1/60 s step with the
+// buttons recorded, like an arcade cabinet, so the score server can replay
+// the session before it signs the score for the ride's board on Sui.
+// A ride module (rides/<id>/ride.js) is loaded only when first ridden.
+import { BTN, seeded, recorder } from '../arcade/kit.js';
+import { rideById } from './registry.js';
+import * as sfx from '../fun/audio.js';
+import D from '../../sui/deployment.json';
+
+const STEP = 1 / 60;
+const MODULES = { 'walrus-fishing': () => import('./walrus/ride.js') };
+const KEYS = {
+  Space: BTN.A, KeyZ: BTN.A, KeyJ: BTN.A, Enter: BTN.A, KeyX: BTN.B, KeyK: BTN.B,
+  ArrowLeft: BTN.LEFT, KeyA: BTN.LEFT, ArrowRight: BTN.RIGHT, KeyD: BTN.RIGHT, ArrowUp: BTN.UP, KeyW: BTN.UP, ArrowDown: BTN.DOWN, KeyS: BTN.DOWN,
+};
+
+export function createRideRuntime(ctx, fun) {
+  const $ = (id) => document.getElementById(id);
+  const el = $('ride'), fade = $('rpFade');
+  const st = { active: false, ride: null, mod: null, game: null, s: null, phase: 'intro', acc: 0, down: 0, latch: 0, prev: 0, rec: null, ticks: 0, seed: null, run: null, t: 0, result: null };
+  const runs = {};
+  const loaded = {};
+
+  const fetchSeed = (id) => fetch('/api/round', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ arena: id }) })
+    .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) st.seed = { ...j, arena: id }; }).catch(() => {});
+
+  const setTop = () => {
+    const s = st.s;
+    $('rideTime').textContent = s ? `${Math.floor(Math.ceil(s.time / 60) / 60)}:${String(Math.ceil(s.time / 60) % 60).padStart(2, '0')}` : '';
+    $('rideScore').textContent = s ? s.score : 0;
+    $('rideTime').classList.toggle('hurry', !!s && s.time < 20 * 60);
+  };
+
+  async function enter(id) {
+    const ride = rideById(id);
+    if (st.active || !ride?.open || !MODULES[id]) return;
+    if (fun.games.active || fun.arcade?.open) return;
+    fun.rides?.toggle(false);
+    fade.classList.add('on');
+    st.seed = null;
+    fetchSeed(id);
+    try {
+      if (!loaded[id]) loaded[id] = await MODULES[id]();
+    } catch (e) {
+      console.error(e);
+      fade.classList.remove('on');
+      ctx.toast(ride.name, 'This ride couldn\'t load. Try again in a moment.', 4);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 380));
+    st.ride = ride;
+    st.game = loaded[id].game;
+    st.mod = loaded[id].mount(ctx, { el: $('rideHud'), sfx, fun, ride });
+    Object.assign(st, { active: true, phase: 'intro', t: 0, acc: 0, down: 0, latch: 0, prev: 0, result: null });
+    st.s = st.game.create(seeded(1));
+    $('rideName').textContent = ride.name;
+    el.style.setProperty('--rc', ride.color);
+    el.style.setProperty('--ra', ride.accent);
+    $('rideResult').classList.add('hidden');
+    el.classList.remove('hidden');
+    document.body.classList.add('riding');
+    fun.lock.move = true;
+    ctx.controls.enabled = false;
+    st.mod.intro?.();
+    setTop();
+    fade.classList.remove('on');
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function start() {
+    const fresh = st.seed && st.seed.arena === st.ride.id && st.seed.expires - Date.now() > 5000;
+    const seed = fresh ? st.seed.seed : (Math.random() * 2 ** 32) >>> 0;
+    st.run = fresh ? { seed: st.seed.seed, expires: st.seed.expires, token: st.seed.token } : null; // offline: still plays, can't be posted
+    st.seed = null;
+    st.s = st.game.create(seeded(seed));
+    st.rec = recorder();
+    Object.assign(st, { ticks: 0, prev: 0, latch: 0, acc: 0, phase: 'play', t: 0 });
+    $('rideResult').classList.add('hidden');
+    st.mod.start?.(st.s);
+    sfx.tick(true);
+  }
+
+  function leave() {
+    if (!st.active) return;
+    fade.classList.add('on');
+    setTimeout(() => {
+      st.active = false;
+      st.mod?.dispose?.();
+      st.mod = null;
+      ctx.renderPass.scene = ctx.scene;
+      ctx.renderPass.camera = ctx.camera;
+      el.classList.add('hidden');
+      document.body.classList.remove('riding');
+      fun.lock.move = false;
+      ctx.controls.enabled = true;
+      ctx.cameraBehind();
+      fade.classList.remove('on');
+    }, 360);
+  }
+
+  function finish() {
+    const { ride, s, game } = st;
+    const score = game.score(s);
+    const best = fun.economy.st.best[ride.id] || 0, record = score > best;
+    fun.economy.st.best[ride.id] = Math.max(best, score);
+    if (!fun.economy.st.played.includes(ride.id)) fun.economy.st.played.push(ride.id);
+    const reward = Math.max(1, Math.min(80, Math.round(score / 40)));
+    fun.economy.earn(reward, null, true);
+    if (st.run) runs[ride.id] = { ...st.run, held: st.rec.held };
+    else delete runs[ride.id];
+    st.result = { score, record, reward, best: Math.max(best, score) };
+    if (score > 0) fun.onScore?.({ id: ride.id, name: ride.name, score, record });
+    if (record && score > 0) fun.share?.remember(`New best: ${score} at ${ride.title}`, `New best of ${score} at ${ride.title} in Lofi's Winter Den`);
+    fetchSeed(ride.id);
+    renderResult();
+    record ? sfx.fanfare() : sfx.chime();
+  }
+
+  function renderResult() {
+    const { ride, result: r } = st;
+    const onChain = D.arenas[ride.id] !== undefined, wallet = !!fun.onchain?.address();
+    let sui = '';
+    if (r.score > 0 && onChain) {
+      if (!runs[ride.id]) sui = '<p class="sui off">This session ran offline, so it can\'t go on the board.</p>';
+      else if (!wallet) sui = '<p class="sui">Connect a wallet in the Sui panel to post your score on chain.</p>';
+      else sui = '<button type="button" class="sui go" data-a="post"><kbd>P</kbd> Post to the Sui board · replay-checked</button>';
+    }
+    const extra = st.mod.summary?.(st.s) || '';
+    $('rideResult').innerHTML = `<div class="rr-t">${r.record ? 'NEW BEST!' : 'SESSION OVER'}</div><div class="rr-big">${r.score}</div><div class="rr-sub">best ${r.best} · +${r.reward} ❄</div>${extra}${sui}
+      <div class="rr-btns"><button type="button" data-a="again"><kbd>SPACE</kbd> Go again</button><button type="button" data-a="leave"><kbd>ESC</kbd> Leave the ride</button></div>`;
+    $('rideResult').classList.remove('hidden');
+  }
+  $('rideResult')?.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'again') start();
+    if (a === 'leave') leave();
+    if (a === 'post') post();
+  });
+  $('rideLeave')?.addEventListener('click', leave);
+  const post = () => {
+    const b = $('rideResult').querySelector('[data-a=post]');
+    if (!b || !fun.onchain?.post) return;
+    b.disabled = true;
+    b.textContent = 'Check your wallet…';
+    fun.onchain.post().then((ok) => { b.outerHTML = ok ? '<p class="sui done">On the board! ✓</p>' : '<p class="sui off">That didn\'t go through. Try again from the Sui panel.</p>'; });
+  };
+
+  // the ride's keys go to the ride only
+  addEventListener('keydown', (e) => {
+    if (!st.active) return;
+    if (e.code === 'Escape') { e.stopImmediatePropagation(); if (st.mod?.closePanel?.()) return; leave(); return; }
+    if (e.code === 'KeyP' && st.phase === 'result') { e.stopImmediatePropagation(); if (!e.repeat) post(); return; }
+    if (e.code === 'KeyF') { st.mod?.togglePanel?.(); e.stopImmediatePropagation(); return; }
+    const b = KEYS[e.code];
+    if (b) { st.down |= b; if (!e.repeat) st.latch |= b; }
+    if (!e.repeat && b === BTN.A && (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8))) { st.latch = 0; start(); }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  addEventListener('keyup', (e) => { if (st.active && KEYS[e.code]) st.down &= ~KEYS[e.code]; }, true);
+  addEventListener('blur', () => { st.down = 0; });
+  // one big button on a phone: the screen itself
+  el?.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, a, .ride-panel')) return;
+    st.down |= BTN.A;
+    st.latch |= BTN.A;
+    if (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8)) { st.latch = 0; start(); }
+  });
+  addEventListener('pointerup', () => { if (st.active) st.down &= ~BTN.A; });
+
+  let last = 0;
+  function loop(now) {
+    if (!st.active) return;
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    st.t += dt;
+    if (st.phase === 'play') {
+      st.acc += dt;
+      let n = 0;
+      while (st.acc >= STEP && n++ < 6) {
+        st.acc -= STEP;
+        const held = st.down | st.latch;
+        st.latch = 0;
+        st.rec.push(held);
+        st.ticks++;
+        st.game.step(st.s, { held, pressed: held & ~st.prev });
+        st.prev = held;
+        if (st.s.event) st.mod.event?.(st.s.event, st.s);
+        if (st.game.over(st.s) || st.ticks >= st.game.maxTicks) { st.phase = 'result'; st.t = 0; finish(); break; }
+      }
+    }
+    st.mod.update(dt, now / 1000, st.s, st.phase);
+    setTop();
+    ctx.renderPass.scene = st.mod.scene;
+    ctx.renderPass.camera = st.mod.camera;
+    st.mod.camera.aspect = innerWidth / innerHeight;
+    st.mod.camera.updateProjectionMatrix();
+    ctx.composer.render();
+    requestAnimationFrame(loop);
+  }
+
+  return {
+    get active() { return st.active; },
+    enter,
+    runOf: (id) => runs[id] || null,
+  };
+}

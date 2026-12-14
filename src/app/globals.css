@@ -425,3 +425,91 @@ body.arcade #toast { z-index: 19; top: 6vh; }
 #rides .rp-hero canvas { object-fit: cover; object-position: 50% 80%; }
 #rides .rp-info .rp-actions { flex: 1 1 100%; justify-content: flex-end; }
 @media (min-width: 900px) { #rides .rp-info .rp-actions { flex: 0 0 auto; align-self: center; } }
+
+/* on a Mystic Games ride (src/game/rides/runtime.js) */
+#ride { --rc: #1fa8a0; --ra: #ffd25a; position: fixed; inset: 0; z-index: 16; font-family: Nunito, system-ui, sans-serif; color: #eef4ff; user-select: none; touch-action: none; }
+#ride.hidden { display: none; }
+body.riding #hud, body.riding #wallet, body.riding #quest, body.riding #guide, body.riding #guideArrow, body.riding #mapWrap, body.riding #showChip, body.riding #sui, body.riding #touch, body.riding #prompt, body.riding #banner, body.riding #areaTag, body.riding #music, body.riding #view { visibility: hidden; }
+body.riding #toast { z-index: 19; top: 9vh; }
+#ride .ride-top { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 6px; background: rgba(11, 16, 34, 0.82); border: 2px solid #0b1022; border-radius: 14px; box-shadow: 0 0 0 2px var(--rc), 0 8px 18px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+#ride .ride-name { font-family: 'Lilita One', sans-serif; font-size: 20px; letter-spacing: 0.02em; padding: 3px 12px; border-radius: 9px; background: var(--rc); color: #fff; -webkit-text-stroke: 4px #0b1022; paint-order: stroke fill; }
+#ride .ride-clock, #ride .ride-score { font-weight: 800; font-size: 15px; color: #a9b8d8; padding-right: 6px; }
+#ride .ride-clock b, #ride .ride-score b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 22px; color: #fff; margin-left: 4px; font-variant-numeric: tabular-nums; }
+#ride #rideTime.hurry { color: #ff7a8a; animation: rpPulse 0.6s infinite; }
+#rideLeave { position: absolute; right: 16px; top: 16px; font-family: var(--pix); font-size: 12px; padding: 8px 12px; color: #fff; background: rgba(13, 22, 48, 0.8); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 8px; cursor: pointer; }
+#rideResult { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 22px 18px; text-align: center; background: #141c33; border: 3px solid #0b1022; border-radius: 20px; box-shadow: 0 0 0 3px var(--rc), 0 24px 60px rgba(0, 0, 0, 0.55); animation: rpIn 0.25s ease-out; }
+#rideResult.hidden { display: none; }
+#rideResult .rr-t { font-family: 'Lilita One', sans-serif; font-size: 26px; color: var(--ra); -webkit-text-stroke: 5px #0b1022; paint-order: stroke fill; }
+#rideResult .rr-big { font-family: 'Lilita One', sans-serif; font-size: 68px; line-height: 1; color: #fff; -webkit-text-stroke: 8px #0b1022; paint-order: stroke fill; text-shadow: 5px 5px 0 #0b1022; }
+#rideResult .rr-sub { font-weight: 800; color: #a9b8d8; }
+#rideResult .rr-line { margin: 2px 0 4px; font-size: 15px; color: #cfe3ff; }
+#rideResult .sui { margin: 0; font-size: 15px; color: #8fd8ff; }
+#rideResult .sui.off { color: #9aa3b8; } #rideResult .sui.done { color: #7dffb0; font-weight: 800; }
+#rideResult button { font-family: Nunito, sans-serif; font-weight: 800; font-size: 15px; padding: 8px 14px; color: #0b1022; background: #fff; border: 2px solid #0b1022; border-radius: 10px; box-shadow: 0 3px 0 #0b1022; cursor: pointer; }
+#rideResult button.sui.go { color: #fff; background: #2c7be0; }
+#rideResult button:disabled { opacity: 0.7; }
+#rideResult .rr-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
+#rideResult kbd, #ride .wf-hint kbd, #ride .wf-dex kbd, #ride .wf-dexbtn kbd { font-family: var(--pix); font-size: 10px; padding: 1px 5px; background: #fff; color: #1b2336; border-radius: 3px; margin-right: 4px; }
+
+/* Walrus Fishing's HUD (src/game/rides/walrus/ride.js) */
+#ride .wf-buddy { position: absolute; left: 18px; top: 18px; display: flex; align-items: flex-start; gap: 10px; }
+#ride .wf-buddy canvas { width: 96px; height: 90px; image-rendering: pixelated; background: radial-gradient(circle, #1fa8a0, #0b2a3c 75%); border: 3px solid #0b1022; border-radius: 16px; box-shadow: 0 0 0 2px #4ecfe6; }
+#ride .wf-say { position: relative; max-width: 260px; margin-top: 10px; padding: 9px 13px; font-weight: 800; font-size: 15px; line-height: 1.3; color: #1b2336; background: #fff; border: 3px solid #0b1022; border-radius: 14px; box-shadow: 0 4px 0 #0b1022; opacity: 0; transform: scale(0.8); transform-origin: left center; transition: opacity 0.2s, transform 0.2s; }
+#ride .wf-say::before { content: ''; position: absolute; left: -12px; top: 14px; border: 8px solid transparent; border-right-color: #0b1022; }
+#ride .wf-say.pop { opacity: 1; transform: scale(1); }
+#ride .wf-log { position: absolute; right: 16px; top: 64px; width: 210px; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: rgba(11, 16, 34, 0.78); border: 2px solid #0b1022; border-radius: 14px; box-shadow: 0 0 0 2px #2a6a88; }
+#ride .wf-log b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 15px; letter-spacing: 0.06em; color: #8fe8ff; }
+#ride .wf-log ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; min-height: 20px; }
+#ride .wf-log li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 2px 6px 2px 2px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border-left: 3px solid var(--rar); animation: rpIn 0.25s; }
+#ride .wf-log li canvas { image-rendering: pixelated; }
+#ride .wf-log li em { font-style: normal; color: #ffd25a; }
+#ride .wf-dexbtn { font-family: Nunito, sans-serif; font-weight: 800; font-size: 13px; color: #eef4ff; background: #22305a; border: 2px solid #0b1022; border-radius: 9px; padding: 5px 8px; cursor: pointer; text-align: left; }
+#ride .wf-dexbtn span { float: right; color: #ffd25a; }
+#ride .wf-center { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none; }
+#ride .wf-bang { font-family: 'Lilita One', sans-serif; font-size: 120px; line-height: 1; color: #ffd25a; -webkit-text-stroke: 10px #0b1022; paint-order: stroke fill; text-shadow: 6px 6px 0 #0b1022; opacity: 0; transform: scale(0.4); }
+#ride .wf-bang.on { animation: wfBang 0.5s ease-out infinite alternate; opacity: 1; }
+@keyframes wfBang { from { transform: scale(0.9) rotate(-6deg); } to { transform: scale(1.15) rotate(6deg); } }
+#ride .wf-msg { font-family: 'Lilita One', sans-serif; font-size: 54px; color: #fff; -webkit-text-stroke: 8px #0b1022; paint-order: stroke fill; text-shadow: 5px 5px 0 #0b1022; opacity: 0; white-space: nowrap; }
+#ride .wf-msg.on { opacity: 1; animation: rpIn 0.3s; }
+#ride .wf-msg.bad { color: #ff7a8a; }
+#ride .wf-msg.title { font-size: clamp(44px, 8vw, 84px); color: #4ecfe6; }
+#ride .wf-power, #ride .wf-reel { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); padding: 12px 16px 14px; background: rgba(11, 16, 34, 0.82); border: 2px solid #0b1022; border-radius: 16px; box-shadow: 0 0 0 2px #4ecfe6, 0 10px 24px rgba(0, 0, 0, 0.4); }
+#ride .wf-power.hidden, #ride .wf-reel.hidden, #ride .wf-card.hidden, #ride .wf-dex.hidden { display: none; }
+#ride .wf-power > span, #ride .wf-reel .lbl span:first-child { font-family: 'Lilita One', sans-serif; font-size: 15px; letter-spacing: 0.08em; color: #8fe8ff; }
+#ride .wf-power .bar { position: relative; height: 22px; margin: 6px 0 4px; border-radius: 99px; background: #0b1022; overflow: hidden; border: 2px solid #0b1022; }
+#ride .wf-power .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #3ab0ff 0%, #4ecfe6 55%, #b06ae0 78%, #ffd25a 100%); border-radius: 99px; }
+#ride .wf-power .bar em { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; background: #fff; border-radius: 3px; box-shadow: 0 0 10px #fff; }
+#ride .wf-power .zones { display: grid; grid-template-columns: 55fr 23fr 22fr; font-size: 12px; font-weight: 800; color: #a9b8d8; }
+#ride .wf-power .zones span:last-child { color: #ffd25a; text-align: right; }
+#ride .wf-reel .lbl { display: flex; justify-content: space-between; align-items: baseline; margin-top: 2px; }
+#ride .wf-reel .tip { font-weight: 800; font-size: 13px; color: #a9b8d8; }
+#ride .wf-reel .tip.ok { color: #7ee24a; } #ride .wf-reel .tip.bad { color: #ff5a6a; animation: rpPulse 0.3s infinite; }
+#ride .wf-reel .fishname { font-weight: 800; font-size: 13px; color: #ffd25a; }
+#ride .wf-reel .tension { position: relative; display: grid; grid-template-columns: 35fr 45fr 20fr; height: 20px; margin: 5px 0 8px; border-radius: 99px; overflow: hidden; border: 2px solid #0b1022; }
+#ride .wf-reel .tension .slack { background: #2a4a7a; } #ride .wf-reel .tension .sweet { background: #3fae5a; } #ride .wf-reel .tension .danger { background: #c8364a; }
+#ride .wf-reel .tension b { position: absolute; top: -2px; bottom: -2px; width: 8px; margin-left: -4px; background: #fff; border: 2px solid #0b1022; border-radius: 4px; transition: left 0.05s linear; }
+#ride .wf-reel .progress { height: 14px; margin-top: 4px; border-radius: 99px; background: #0b1022; overflow: hidden; border: 2px solid #0b1022; }
+#ride .wf-reel .progress i { display: block; height: 100%; background: linear-gradient(90deg, #4ecfe6, #7fffd0); }
+#ride .wf-card { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); width: 280px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px 16px; background: #141c33; border: 3px solid #0b1022; border-radius: 18px; box-shadow: 0 0 0 3px var(--rar), 0 0 40px color-mix(in srgb, var(--rar) 55%, transparent); text-align: center; pointer-events: none; }
+#ride .wf-card.in { animation: wfCard 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+#ride .wf-card.out { opacity: 0; transition: opacity 0.25s; }
+@keyframes wfCard { from { transform: translate(-50%, -50%) scale(0.3) rotate(-8deg); opacity: 0; } }
+#ride .wf-card .new { font-family: 'Lilita One', sans-serif; font-size: 13px; letter-spacing: 0.06em; color: #0b1022; background: #ffd25a; padding: 2px 10px; border-radius: 99px; }
+#ride .wf-card .art canvas { width: 220px; height: 124px; image-rendering: pixelated; }
+#ride .wf-card b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 26px; color: #fff; }
+#ride .wf-card .rar { font-weight: 800; font-size: 12px; letter-spacing: 0.1em; color: var(--rar); }
+#ride .wf-card .nums { display: flex; gap: 16px; font-family: 'Lilita One', sans-serif; font-size: 22px; }
+#ride .wf-card .nums span:last-child { color: #ffd25a; }
+#ride .wf-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 7px 16px; font-weight: 800; font-size: 15px; color: #fff; background: rgba(11, 16, 34, 0.75); border-radius: 99px; white-space: nowrap; }
+#ride .wf-hint:empty { display: none; }
+#ride .wf-dex { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(820px, calc(100% - 32px)); max-height: calc(100% - 120px); overflow-y: auto; padding: 16px; background: #141c33; border: 3px solid #0b1022; border-radius: 20px; box-shadow: 0 0 0 3px #4ecfe6, 0 24px 60px rgba(0, 0, 0, 0.55); }
+#ride .wf-dex header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 12px; }
+#ride .wf-dex header b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 28px; color: #4ecfe6; -webkit-text-stroke: 5px #0b1022; paint-order: stroke fill; }
+#ride .wf-dex header span { font-weight: 700; color: #a9b8d8; font-size: 14px; }
+#ride .wf-dex .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+#ride .wf-dex .cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; background: #22305a; border: 2px solid #0b1022; border-radius: 12px; box-shadow: 0 0 0 2px var(--rar); text-align: center; }
+#ride .wf-dex .cell.unknown { box-shadow: 0 0 0 2px #3b4d7c; opacity: 0.8; }
+#ride .wf-dex .cell canvas { width: 96px; height: 54px; image-rendering: pixelated; }
+#ride .wf-dex .cell b { font-size: 13px; }
+#ride .wf-dex .cell small { font-size: 11px; font-weight: 800; color: var(--rar); }
+@media (max-width: 640px) { #ride .wf-log { display: none; } #ride .wf-say { max-width: 170px; font-size: 13px; } #ride .wf-buddy canvas { width: 64px; height: 60px; } #ride .ride-top { top: auto; bottom: 8px; } }

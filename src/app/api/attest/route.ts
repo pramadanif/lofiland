@@ -19,6 +19,7 @@ import deployment from '../../../sui/deployment.json';
 import arenas from '../../../game/arenas/registry.js';
 import { replay, STEP } from '../../../game/arenas/replay.js';
 import cabinets from '../../../game/arcade/registry.js';
+import rides from '../../../game/rides/games.js';
 import { replay as replayCabinet } from '../../../game/arcade/kit.js';
 import { sealSeed } from '../../../sui/seal';
 
@@ -36,7 +37,7 @@ const SPECS: Record<string, Spec> = {};
 for (const a of arenas as Spec[]) { MAX_SCORE[a.id] = a.maxScore; SPECS[a.id] = a; }
 type Cabinet = { id: string; maxScore: number; maxTicks: number };
 const CABINETS: Record<string, Cabinet> = {};
-for (const c of cabinets as Cabinet[]) { MAX_SCORE[c.id] = c.maxScore; CABINETS[c.id] = c; }
+for (const c of [...cabinets, ...rides] as Cabinet[]) { MAX_SCORE[c.id] = c.maxScore; CABINETS[c.id] = c; } // rides replay the same way
 const usedRounds = new Set<string>(); // a sealed seed backs one score only
 
 // per address: when it last got a score signed, and today's plush claims by kind

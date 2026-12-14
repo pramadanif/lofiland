@@ -254,7 +254,7 @@ export function createCaves(ctx, fun, pass) {
     ctx.interact({
       pos: at, r: 1.8,
       label: () => (pass?.open ? null : ride.open ? `Ride ${ride.title}` : `${ride.title} · opening soon (see the Ride Pass)`),
-      act: () => pass?.show(ride.id),
+      act: () => (ride.open ? fun.rideRuntime?.enter(ride.id) : pass?.show(ride.id)),
     });
     c.front = toWorld(c, 0, 3.6);
   }
