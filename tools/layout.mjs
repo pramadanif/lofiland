@@ -181,7 +181,7 @@ export const LANDS = [
   { id: 'festival', name: 'Festival Grounds', center: [0, 46], r: 22, color: '#9a4ae0' },
   { id: 'coaster', name: 'Avalanche Coaster', center: [-15, 44], r: 10, color: '#e0a050' },
   { id: 'race', name: 'Sleigh Race', center: RACE.center, r: 11, color: '#9a4ae0' },
-  { id: 'stage', name: 'Festival Stage', center: STAGE, r: 5.5, color: '#f2b632' },
+  { id: 'stage', name: 'Festival Plaza', center: STAGE, r: 5.5, color: '#f2b632' },
   { id: 'wheel', name: 'Glow Wheel', center: WHEEL.pos, r: 6, color: '#ff8fc8' },
 ];
 const land = (id) => LANDS.find((l) => l.id === id).center;
@@ -567,7 +567,7 @@ for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp',
 {
   const [sx, sz] = STAGE;
   place('tv:festival_arch', sx, sz - 4.6, { scale: 1.15 });
-  place('tv:festival_stage', sx, sz + 4.4, { rot: Math.PI, scale: 1.3 });
+  // an open plaza: nothing tall blocks the view down the boulevard to the Arena District
   for (const sd of [-1, 1]) {
     place('xmas_tree_medium', sx + sd * 6, sz + 2.6, { scale: 1.5 });
     place('presents_pile_small', sx + sd * 4.6, sz + 3.6, { rot: sd, scale: 1.3 });
@@ -743,7 +743,7 @@ export const SIGNS = [
   sign('Merry Christmas, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
   sign('Festival Grounds', 1.9, 27.8, { rot: 0 }),
   sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
-  sign('Festival Stage', 2.4, 55.6, { rot: Math.PI / 2 }),
+  sign('Festival Plaza', 2.4, 55.6, { rot: Math.PI / 2 }),
   sign('Avalanche Coaster', -5.4, 28.2, { rot: 0, w: 2.2 }),
   sign('Lofiland', 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
 ];
