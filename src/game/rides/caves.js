@@ -6,6 +6,7 @@
 // While Lofi is in a tunnel the camera is kept in it too, so the rock never
 // gets between them.
 import { RIDES, ICON_PAL, rideById } from './registry.js';
+import { bakeStatic, freeze } from '../fun/util.js';
 
 const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
 const BODY = 'Nunito, system-ui, sans-serif';
@@ -118,6 +119,8 @@ export function createCaves(ctx, fun, pass) {
   const bulbs = [], bulbCols = [];
   const portalMats = [];
   const icons = [];
+  const root = new THREE.Group();
+  scene.add(root);
 
   const portalShader = (color) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
@@ -139,7 +142,7 @@ export function createCaves(ctx, fun, pass) {
     const grp = new THREE.Group();
     grp.position.set(c.pos[0], 0, c.pos[1]);
     grp.rotation.y = c.yaw;
-    scene.add(grp);
+    root.add(grp);
 
     // the marquee, on a dark board, over the arch
     const mq = canvasTex(THREE, 1024, 288);
@@ -167,6 +170,7 @@ export function createCaves(ctx, fun, pass) {
     });
     iconMesh.castShadow = true;
     const icon = new THREE.Group();
+    icon.userData.dynamic = true; // it bobs and sways
     icon.add(iconMesh);
     icon.position.set(0, 8.7, -1.4);
     grp.add(icon);
@@ -266,7 +270,9 @@ export function createCaves(ctx, fun, pass) {
     bulbs.forEach((p, i) => { M.makeTranslation(...p); bulbMesh.setMatrixAt(i, M); bulbMesh.setColorAt(i, col.set(bulbCols[i])); });
     bulbMesh.count = bulbs.length;
     scene.add(bulbMesh);
+    freeze(bulbMesh);
   }
+  bakeStatic(THREE, root, scene);
   // the marquee's letters need their font; redraw once it has loaded
   document.fonts?.load(`100px ${FONT}`).then(() => document.fonts.load(`800 30px ${BODY}`)).then(() => {
     for (const { mq, ride } of marquees) { drawMarquee(mq.g, 1024, 288, ride); mq.tex.needsUpdate = true; }

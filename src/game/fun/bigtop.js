@@ -11,7 +11,7 @@
 //
 // The tent is solid from outside and in: while Lofi is inside, the camera
 // is kept under the canvas rather than the tent turning see-through.
-import { labelSprite } from './util.js';
+import { labelSprite, bakeStatic } from './util.js';
 
 const PAIR = '0xd6918afa64d432b84b48088d165b0dda0b7459463a7d66365f7ff890cae22d2d';
 const SHOWS = [
@@ -147,7 +147,10 @@ export function createBigTop(ctx, fun) {
   const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, flatShading: true, ...o });
   const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
   const gold = flat(0xffc83a, { metalness: 0.45, roughness: 0.35 });
-  const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); scene.add(mesh); return mesh; };
+  // everything that stays put goes in root, baked into a few meshes at the end
+  const root = new THREE.Group();
+  scene.add(root);
+  const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); root.add(mesh); return mesh; };
 
   // ------------------------------------------------ canvas
   const stripes = (a, b, n) => {
@@ -202,6 +205,7 @@ export function createBigTop(ctx, fun) {
   }
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5, 8, 1), new THREE.MeshStandardMaterial({ map: flagT.tex, side: THREE.DoubleSide, roughness: 0.8 }));
   flag.geometry.translate(1.2, 0, 0);
+  flag.userData.dynamic = true; // it ripples
   add(flag, cx + 0.06, PEAK + 3.4, cz);
   const flagPos = flag.geometry.attributes.position, flagX = Float32Array.from({ length: flagPos.count }, (_, i) => flagPos.getX(i));
   // pennants round the roof's edge
@@ -285,16 +289,23 @@ export function createBigTop(ctx, fun) {
   add(new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 1.0, 24), new THREE.MeshStandardMaterial({ map: stripes('#2c5ea8', '#fff3dc', 12), roughness: 0.6 })), cx, 0.5, cz);
   add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.12, 24), gold), cx, 1.04, cz);
   add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.12, 24), gold), cx, 0.06, cz);
-  ctx.loadGLB('lofi.glb').then((g) => {
-    const statue = g.scene.clone(true);
-    statue.traverse((o) => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0xffcf40, metalness: 0.3, roughness: 0.3, emissive: 0x7a4f00 }); o.castShadow = true; } });
-    statue.scale.multiplyScalar(1.6);
-    statue.position.set(cx, 1.1, cz);
-    statue.rotation.y = DOOR; // greeting you at the door
-    scene.add(statue);
+  // the full-detail Lofi up close, the lighter one from across the park
+  Promise.all([ctx.loadGLB('lofi.glb'), ctx.loadGLB('lofi_far.glb')]).then(([near, far]) => {
+    const goldM = new THREE.MeshStandardMaterial({ color: 0xffcf40, metalness: 0.3, roughness: 0.3, emissive: 0x7a4f00 });
+    const lod = new THREE.LOD();
+    for (const [g, dist] of [[near, 0], [far, 16]]) {
+      const m = g.scene.clone(true);
+      m.traverse((o) => { if (o.isMesh) { o.material = goldM; o.castShadow = true; } });
+      lod.addLevel(m, dist);
+    }
+    lod.scale.setScalar(1.6);
+    lod.position.set(cx, 1.1, cz);
+    lod.rotation.y = DOOR; // greeting you at the door
+    scene.add(lod);
   }).catch(() => {});
   const motto = labelSprite(THREE, 'WE ARE ALL LOFI', { w: 4.2 });
   motto.position.set(cx, 5.6, cz);
+  motto.userData.dynamic = true; // it bobs
   scene.add(motto);
   ctx.addCollider?.(cx, cz, 1.6);
 
@@ -318,7 +329,7 @@ export function createBigTop(ctx, fun) {
   const palette = [0xffd25a, 0xff7ab8, 0x7fe0ff, 0xfff3c0];
   const Mx = new THREE.Matrix4(), col = new THREE.Color();
   bulbs.forEach((p, i) => { Mx.makeTranslation(p[0], p[1], p[2]); bulbMesh.setMatrixAt(i, Mx); bulbMesh.setColorAt(i, col.setHex(palette[i % 4])); });
-  scene.add(bulbMesh);
+  root.add(bulbMesh);
   for (let k = 0; k < 4; k++) { // the chandelier's chains
     const a = (k / 4) * Math.PI * 2, chain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, PEAK - 1.6 - 9.2, 4), gold);
     add(chain, cx + Math.sin(a) * 1.3, (PEAK - 1.6 + 9.2) / 2, cz + Math.cos(a) * 1.3);
@@ -350,13 +361,13 @@ export function createBigTop(ctx, fun) {
     beam.lookAt(px, 2.85, pz);
     beam.rotateX(-Math.PI / 2);
     beam.translateY(-0.6);
-    scene.add(beam);
+    root.add(beam);
     // the tablet on its stand, tilted towards whoever walks up
     const [tx, tz] = at(R - 1.9);
     const stand = new THREE.Group();
     stand.position.set(tx, 0, tz);
     stand.rotation.y = facing;
-    scene.add(stand);
+    root.add(stand);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8), flat(0x1b2336));
     pole.position.y = 0.5;
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.06, 16), gold);
@@ -394,6 +405,7 @@ export function createBigTop(ctx, fun) {
     ctx.addCollider?.(cx + Math.sin(a0) * (R + 0.15), cz + Math.cos(a0) * (R + 0.15), 0.4, cx + Math.sin(a1) * (R + 0.15), cz + Math.cos(a1) * (R + 0.15));
   }
   for (const s of [-1, 1]) ctx.addCollider?.(cx + s * 3.3, dz - 0.5, 0.4);
+  bakeStatic(THREE, root, scene);
 
   // ------------------------------------------------ the camera stays under the canvas
   // with Lofi inside, a camera swung out behind him would end up outside the

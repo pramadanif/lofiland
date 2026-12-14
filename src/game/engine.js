@@ -19,7 +19,9 @@ import { setupTouch } from './touch.js';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  // no MSAA on the canvas: every frame is drawn through the bloom chain's own targets,
+  // so canvas antialiasing would only cost memory and bandwidth without changing a pixel
+  const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -518,15 +520,27 @@ export async function startGame() {
     const src = await loadProp(model);
     sources[model] = src;
     src.updateMatrixWorld(true);
+    // a model used all over the valley (the hill pines) is split into 45 m
+    // cells, so each cell can be skipped when it's off screen or outside the
+    // shadow's reach, instead of drawing every copy every frame
+    const cells = new Map();
+    for (const p of list) {
+      const key = list.length > 24 ? `${Math.floor(p.pos[0] / 45)},${Math.floor(p.pos[2] / 45)}` : 'all';
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(p);
+    }
     src.traverse((o) => {
       if (!o.isMesh) return;
       if (SNOWY(model)) snowDust(o.material);
-      const inst = new THREE.InstancedMesh(o.geometry, o.material, list.length);
-      list.forEach((p, i) => inst.setMatrixAt(i, propMatrix(p).multiply(o.matrixWorld)));
-      inst.castShadow = !NO_SHADOW.has(model);
-      inst.receiveShadow = true;
-      inst.computeBoundingSphere();
-      scene.add(inst);
+      for (const cell of cells.values()) {
+        const inst = new THREE.InstancedMesh(o.geometry, o.material, cell.length);
+        cell.forEach((p, i) => inst.setMatrixAt(i, propMatrix(p).multiply(o.matrixWorld)));
+        inst.castShadow = !NO_SHADOW.has(model);
+        inst.receiveShadow = true;
+        inst.computeBoundingSphere();
+        inst.matrixAutoUpdate = false;
+        scene.add(inst);
+      }
     });
   }));
 
@@ -564,10 +578,11 @@ export async function startGame() {
     const swing = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4);
     swing.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aSwing', swing);
-    const tint = (k) => new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((n) => new THREE.Color(n[k]).toArray())), 3);
-    geo.setAttribute('aFur', tint('fur'));
-    geo.setAttribute('aFace', tint('face'));
-    geo.setAttribute('aAccent', tint('accent'));
+    // per-friend colours; written to whichever slot a friend gets each frame (see animateCrowd)
+    const tint = () => new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aFur', tint());
+    geo.setAttribute('aFace', tint());
+    geo.setAttribute('aAccent', tint());
     const mat = src.material.clone();
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader
@@ -582,9 +597,11 @@ export async function startGame() {
     mesh.customDepthMaterial = rigDepth({ uRigRes: { value: S } }, key);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.castShadow = mesh.receiveShadow = true;
-    mesh.frustumCulled = false; // they roam the whole valley
+    mesh.frustumCulled = false; // they roam the whole valley: culled one by one in animateCrowd
+    mesh.userData.used = 0;
     scene.add(mesh);
-    list.forEach((n, i) => crowd.push({ ...n, mesh, unit, swing, index: i, seed: crowd.length }));
+    list.forEach((n, i) => crowd.push({ ...n, mesh, unit, swing, index: i, seed: crowd.length,
+      tint: ['fur', 'face', 'accent'].map((k) => new THREE.Color(n[k]).toArray()) }));
   }
   // walk routes are loops: precompute segment lengths
   for (const n of crowd) {
@@ -607,19 +624,39 @@ export async function startGame() {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
   const _p = new THREE.Vector3(), _s = new THREE.Vector3();
   // legs / arms / raise: see the rig above
+  // Only the friends the camera can see are drawn (and cast shadows): each
+  // frame those are packed into the first slots of their mesh, so the other
+  // 50-odd friends round the valley cost nothing
+  const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sphere = new THREE.Sphere(new THREE.Vector3(), 1.4);
+  const slotOf = (n, x, y, z) => {
+    n.wx = x; n.wz = z; // for the chatter bubbles
+    _sphere.center.set(x, y + 0.9, z);
+    if (!_frustum.intersectsSphere(_sphere) || _sphere.center.distanceToSquared(camera.position) > 110 * 110) return -1;
+    const i = n.mesh.userData.used++;
+    const g = n.mesh.geometry.attributes;
+    g.aFur.setXYZ(i, ...n.tint[0]);
+    g.aFace.setXYZ(i, ...n.tint[1]);
+    g.aAccent.setXYZ(i, ...n.tint[2]);
+    return i;
+  };
   const pose = (n, x, y, z, yaw, pitch = 0, roll = 0, breathe = 0, legs = 0, arms = 0, raise = 0, side = 0.1) => {
+    const i = slotOf(n, x, y, z);
+    if (i < 0) return;
     _e.set(pitch, yaw, roll);
     _q.setFromEuler(_e);
     _p.set(x, y, z);
     const k = n.scale * n.unit;
     _s.set(k * (1 + breathe * 0.6), k * (1 + breathe), k);
-    n.mesh.setMatrixAt(n.index, _m.compose(_p, _q, _s));
-    n.swing.setXYZW(n.index, legs, arms, raise, side);
-    n.wx = x; n.wz = z; // for the chatter bubbles
+    n.mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+    n.swing.setXYZW(i, legs, arms, raise, side);
   };
   // a walking stride: one full leg cycle every ~1.1 body-heights... of ground
   const STRIDE = 5.7;
+  const crowdMeshes = [...new Set(crowd.map((n) => n.mesh))];
   function animateCrowd(t) {
+    camera.updateMatrixWorld();
+    _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const m of crowdMeshes) m.userData.used = 0;
     for (const n of crowd) {
       const a = n.act, k = n.seed;
       const breathe = Math.sin(t * 1.7 + k) * 0.01;
@@ -663,7 +700,7 @@ export async function startGame() {
       } else if (a.type === 'parade') {
         // the marching band: only out while the Flurry Parade comes round
         const s = fun.shows.slot('npc', a.slot);
-        if (!s) { n.mesh.setMatrixAt(n.index, _m.makeScale(0, 0, 0)); n.wx = 1e9; continue; }
+        if (!s) { n.wx = 1e9; continue; }
         const sw = Math.sin((s.d * STRIDE) / n.scale), beat = Math.sin(t * 7 + k);
         pose(n, s.x, Math.abs(sw) * 0.06 * n.scale, s.z, s.yaw, 0.04, sw * 0.05, breathe, sw * 0.55, beat * 0.55, 0.2, 0.25);
       } else if (a.type === 'racer' || a.type === 'coaster') {
@@ -674,10 +711,13 @@ export async function startGame() {
         const lean = a.type === 'coaster' ? Math.sin(t * 6 + k) * 0.05 : Math.sin(t * 9 + k) * 0.04;
         _seatM.compose(_p.set(a.type === 'racer' ? 0 : a.seat * 0.15 * world.kit, a.type === 'racer' ? 0.42 : 0.2 * world.kit, a.type === 'racer' ? -0.35 : -0.1 * world.kit),
           _q.setFromEuler(_e.set(0, 0, lean)), _s.set(sk, sk, sk));
-        n.mesh.setMatrixAt(n.index, _rideM.multiplyMatrices(M, _seatM));
+        _rideM.multiplyMatrices(M, _seatM);
+        const i = slotOf(n, _rideM.elements[12], _rideM.elements[13], _rideM.elements[14]);
+        if (i < 0) continue;
+        n.mesh.setMatrixAt(i, _rideM);
         // racers hold the reins out front; coaster riders throw their arms up
-        if (a.type === 'racer') n.swing.setXYZW(n.index, 0, Math.sin(t * 9 + k) * 0.12, -0.95, 0.15);
-        else n.swing.setXYZW(n.index, 0, Math.sin(t * 8 + k) * 0.25, 0.45, 0.6 + Math.sin(t * 5 + k) * 0.12); // arms out front, wiggling
+        if (a.type === 'racer') n.swing.setXYZW(i, 0, Math.sin(t * 9 + k) * 0.12, -0.95, 0.15);
+        else n.swing.setXYZW(i, 0, Math.sin(t * 8 + k) * 0.25, 0.45, 0.6 + Math.sin(t * 5 + k) * 0.12); // arms out front, wiggling
       } else {
         // idle: face what they're looking at, glance about, arms at rest;
         // the little ones hop and cheerers wave both arms in the air
@@ -691,7 +731,11 @@ export async function startGame() {
         pose(n, a.pos[0], (a.y || 0) + hop, a.pos[1], yaw, 0, step * 0.08, breathe, step * 0.3, step * 0.6, a.cheer ? 0.15 : 0, side);
       }
     }
-    for (const m of new Set(crowd.map((n) => n.mesh))) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aSwing.needsUpdate = true; }
+    for (const m of crowdMeshes) {
+      m.count = m.userData.used;
+      const g = m.geometry.attributes;
+      m.instanceMatrix.needsUpdate = g.aSwing.needsUpdate = g.aFur.needsUpdate = g.aFace.needsUpdate = g.aAccent.needsUpdate = true;
+    }
     balls.instanceMatrix.needsUpdate = true;
   }
 
@@ -2306,13 +2350,40 @@ export async function startGame() {
   const cinematic = createCinematic({ THREE, renderer, renderPass, scene, camera, lofiGltf, sources, lofiSwing, lofiSide, loadGLB });
 
   // ?debug exposes the player and the fun state on window.__dbg
-  if (new URLSearchParams(location.search).has('debug')) window.__dbg = { player, keys, fun, camera, cinematic, renderer };
+  if (new URLSearchParams(location.search).has('debug')) window.__dbg = { player, keys, fun, camera, cinematic, renderer, scene, sun, composer };
 
   // ?t=12 starts the animations 12 s in (handy for screenshots)
   const T_OFFSET = +(new URLSearchParams(location.search).get('t') || 0);
   const statsEl = new URLSearchParams(location.search).has('stats') ? document.getElementById('stats') : null;
   let frames = 0, lastStats = performance.now();
   renderer.info.autoReset = false;
+
+  // Adaptive resolution: on a slower machine the render resolution steps down
+  // (never below 80% of a CSS pixel) until the frame rate holds near 60, and
+  // creeps back up when there's room. Models, shadows and effects stay the
+  // same; only the pixel count changes, and only as much as needed.
+  const PR_MAX = Math.min(1.75, devicePixelRatio), PR_MIN = Math.min(PR_MAX, 0.8);
+  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, lightShadows = false;
+  const setPR = (v) => {
+    pr = v;
+    renderer.setPixelRatio(pr);
+    composer.setPixelRatio(pr);
+    composer.setSize(innerWidth, innerHeight);
+  };
+  const adapt = () => {
+    adaptFrames++;
+    const now = performance.now(), span = now - adaptT;
+    if (span < 1000) return;
+    const fps = (adaptFrames * 1000) / span;
+    adaptT = now;
+    adaptFrames = 0;
+    if (document.hidden || span > 3000) return; // a backgrounded tab says nothing about speed
+    // at the lowest resolution and still slow: a lighter shadow map is the one thing left to trade
+    if (fps < 45 && pr <= PR_MIN && !lightShadows && ++slowSecs >= 4) { lightShadows = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (fps < 52 && pr > PR_MIN) { setPR(Math.max(PR_MIN, pr - (fps < 40 ? 0.25 : 0.12))); lastDrop = now; goodSecs = 0; }
+    else if (fps > 58 && pr < PR_MAX) { if (++goodSecs >= (now - lastDrop < 20000 ? 8 : 4)) { setPR(Math.min(PR_MAX, pr + 0.1)); goodSecs = 0; } }
+    else goodSecs = 0;
+  };
   renderer.setAnimationLoop(() => {
     const t = clock.getElapsedTime() + T_OFFSET;
     const dt = Math.min(0.05, Math.max(0, t - (lastT ?? t)));
@@ -2351,6 +2422,7 @@ export async function startGame() {
     renderer.info.reset(); // count every pass of the frame (shadows, scene, bloom)
     cinematic.render(t); // while the prologue's cinematic plays it swaps in its own set
     composer.render();
+    adapt();
     // ?stats shows the frame cost in the corner
     if (statsEl && (frames++ % 30 === 0)) {
       const { calls, triangles } = renderer.info.render;

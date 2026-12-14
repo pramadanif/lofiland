@@ -8,7 +8,7 @@
 // server can replay it before signing a score for the board on Sui.
 import games from './registry.js';
 import { W, H, BTN, PAL, text, textWidth, seeded, recorder, attractLine } from './kit.js';
-import { labelSprite } from '../fun/util.js';
+import { labelSprite, bakeStatic } from '../fun/util.js';
 import * as sfx from '../fun/audio.js';
 import D from '../../sui/deployment.json';
 
@@ -54,14 +54,16 @@ export function createArcade(ctx, fun) {
   const X0 = CX - 6.7, X1 = CX + 6.7, ZF = CZ - 6, ZB = CZ + 6;
   const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, flatShading: true, ...o });
   const glow = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
-  const box = (w, h, d, m, x, y, z, parent = scene) => {
+  const root = new THREE.Group(); // the whole hall, baked into a few meshes once it's built
+  scene.add(root);
+  const box = (w, h, d, m, x, y, z, parent = root) => {
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
     b.position.set(x, y, z);
     b.castShadow = b.receiveShadow = true;
     parent.add(b);
     return b;
   };
-  const plane = (w, h, map, x, y, z, ry = 0, parent = scene) => {
+  const plane = (w, h, map, x, y, z, ry = 0, parent = root) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
     p.position.set(x, y, z);
     p.rotation.y = ry;
@@ -80,7 +82,7 @@ export function createArcade(ctx, fun) {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, ZB - ZF).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: fl.tex, roughness: 0.5 }));
     floor.position.set(CX, 0.035, CZ);
     floor.receiveShadow = true;
-    scene.add(floor);
+    root.add(floor);
   }
   const wallM = flat(0x3a2a7a), trimM = flat(0x1b2336);
   box(X1 - X0 + 0.4, 4.8, 0.4, wallM, CX, 2.4, ZB);
@@ -147,7 +149,7 @@ export function createArcade(ctx, fun) {
     const grp = new THREE.Group();
     grp.position.set(x, 0, ZC);
     grp.rotation.y = Math.PI; // faces the door
-    scene.add(grp);
+    root.add(grp);
     const bodyM = flat(new THREE.Color(game.color).getHex()), acc = new THREE.Color(game.accent).getHex(), dark = flat(0x141a2a);
     // the body, its side panels and a kick plate
     box(S.w, S.h, 0.8, bodyM, 0, S.h / 2, 0, grp);
@@ -251,6 +253,8 @@ export function createArcade(ctx, fun) {
   };
   drawBoard();
   let boardNext = 0;
+
+  bakeStatic(THREE, root, scene);
 
   // a sign at the street pointing in
   const sign = labelSprite(THREE, '🕹 LOFI ARCADE', { w: 3.4 });
@@ -461,16 +465,19 @@ export function createArcade(ctx, fun) {
   }
 
   let screenT = 0;
+  const _dir = new THREE.Vector3();
   return {
     get open() { return st.open; },
     runOf: (slug) => runs[slug] || null,
     games,
     update(t, dt) {
       if (st.open) return;
-      const p = ctx.player.pos, near = Math.hypot(p.x - CX, p.z - CZ) < 40;
+      const p = ctx.player.pos, cam = ctx.camera.position, dx = CX - cam.x, dz = CZ - cam.z;
+      const fw = ctx.camera.getWorldDirection(_dir);
+      const near = Math.hypot(p.x - CX, p.z - CZ) < 32 && dx * fw.x + dz * fw.z > -6; // close, and not behind the camera
       for (const c of cabs) if (near) stepDemo(c, dt);
-      // the screens repaint ~20 times a second, only when someone's near enough to see them
-      if (near && (screenT += dt) > 0.05) {
+      // the screens repaint ~12 times a second (plenty for an attract mode), only when someone is near enough to see them
+      if (near && (screenT += dt) > 0.08) {
         screenT = 0;
         for (const c of cabs) {
           c.game.draw(c.demo.s, c.scr.g, t);

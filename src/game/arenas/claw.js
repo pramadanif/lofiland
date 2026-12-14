@@ -6,6 +6,7 @@
 // Den, and every plush can be claimed on Sui as a collectible you can keep
 // or trade (fun.onPrize hands it to the Sui layer).
 import { goldChime, fanfare, buzz, pop, thud, tick } from '../fun/audio.js';
+import { bakeStatic } from '../fun/util.js';
 
 export const PLUSH = [
   { name: 'Penguin Plush', rarity: 'Common', color: '#8a93a8', grip: 0.95, slip: 0.03, h: 0.42 },
@@ -85,6 +86,7 @@ export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, le
     const pos = [[u, 1.56], [1.56, -u], [-u, -1.56], [-1.56, u]][side];
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd25a, toneMapped: false }));
     b.position.set(pos[0], 4.68, pos[1]);
+    b.userData.dynamic = true; // they chase round the top
     machine.add(b);
     bulbs.push(b);
   }
@@ -96,6 +98,7 @@ export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, le
   machine.add(claw);
   const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), dark);
   machine.add(cable);
+  rail.userData.dynamic = claw.userData.dynamic = cable.userData.dynamic = true;
   box(0.24, 0.14, 0.24, gold, 0, 0, 0, claw);
   const prongs = [0, 1, 2].map((k) => {
     const hinge = new THREE.Group();
@@ -155,6 +158,7 @@ export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, le
     const obj = protos[kind].clone();
     obj.position.set(x, FLOOR, z);
     obj.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.4);
+    obj.userData.dynamic = true; // the claw picks it up
     machine.add(obj);
     const p = { kind, obj, x, z };
     pile.push(p);
@@ -320,6 +324,7 @@ export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, le
       player.pos.set(front[0], 0, front[1]);
     },
   }, { pos: front, r: 1.5, label: () => `Giant Claw · ${cost()} ❄ a go${cost() < COST ? ' ($LOFI holder)' : ''}` });
+  bakeStatic(THREE, machine, scene); // the cabinet itself never moves
 
   return {
     collection: () => st.plush.slice(),

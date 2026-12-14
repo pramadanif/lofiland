@@ -5,7 +5,7 @@
 // top three on Sui. Arenas from registry.js fill the plots in order,
 // nearest the district gate first; the rest stand ready as open plots.
 // The Giant Claw has its own plaza just inside the gate, on the left.
-import { labelSprite, groundRing, instancedFrom } from '../fun/util.js';
+import { labelSprite, groundRing, instancedFrom, bakeStatic, freeze } from '../fun/util.js';
 import * as audio from '../fun/audio.js';
 import arenas from './registry.js';
 import { createClaw } from './claw.js';
@@ -93,7 +93,9 @@ export function createDistrict(ctx, games) {
   const clearInput = () => { action = false; pressedKeys.clear(); };
   const sfx = { tick: audio.tick, pop: audio.pop, thud: audio.thud, buzz: audio.buzz, chime: audio.chime, goldChime: audio.goldChime, fanfare: audio.fanfare, whoosh: audio.whoosh };
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true, ...o });
-  const box = (w, h, d, m, x, y, z, parent = scene) => {
+  const root = new THREE.Group(); // the district's walls, gates, signs and boards, baked once built
+  scene.add(root);
+  const box = (w, h, d, m, x, y, z, parent = root) => {
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
     b.position.set(x, y, z);
     b.castShadow = b.receiveShadow = true;
@@ -115,7 +117,7 @@ export function createDistrict(ctx, games) {
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.85), face);
       sign.position.set(gx, 4.6, gz + s * 0.27);
       if (s > 0) sign.rotation.y = Math.PI;
-      scene.add(sign);
+      root.add(sign);
     }
     for (const s of [-1, 1]) ctx.addCollider?.(gx + s * 3.4, gz, 0.6);
   }
@@ -146,7 +148,7 @@ export function createDistrict(ctx, games) {
       spec ? new THREE.MeshStandardMaterial({ color: new THREE.Color(spec.ground || '#e9f0f8'), roughness: 1 }) : new THREE.MeshStandardMaterial({ map: openFloorTexture(THREE, n), roughness: 1 }));
     floor.position.set(cx, 0.022, cz);
     floor.receiveShadow = true;
-    scene.add(floor);
+    root.add(floor);
 
     // the wall: ice blocks round the edge, open at the gate
     for (let k = -H + 0.5; k <= H - 0.5; k += 1) {
@@ -172,7 +174,7 @@ export function createDistrict(ctx, games) {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05), face);
     sign.position.set(cx, 3.4, ez + dir * 0.02);
     sign.rotation.y = dir > 0 ? 0 : Math.PI; // readable from the street
-    scene.add(sign);
+    root.add(sign);
     box(4.4, 1.15, 0.12, dark, cx, 3.4, ez - dir * 0.05);
 
     const pad = [cx, ez - dir * 1.8]; // just inside the gate
@@ -226,7 +228,7 @@ export function createDistrict(ctx, games) {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshBasicMaterial({ map: btex, toneMapped: false }));
     board.position.set(bx, 1.75, bz + dir * 0.03);
     board.rotation.y = dir > 0 ? 0 : Math.PI;
-    scene.add(board);
+    root.add(board);
     box(1.7, 1.3, 0.08, dark, bx, 1.75, bz - dir * 0.02);
     const drawBoard = (top) => {
       const g = bc.getContext('2d');
@@ -328,6 +330,8 @@ export function createDistrict(ctx, games) {
   });
   wall.castShadow = wall.receiveShadow = true;
   scene.add(wall);
+  freeze(wall);
+  bakeStatic(THREE, root, scene);
 
   return {
     claw,
