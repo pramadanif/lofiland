@@ -1,4 +1,5 @@
 import Arcade from './Arcade';
+import RidePass from './RidePass';
 import AreaBanner from './AreaBanner';
 import Chat from './Chat';
 import Controls from './Controls';
@@ -36,6 +37,7 @@ export default function Hud() {
       <ShareCard />
       <TouchControls />
       <Arcade />
+      <RidePass />
     </>
   );
 }

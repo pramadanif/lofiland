@@ -94,7 +94,7 @@ export function createPass(ctx, fun) {
   };
 
   const toggle = (on = !open) => {
-    if (on && (fun.games.active || fun.shop.open || !ctx.isStarted())) return;
+    if (on && (fun.games.active || fun.shop.open || fun.rides?.open || !ctx.isStarted())) return;
     open = on;
     fun.lock.move = on;
     el.classList.toggle('hidden', !on);

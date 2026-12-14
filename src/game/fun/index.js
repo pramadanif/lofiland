@@ -21,6 +21,8 @@ import { createShare } from './share.js';
 import { createBigTop } from './bigtop.js';
 import { createPresence } from './presence.js';
 import { createArcade } from '../arcade/hall.js';
+import { createCaves } from '../rides/caves.js';
+import { createRidePass } from '../rides/pass.js';
 import { groundRing } from './util.js';
 import { fanfare } from './audio.js';
 
@@ -51,6 +53,9 @@ export function createFun(ctx) {
   fun.bigTop = createBigTop(ctx, fun);
   fun.presence = createPresence(ctx, fun);
   fun.arcade = createArcade(ctx, fun);
+  fun.rides = createRidePass(ctx, fun);
+  fun.caves = createCaves(ctx, fun, fun.rides);
+  fun.rides.attach(fun.caves);
   // $LOFI holders walk the Den in a ring of gold
   const aura = groundRing(ctx.THREE, 0.8, 0xffd25a, 0.18);
   aura.visible = false;
@@ -72,6 +77,7 @@ export function createFun(ctx) {
     fun.bigTop.update(t);
     fun.presence.update(t, dt);
     fun.arcade.update(t, dt);
+    fun.caves.update(t);
     aura.visible = playing && !!fun.onchain?.holder;
     if (aura.visible) {
       aura.position.set(ctx.player.pos.x, 0.06, ctx.player.pos.z);

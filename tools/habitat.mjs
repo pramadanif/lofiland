@@ -7,7 +7,7 @@
 // is a big backdrop, so it uses coarser CLIFF_VOXEL blocks. Voxel y = 0 sits
 // on the ground plane.
 import { VoxelGrid, noise3, rand3 } from './voxel.mjs';
-import { CAVE, CLIFF_Z, HILL_VOXEL, MOUNTAIN_HALF, TREE, WELL, cliffFrontOffset, cliffTerrace, hillHeight, mountainEnvelope, VALLEY_END } from './layout.mjs';
+import { CAVE, CAVES, CLIFF_Z, HILL_VOXEL, MOUNTAIN_HALF, TREE, WELL, caveLocal, cliffFrontOffset, cliffTerrace, hillHeight, mountainEnvelope, VALLEY_END } from './layout.mjs';
 
 export const HABITAT_VOXEL = 0.1;
 export const CLIFF_VOXEL = 0.2;
@@ -111,6 +111,8 @@ export function buildHabitat() {
       const x = (i + 0.5) * HV, z = (k + 0.5) * HV;
       const h = hillHeight(x, z);
       if (!h) return 0;
+      // the ride caves' tunnels are cut out of the hill (their rock is added below)
+      for (const c of CAVES) { const [xl, zl] = caveLocal(c, x, z); if (Math.abs(xl) < 2.8 && zl < 1.2 && zl > -10.2) return 0; }
       const cx = Math.floor(x / CLIFF_VOXEL), cz = Math.floor(z / CLIFF_VOXEL);
       if (cx >= -X_HALF && cx < X_HALF && z / CLIFF_VOXEL >= BACK && cliffHeight(cx, cz) * CLIFF_VOXEL >= h) return 0;
       return R(h / HV);
@@ -138,6 +140,43 @@ export function buildHabitat() {
           hills.set(i, y, k, col);
         }
       }
+
+    // the ride caves: a craggy outcrop at the valley's edge, snow on top,
+    // icicles along the lip, and an arched tunnel into the hill
+    const ROCK = [[138, 150, 172], [122, 134, 158], [150, 162, 184]], DARK = [[70, 80, 104], [58, 68, 92]], ICE = [[196, 232, 250], [170, 216, 244]];
+    for (const c of CAVES) {
+      const { half, depth, height } = c.tunnel;
+      const arch = (xl) => height - 1 + Math.sqrt(Math.max(0, 1 - (xl / half) ** 2)); // round-topped, 1 m of curve
+      const [cx, cz] = c.pos;
+      for (let i = Math.floor((cx - 12) / HV); i < Math.ceil((cx + 12) / HV); i++)
+        for (let k = Math.floor((cz - 12) / HV); k < Math.ceil((cz + 12) / HV); k++) {
+          const x = (i + 0.5) * HV, z = (k + 0.5) * HV, [xl, zl] = caveLocal(c, x, z);
+          const ax = Math.abs(xl);
+          if (ax > 5.2 || zl > 0.9 || zl < -10.6) continue;
+          // taller in the middle and towards the back, ragged at the edges
+          const ragged = noise3(i * 0.35, 0, k * 0.35, 77) * 0.9;
+          let hgt = 6.2 + 1.6 * (1 - (ax / 5.2) ** 2) + Math.min(1.4, -zl * 0.14) + ragged;
+          if (ax > 4.4) hgt -= (ax - 4.4) * 3;
+          if (zl > 0.3) hgt -= (zl - 0.3) * 2.2; // the brow rounds over the mouth
+          const H = Math.round(hgt / HV);
+          for (let y = 0; y < H; y++) {
+            const yc = (y + 0.5) * HV;
+            const inTunnel = ax < half && yc < arch(xl) && zl > -depth;
+            if (inTunnel) continue;
+            const nearAir = ax < half + 0.45 && zl > -depth - 0.45 && yc < arch(Math.min(ax, half - 0.01)) + 0.45;
+            const r = rand3(i, y, k, 78);
+            let col = nearAir ? DARK[r > 0.5 ? 1 : 0] : ROCK[Math.floor(r * 3)];
+            if (y === H - 1) col = HSNOW[r > 0.6 ? 1 : 0];
+            else if (y === H - 2 && r > 0.55) col = HPACK[0];
+            hills.set(i, y, k, col);
+          }
+          // icicles hanging inside the lip
+          if (ax < half - 0.2 && zl > 0.1 && zl < 0.9) {
+            const len = 1 + Math.floor(rand3(i, 0, k, 79) * 3), topY = Math.floor(arch(xl) / HV);
+            for (let d = 1; d <= len; d++) hills.set(i, topY - d, k, ICE[d === len ? 1 : 0]);
+          }
+        }
+    }
   }
 
   // ------------------------------------------------------------ LOFI

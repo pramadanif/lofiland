@@ -1,0 +1,330 @@
+// The ride caves' fronts (the rock itself is in habitat.glb, tools/habitat.mjs):
+// over each mouth a lit marquee with the ride's name, a big voxel icon of
+// the ride on the rock above it (a kart over Yeti Kart, a fish over Walrus
+// Fishing...), lanterns and queue ropes in the ride's colours, a top-three
+// board, string lights down the tunnel, and a swirling portal at its end.
+// While Lofi is in a tunnel the camera is kept in it too, so the rock never
+// gets between them.
+import { RIDES, ICON_PAL, rideById } from './registry.js';
+
+const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
+const BODY = 'Nunito, system-ui, sans-serif';
+
+function canvasTex(THREE, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return { c, g: c.getContext('2d'), tex };
+}
+
+function bulb(g, x, y, r = 10) {
+  const gl = g.createRadialGradient(x, y, 0, x, y, r);
+  gl.addColorStop(0, '#fffbe0');
+  gl.addColorStop(0.45, '#ffd25a');
+  gl.addColorStop(1, 'rgba(255,210,90,0)');
+  g.fillStyle = gl;
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+}
+const rounded = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+
+// the marquee over a cave: the ride's name in fat cartoon letters, bulbs all round
+export function drawMarquee(g, w, h, ride) {
+  g.clearRect(0, 0, w, h);
+  rounded(g, 8, 8, w - 16, h - 16, 34);
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, ride.color);
+  gr.addColorStop(1, '#141c33');
+  g.fillStyle = gr;
+  g.fill();
+  g.lineWidth = 14;
+  g.strokeStyle = '#1b2336';
+  g.stroke();
+  rounded(g, 24, 24, w - 48, h - 48, 24);
+  g.lineWidth = 4;
+  g.strokeStyle = ride.accent;
+  g.stroke();
+  for (let x = 44; x < w - 30; x += 46) { bulb(g, x, 24); bulb(g, x, h - 24); }
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  let size = 140;
+  g.font = `${size}px ${FONT}`;
+  while (g.measureText(ride.name).width > w - 120 && size > 60) g.font = `${(size -= 4)}px ${FONT}`;
+  g.save();
+  g.translate(w / 2, h * 0.43);
+  g.rotate(-0.025);
+  g.lineJoin = 'round';
+  g.lineWidth = 18;
+  g.strokeStyle = '#1b2336';
+  g.fillStyle = '#1b2336';
+  g.fillText(ride.name, 6, 8);
+  g.strokeText(ride.name, 0, 0);
+  const tg = g.createLinearGradient(0, -size / 2, 0, size / 2);
+  tg.addColorStop(0, '#ffffff');
+  tg.addColorStop(0.55, '#ffffff');
+  tg.addColorStop(0.56, ride.accent);
+  tg.addColorStop(1, ride.accent);
+  g.fillStyle = tg;
+  g.fillText(ride.name, 0, 0);
+  g.restore();
+  g.font = `800 30px ${BODY}`;
+  g.fillStyle = '#ffffff';
+  g.fillText(ride.tagline, w / 2, h * 0.79);
+}
+
+// the board beside a cave: the ride's top three on Sui, or the day it opens
+function drawBoard(g, w, h, ride, top) {
+  g.fillStyle = '#0d1630';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = ride.color;
+  g.fillRect(0, 0, w, 38);
+  g.fillStyle = '#fff';
+  g.textAlign = 'center';
+  g.font = `24px ${FONT}`;
+  g.fillText(ride.open ? 'TOP 3 ON SUI' : 'OPENING SOON', w / 2, 28);
+  g.font = `700 20px ${BODY}`;
+  if (!ride.open) {
+    g.fillStyle = '#cfe3ff';
+    g.fillText('Being built for the', w / 2, 86);
+    g.fillText('Mystic Games', w / 2, 112);
+    g.fillStyle = ride.accent;
+    g.fillText('Press G for the Ride Pass', w / 2, 160);
+    return;
+  }
+  if (!top || !top.length) { g.fillStyle = '#cfe3ff'; g.fillText('No scores yet. Be first!', w / 2, 100); return; }
+  g.textAlign = 'left';
+  top.slice(0, 3).forEach((e, k) => {
+    g.fillStyle = ['#ffd25a', '#dfe6f0', '#e8a86a'][k];
+    g.fillText(`${k + 1}. ${e.player.slice(0, 6)}…${e.player.slice(-4)}`, 16, 80 + k * 38);
+    g.textAlign = 'right';
+    g.fillText(String(e.score), w - 16, 80 + k * 38);
+    g.textAlign = 'left';
+  });
+}
+
+export function createCaves(ctx, fun, pass) {
+  const { THREE, scene, world, player, camera } = ctx;
+  const caves = (world.caves || []).map((c) => ({ ...c, ride: rideById(c.id) })).filter((c) => c.ride);
+  const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, flatShading: true, ...o });
+  const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
+  const dark = flat(0x1b2336), gold = flat(0xffc83a, { metalness: 0.4, roughness: 0.4 });
+  // local (across, up, out of the hill) to world, for a cave
+  const toWorld = (c, xl, zl) => { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); return [c.pos[0] + xl * cs + zl * sn, c.pos[1] - xl * sn + zl * cs]; };
+  const toLocal = (c, x, z) => { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), dx = x - c.pos[0], dz = z - c.pos[1]; return [dx * cs - dz * sn, dx * sn + dz * cs]; };
+  const marquees = [];
+  const bulbs = [], bulbCols = [];
+  const portalMats = [];
+  const icons = [];
+
+  const portalShader = (color) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+    uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(color) } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float uT; uniform vec3 uC;
+      void main() {
+        vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x);
+        float s = sin(a * 4.0 + r * 9.0 - uT * 2.6) * 0.5 + 0.5;
+        float core = 1.0 - smoothstep(0.0, 0.55, r);
+        vec3 col = mix(uC * 0.6, mix(uC, vec3(1.0), 0.55), s) + core * 0.9;
+        float alpha = (1.0 - smoothstep(0.88, 1.0, r)) * (0.75 + 0.25 * s);
+        gl_FragColor = vec4(col, alpha);
+      }`,
+  });
+
+  for (const c of caves) {
+    const { ride } = c, { half, depth } = c.tunnel;
+    const grp = new THREE.Group();
+    grp.position.set(c.pos[0], 0, c.pos[1]);
+    grp.rotation.y = c.yaw;
+    scene.add(grp);
+
+    // the marquee, on a dark board, over the arch
+    const mq = canvasTex(THREE, 1024, 288);
+    drawMarquee(mq.g, 1024, 288, ride);
+    marquees.push({ mq, ride });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.86), new THREE.MeshBasicMaterial({ map: mq.tex, transparent: true, toneMapped: false }));
+    sign.position.set(0, 5.3, 1.22);
+    grp.add(sign);
+    for (const s of [-1, 1]) {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.2, 0.16), dark);
+      strut.position.set(s * 2.9, 5.3, 1.05);
+      grp.add(strut);
+    }
+
+    // the big voxel icon on the rock above, with a glow behind it
+    const rows = ride.icon, ih = rows.length, iw = Math.max(...rows.map((r) => r.length)), V = 0.22, DEPTH = 3;
+    const cells = [];
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.' && ICON_PAL[ch]) for (let d = 0; d < DEPTH; d++) cells.push([x, ih - 1 - y, d, ICON_PAL[ch]]); }));
+    const iconMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(V, V, V), new THREE.MeshStandardMaterial({ roughness: 0.55, flatShading: true }), cells.length);
+    const M = new THREE.Matrix4(), col = new THREE.Color();
+    cells.forEach(([x, y, d, hex], i) => {
+      M.makeTranslation((x - iw / 2 + 0.5) * V, y * V, (d - (DEPTH - 1) / 2) * V);
+      iconMesh.setMatrixAt(i, M);
+      iconMesh.setColorAt(i, col.set(hex));
+    });
+    iconMesh.castShadow = true;
+    const icon = new THREE.Group();
+    icon.add(iconMesh);
+    icon.position.set(0, 8.7, -1.4);
+    grp.add(icon);
+    const halo = canvasTex(THREE, 128, 128);
+    const hg = halo.g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    hg.addColorStop(0, ride.accent);
+    hg.addColorStop(0.35, `${ride.accent}88`);
+    hg.addColorStop(1, `${ride.accent}00`);
+    halo.g.fillStyle = hg;
+    halo.g.fillRect(0, 0, 128, 128);
+    const glowDisc = new THREE.Mesh(new THREE.PlaneGeometry(iw * V * 1.9, iw * V * 1.9), new THREE.MeshBasicMaterial({ map: halo.tex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.55, blending: THREE.AdditiveBlending }));
+    glowDisc.position.set(0, 8.7 + ih * V / 2, -1.8);
+    grp.add(glowDisc);
+    icons.push({ icon, id: ride.id, base: 8.7, phase: icons.length * 1.3 });
+
+    // lanterns either side of the mouth, and queue ropes in the ride's colour
+    const ropeM = flat(new THREE.Color(ride.color).getHex());
+    for (const s of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 2.8, 8), dark);
+      post.position.set(s * 3.2, 1.4, 1.9);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.46), glow(new THREE.Color(ride.accent).getHex()));
+      lamp.position.set(s * 3.2, 2.95, 1.9);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.34, 4), dark);
+      cap.position.set(s * 3.2, 3.4, 1.9);
+      cap.rotation.y = Math.PI / 4;
+      grp.add(post, lamp, cap);
+      for (let k = 0; k < 3; k++) {
+        const z = 2.0 + k * 1.7;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.95, 8), gold);
+        st.position.set(s * 1.55, 0.47, z);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), gold);
+        knob.position.set(s * 1.55, 0.98, z);
+        grp.add(st, knob);
+        if (k < 2) {
+          const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.7, 6), ropeM);
+          rope.rotation.x = Math.PI / 2;
+          rope.position.set(s * 1.55, 0.82, z + 0.85);
+          grp.add(rope);
+        }
+      }
+    }
+    // a carpet from the queue to the portal
+    const carpet = new THREE.Mesh(new THREE.PlaneGeometry(2.4, depth + 6.4).rotateX(-Math.PI / 2), flat(new THREE.Color(ride.color).multiplyScalar(0.7).getHex(), { roughness: 0.95 }));
+    carpet.position.set(0, 0.06, (6.4 - depth) / 2 - 0.2);
+    carpet.receiveShadow = true;
+    grp.add(carpet);
+
+    // the board: top three on Sui, or opening soon
+    const bd = canvasTex(THREE, 256, 192);
+    drawBoard(bd.g, 256, 192, ride, null);
+    const boardPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 0.14), dark);
+    boardPost.position.set(3.7, 0.75, 3.6);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshBasicMaterial({ map: bd.tex, toneMapped: false }));
+    board.position.set(3.7, 1.85, 3.66);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.32, 0.08), dark);
+    back.position.set(3.7, 1.85, 3.6);
+    grp.add(boardPost, board, back);
+    c.board = { bd, ride };
+
+    // string lights down the tunnel's walls
+    for (let z = 0.4; z > -depth + 0.6; z -= 0.55)
+      for (const s of [-1, 1]) {
+        const [wx, wz] = toWorld(c, s * (half - 0.15), z);
+        bulbs.push([wx, 3.05 + Math.sin(z * 2.1) * 0.12, wz]);
+        bulbCols.push([ride.accent, '#ffd25a', '#ffffff', ride.color][Math.abs(Math.round(z / 0.55)) % 4]);
+      }
+
+    // the portal at the far end: a ring of glowing blocks round a swirl
+    const pz = -depth + 0.25;
+    const ringN = 28, ring = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), glow(new THREE.Color(ride.accent).getHex()), ringN);
+    for (let k = 0; k < ringN; k++) {
+      const a = (k / ringN) * Math.PI * 2;
+      M.makeTranslation(Math.cos(a) * 1.65, 1.95 + Math.sin(a) * 1.65, pz);
+      ring.setMatrixAt(k, M);
+    }
+    grp.add(ring);
+    const pm = portalShader(ride.accent);
+    portalMats.push(pm);
+    const portal = new THREE.Mesh(new THREE.CircleGeometry(1.55, 40), pm);
+    portal.position.set(0, 1.95, pz + 0.02);
+    grp.add(portal);
+
+    // the way in
+    const at = toWorld(c, 0, -depth + 1.9);
+    ctx.interact({
+      pos: at, r: 1.8,
+      label: () => (pass?.open ? null : ride.open ? `Ride ${ride.title}` : `${ride.title} · opening soon (see the Ride Pass)`),
+      act: () => pass?.show(ride.id),
+    });
+    c.front = toWorld(c, 0, 3.6);
+  }
+
+  // every tunnel's bulbs in one draw
+  const bulbMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 6, 4), new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, bulbs.length));
+  {
+    const M = new THREE.Matrix4(), col = new THREE.Color();
+    bulbs.forEach((p, i) => { M.makeTranslation(...p); bulbMesh.setMatrixAt(i, M); bulbMesh.setColorAt(i, col.set(bulbCols[i])); });
+    bulbMesh.count = bulbs.length;
+    scene.add(bulbMesh);
+  }
+  // the marquee's letters need their font; redraw once it has loaded
+  document.fonts?.load(`100px ${FONT}`).then(() => document.fonts.load(`800 30px ${BODY}`)).then(() => {
+    for (const { mq, ride } of marquees) { drawMarquee(mq.g, 1024, 288, ride); mq.tex.needsUpdate = true; }
+    for (const c of caves) { drawBoard(c.board.bd.g, 256, 192, c.ride, null); c.board.bd.tex.needsUpdate = true; }
+  }).catch(() => {});
+
+  // ------------------------------------------------ the camera stays in the tunnel
+  const solidAt = (x, y, z) => {
+    for (const c of caves) {
+      const [xl, zl] = toLocal(c, x, z);
+      if (Math.abs(xl) > 5.2 || zl > 0.9 || zl < -10.6) continue;
+      const { half, depth, height } = c.tunnel;
+      const arch = height - 1 + Math.sqrt(Math.max(0, 1 - (xl / half) ** 2));
+      return !(Math.abs(xl) < half - 0.3 && y < arch - 0.35 && zl > -depth + 0.2);
+    }
+    return false;
+  };
+  const near = () => caves.some((c) => { const [xl, zl] = toLocal(c, player.pos.x, player.pos.z); return zl < 4 && zl > -11 && Math.abs(xl) < 6; });
+  const T = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3();
+  const prevFix = fun.afterCamera;
+  fun.afterCamera = () => {
+    prevFix?.();
+    const target = ctx.controls?.target;
+    if (!target || !near()) return;
+    T.copy(target);
+    D.subVectors(camera.position, T);
+    const N = 24;
+    for (let i = 1; i <= N; i++) {
+      P.copy(T).addScaledVector(D, i / N);
+      if (solidAt(P.x, P.y, P.z)) { camera.position.copy(T).addScaledVector(D, Math.max(0.12, (i - 1.2) / N)); break; }
+    }
+  };
+
+  let boardNext = 0;
+  return {
+    caves,
+    frontOf: (id) => caves.find((c) => c.id === id),
+    update(t) {
+      for (const pm of portalMats) pm.uniforms.uT.value = t;
+      for (const it of icons) {
+        const k = t * 1.1 + it.phase;
+        it.icon.position.y = it.base + Math.sin(k) * 0.18;
+        it.icon.rotation.y = Math.sin(k * 0.6) * 0.35;
+        if (it.id === 'walrus-fishing') it.icon.rotation.z = Math.sin(k * 2) * 0.12; // the fish wriggles on the line
+        if (it.id === 'jeet-escape') it.icon.rotation.z = Math.sin(k * 1.4) * 0.18; // the key swings
+        if (it.id === 'yeti-kart') it.icon.position.x = Math.sin(k * 3) * 0.06; // the engine idles
+      }
+      // keep the open rides' boards fresh when someone's nearby
+      const now = performance.now();
+      if (now > boardNext && fun.onchain) {
+        boardNext = now + 60_000;
+        for (const c of caves) {
+          if (!c.ride.open || Math.hypot(player.pos.x - c.pos[0], player.pos.z - c.pos[1]) > 40) continue;
+          fun.onchain.board(c.id).then((r) => { drawBoard(c.board.bd.g, 256, 192, c.ride, r ? r.top : []); c.board.bd.tex.needsUpdate = true; }).catch(() => {});
+        }
+      }
+    },
+  };
+}
+
+export { RIDES };

@@ -13,6 +13,7 @@ export default function TouchControls() {
         <div className="small">
           <button type="button" data-act="sui">SUI</button>
           <button type="button" data-key="Tab">PASS</button>
+          <button type="button" data-key="KeyG">RIDES</button>
           <button type="button" data-key="KeyK">📸</button>
         </div>
       </div>

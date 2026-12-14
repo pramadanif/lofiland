@@ -81,7 +81,7 @@ export function createShare(ctx, fun) {
     } else close();
   });
   addEventListener('keydown', (e) => {
-    if (e.code === 'KeyK' && !e.repeat && !fun.pass?.open && !fun.shop.open) { if (el.classList.contains('hidden')) open(); else close(); }
+    if (e.code === 'KeyK' && !e.repeat && !fun.pass?.open && !fun.shop.open && !fun.rides?.open) { if (el.classList.contains('hidden')) open(); else close(); }
     if (e.code === 'Escape' && !el.classList.contains('hidden')) close();
   });
 

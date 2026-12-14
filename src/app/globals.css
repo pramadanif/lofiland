@@ -362,3 +362,66 @@ body.arcade #toast { z-index: 19; top: 6vh; }
   body.touch #arcTouch > * { pointer-events: auto; }
   #arcade .deck { display: none; }
 }
+
+/* the Ride Pass: the Mystic Games rides, styled like a game store (src/game/rides/pass.js) */
+#rides { --st-bg: #141c33; --st-panel: #1c2747; --st-card: #22305a; --st-line: #4fd1e8; --st-ink: #eef4ff; --st-dim: #a9b8d8; --st-play: #7ee24a;
+  position: fixed; inset: 0; z-index: 17; display: grid; place-items: center; padding: 18px; background: rgba(8, 12, 28, 0.55); backdrop-filter: blur(3px); font-family: Nunito, system-ui, sans-serif; color: var(--st-ink); }
+#rides .rp-win { width: min(1080px, 100%); max-height: calc(100vh - 36px); display: flex; flex-direction: column; background: var(--st-bg); border: 3px solid #0b1022; border-radius: 22px; box-shadow: 0 0 0 3px var(--st-line), 0 30px 80px rgba(0, 0, 0, 0.5); overflow: hidden; animation: rpIn 0.22s ease-out; }
+@keyframes rpIn { from { transform: translateY(14px) scale(0.98); opacity: 0; } }
+#rides .rp-top { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 18px 10px; background: #0f1630; }
+#rides .rp-logo { width: 52px; height: 52px; border-radius: 14px; background: #2a3556; border: 3px solid #0b1022; box-shadow: 0 0 0 2px #8da2c9; display: grid; place-items: center; }
+#rides .rp-logo svg { width: 32px; height: 32px; }
+#rides .rp-brand { font-family: 'Lilita One', system-ui, sans-serif; font-size: clamp(26px, 4.4vw, 44px); line-height: 1; color: #c9d4ea; text-shadow: 0 3px 0 #0b1022; }
+#rides .rp-brand em { font-style: normal; color: #5fd3ff; }
+#rides .rp-brand small { display: block; font-family: Nunito, sans-serif; font-weight: 800; font-size: 12px; letter-spacing: 0.32em; text-align: center; margin-top: 5px; text-shadow: none; }
+#rides .rp-close { position: absolute; right: 14px; top: 14px; width: 38px; height: 34px; border-radius: 10px; border: 2px solid #0b1022; background: #2a3556; color: #fff; font-size: 16px; cursor: pointer; box-shadow: 0 3px 0 #0b1022; }
+#rides .rp-close:hover { background: #e0283a; }
+#rides .rp-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; padding: 10px 18px; background: var(--st-panel); border-top: 2px solid #0b1022; border-bottom: 2px solid #3b4d7c; font-weight: 800; }
+#rides .rp-bar b { font-size: 17px; }
+#rides .rp-bar span { color: var(--st-dim); font-size: 14px; }
+#rides .rp-body { overflow-y: auto; padding: 16px; }
+#rides .rp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+#rides .rp-card { background: var(--st-card); border: 2px solid #0b1022; border-radius: 14px; box-shadow: 0 0 0 2px var(--st-line); overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: transform 0.16s ease, box-shadow 0.16s ease; outline: none; }
+#rides .rp-card:hover, #rides .rp-card:focus-visible { transform: translateY(-4px) rotate(-0.5deg); box-shadow: 0 0 0 2px var(--st-play), 0 16px 26px rgba(0, 0, 0, 0.4); }
+#rides .rp-art, #rides .rp-hero { position: relative; aspect-ratio: 16 / 10; border-bottom: 2px solid #0b1022; overflow: hidden; }
+#rides .rp-art canvas, #rides .rp-hero canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#rides .rp-title { position: absolute; left: 12px; top: 8px; font-family: 'Lilita One', system-ui, sans-serif; font-size: 34px; line-height: 0.9; color: #fff; transform: rotate(-6deg); transform-origin: left top; -webkit-text-stroke: 7px #0b1022; paint-order: stroke fill; text-shadow: 4px 4px 0 #0b1022; letter-spacing: 0.01em; }
+#rides .rp-title span { display: block; }
+#rides .rp-title .b { color: var(--ra); }
+#rides .rp-title.big { font-size: clamp(40px, 7vw, 68px); left: 22px; top: 16px; -webkit-text-stroke-width: 10px; text-shadow: 6px 6px 0 #0b1022; }
+#rides .rp-chip { position: absolute; right: 10px; bottom: 10px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 999px; background: rgba(11, 16, 34, 0.86); color: #ffd25a; border: 1px solid #ffd25a; }
+#rides .rp-chip.on { color: #9ff3c8; border-color: #3be08f; }
+#rides .rp-meta { padding: 11px 13px 13px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+#rides .rp-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+#rides .rp-meta h4 { margin: 0; font-size: 20px; font-weight: 800; }
+#rides .rp-meta p { margin: 0; font-size: 14px; color: var(--st-dim); line-height: 1.4; }
+#rides .rp-play { flex: none; font-family: Nunito, sans-serif; font-weight: 800; font-size: 15px; color: #0b1022; background: var(--st-play); border: 2px solid #0b1022; border-radius: 9px; padding: 5px 13px; box-shadow: 0 3px 0 #0b1022; cursor: pointer; }
+#rides .rp-play:hover { filter: brightness(1.08); }
+#rides .rp-play:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b1022; }
+#rides .rp-play.big { font-size: 19px; padding: 10px 22px; border-radius: 12px; box-shadow: 0 4px 0 #0b1022; animation: rpPulse 1.6s ease-in-out infinite; }
+@keyframes rpPulse { 50% { transform: scale(1.04); } }
+#rides .rp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 3px; }
+#rides .rp-tags span { font-size: 12px; font-weight: 700; color: var(--st-dim); background: #18234a; border-radius: 6px; padding: 2px 8px; }
+#rides .rp-detail { display: flex; flex-direction: column; gap: 14px; }
+#rides .rp-back { align-self: flex-start; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; color: var(--st-ink); background: #2a3556; border: 2px solid #0b1022; border-radius: 9px; padding: 5px 12px; cursor: pointer; }
+#rides .rp-hero { border: 2px solid #0b1022; border-radius: 14px; box-shadow: 0 0 0 2px var(--rc); max-height: 46vh; aspect-ratio: 16 / 7; }
+#rides .rp-info { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+#rides .rp-icon { flex: none; width: 128px; height: 128px; border-radius: 16px; background: radial-gradient(circle, color-mix(in srgb, var(--ra) 45%, #141c33), #141c33 70%); border: 2px solid #0b1022; box-shadow: 0 0 0 2px var(--rc); }
+#rides .rp-icon canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+#rides .rp-text { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.5; }
+#rides .rp-text p { margin: 0; }
+#rides .rp-tag { font-family: 'Lilita One', sans-serif; font-size: 22px; color: var(--ra); }
+#rides .rp-status { font-weight: 800; color: #ffd25a; }
+#rides .rp-status.on { color: #9ff3c8; }
+#rides .rp-actions { display: flex; justify-content: flex-end; }
+#rides .rp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; padding: 9px 18px; background: #0f1630; border-top: 2px solid #0b1022; font-size: 13px; color: var(--st-dim); }
+#rides .rp-foot kbd { font-family: var(--pix); font-size: 11px; padding: 1px 6px; background: #fff; color: #1b2336; border-radius: 3px; }
+#rpFade { position: fixed; inset: 0; z-index: 26; background: #0b1022; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+#rpFade.on { opacity: 1; }
+@media (max-width: 560px) { #rides { padding: 8px; } #rides .rp-grid { grid-template-columns: 1fr; } #rides .rp-title { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { #rides .rp-card, #rides .rp-play.big, #rides .rp-win { animation: none; transition: none; } }
+#rides .rp-grid.hidden, #rides .rp-detail.hidden { display: none; }
+#rides.hidden { display: none; } /* its blurred backdrop would cost every frame, even invisible */
+#rides .rp-hero canvas { object-fit: cover; object-position: 50% 80%; }
+#rides .rp-info .rp-actions { flex: 1 1 100%; justify-content: flex-end; }
+@media (min-width: 900px) { #rides .rp-info .rp-actions { flex: 0 0 auto; align-self: center; } }

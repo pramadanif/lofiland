@@ -1633,6 +1633,17 @@ export async function startGame() {
         p.z = Math.max(cliffZ - cave.depth + 1.6, p.z);
       } else p.z = cliffZ + 0.5;
     }
+    // a ride cave's tunnel runs out of the valley into the hill wall (src/game/rides/caves.js)
+    for (const c of world.caves || []) {
+      const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), dx = p.x - c.pos[0], dz = p.z - c.pos[1];
+      const xl = dx * cs - dz * sn, zl = dx * sn + dz * cs, { half, depth } = c.tunnel;
+      if (Math.abs(xl) < half - 0.3 && zl < 2.5 && zl > -depth - 1) {
+        const cx = Math.max(-(half - 0.6), Math.min(half - 0.6, xl)), cz = Math.max(-depth + 0.9, zl);
+        p.x = c.pos[0] + cx * cs + cz * sn;
+        p.z = c.pos[1] - cx * sn + cz * cs;
+        return;
+      }
+    }
     // south of the stage the hills step back round the Arena District
     p.z = Math.min(world.valley.reduce((m, v) => Math.max(m, v[1]), 0) - 1.5, p.z);
     const halfX = p.z < 27 ? 26 : p.z < 66 ? 29.5 : 29.5 + 12.5 * Math.min(1, (p.z - 66) / 8);
@@ -2367,7 +2378,7 @@ export async function startGame() {
       <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. In-game donations open with the event on Dec 13.</div>`],
     how: ['HOW TO PLAY', false, `<kbd>W A S D</kbd> walk &nbsp; <kbd>SHIFT</kbd> run &nbsp; <kbd>SPACE</kbd> jump &nbsp; <kbd>E</kbd> use &nbsp; <kbd>V</kbd> first / third person<br />
       Not sure what to do? Follow the <b>gold arrow</b>: the bar at the top always shows your next step and how far away it is, and the star on the minimap marks the spot. Light the <b>Well of Light</b>, collect ❄ snowflakes, play the minigames, buy hats at the Gift Shop, then hunt down all twelve <b>Glow Drops</b>.<br />
-      Past the stage lies the <b>Arena District</b>: games built by the community, the <b>Lofi Arcade</b>, the <b>Giant Claw</b>, and the <b>Lofi Big Top</b>, the world of Lofi under one roof. <kbd>TAB</kbd> opens your Den Pass, <kbd>K</kbd> shares a moment, and the Sui panel keeps your wins on chain, with the gas paid by us.`],
+      Past the stage lies the <b>Arena District</b>: games built by the community, the <b>Lofi Arcade</b>, the <b>Giant Claw</b>, and the <b>Lofi Big Top</b>, the world of Lofi under one roof. <kbd>G</kbd> opens the Ride Pass to the Mystic Games caves, <kbd>TAB</kbd> opens your Den Pass, <kbd>K</kbd> shares a moment, and the Sui panel keeps your wins on chain, with the gas paid by us.`],
     credits: ['CREDITS', false, `Made for <b>CLAY Hackathon III</b> on Sui. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made entry.<br />
       Props, buildings and penguins: ZaddyFi, Makovice, Kenney (CC0) · Music: PghNerd, Fablefly · Sound: Spaceyyy, Anipixels.`],
   };

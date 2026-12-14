@@ -126,6 +126,31 @@ export const hillHeight = (x, z) => {
   const roll = noise3(x * 0.07, 0, z * 0.07, 31) * 2.6 + noise3(x * 0.19, 0, z * 0.19, 32) * 0.8;
   return Math.max(0, 10.5 * (1 - Math.exp(-d / 6)) + roll * Math.min(1, d / 6));
 };
+// the ride caves: six mouths cut into the hill walls, each the way into one
+// of the Mystic Games rides (src/game/rides/). A mouth stands on the valley's
+// edge and faces in; its tunnel runs 9 m back into the hill to the ride's
+// portal. caveLocal gives a point's place across (xl) and out of (zl) a
+// mouth: zl > 0 in front of it, zl < 0 inside the hill.
+const sideCave = (id, side, z) => ({ id, pos: [side * (27.5 + 4 * smooth01((z - 22) / 10)), z], yaw: -side * Math.PI / 2 });
+export const CAVES = [
+  sideCave('walrus-fishing', 1, 15.5),
+  sideCave('sui-surfers', 1, 34.5),
+  { id: 'yeti-kart', pos: [0, VALLEY_END], yaw: Math.PI }, // the far end of the Arena District, behind the Big Top
+  sideCave('mystic-dungeon', -1, -15),
+  sideCave('cave-tycoon', -1, 11.5),
+  sideCave('jeet-escape', -1, 63),
+].map((c) => ({ ...c, tunnel: { half: 2.2, depth: 9.4, height: 4.2 } }));
+// the same axes as a three.js group at pos turned by yaw
+export const caveLocal = (c, x, z) => {
+  const dx = x - c.pos[0], dz = z - c.pos[1], cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+  return [dx * cs - dz * sn, dx * sn + dz * cs];
+};
+export const caveWorld = (c, xl, zl) => {
+  const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+  return [c.pos[0] + xl * cs + zl * sn, c.pos[1] - xl * sn + zl * cs];
+};
+// is (x, z) within a cave's footprint, padded by pad metres
+export const inCave = (x, z, pad = 0) => CAVES.some((c) => { const [xl, zl] = caveLocal(c, x, z); return Math.abs(xl) < 4.8 + pad && zl < 0.8 + pad && zl > -10.4 - pad; });
 // the top of the hill voxel column under (x, z), for standing things on it
 export const hillTop = (x, z) => {
   const cx = (Math.floor(x / HILL_VOXEL) + 0.5) * HILL_VOXEL, cz = (Math.floor(z / HILL_VOXEL) + 0.5) * HILL_VOXEL;
@@ -203,6 +228,19 @@ export const PATHS = [
   { name: 'arcadeWalk', pts: [[0, 74.2], [-14.5, 74.2]], w: 0.9 },
   { name: 'clawWalk', pts: [[0, 81.5], [9, 81.5]], w: 0.9 },
 ];
+
+// a trail from each ride cave's mouth to the nearest path
+for (const c of CAVES) {
+  const from = caveWorld(c, 0, 0.4);
+  let best = null, bd = Infinity;
+  for (const p of PATHS) for (let i = 0; i + 1 < p.pts.length; i++) {
+    const [a, b] = [p.pts[i], p.pts[i + 1]], dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((from[0] - a[0]) * dx + (from[1] - a[1]) * dz) / L)), q = [a[0] + dx * t, a[1] + dz * t];
+    const d = Math.hypot(q[0] - from[0], q[1] - from[1]);
+    if (d < bd) { bd = d; best = q; }
+  }
+  PATHS.push({ name: `cave-${c.id}`, pts: [caveWorld(c, 0, -6), from, best], w: 1.1 });
+}
 
 // the Arena District: through the gate, the Lofi Arcade on the right and the
 // Giant Claw on the left; the avenue runs on to the Lofi Big Top, the
@@ -574,6 +612,7 @@ for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp',
       const d = hillOut(x, z);
       if (d < 0.9 || d > 15 || h(gx, gz, 7) < (d - 2) / 15) continue;
       if (z < CLIFF_Z + 1 && mountainEnvelope(x) > 0.05 && z > CLIFF_Z - 18) continue;
+      if (inCave(x, z, 2.5)) continue; // the ride caves stand clear
       const [model, scale] = MIX[Math.floor(h(gx, gz, 4) * MIX.length)];
       place(model, x, z, { y: hillTop(x, z) - 0.12, rot: h(gx, gz, 5) * 6.28, scale: scale * (0.85 + h(gx, gz, 6) * 0.3) });
     }
