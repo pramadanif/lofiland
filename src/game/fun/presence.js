@@ -1,10 +1,13 @@
 // Other players in the Den. About once a second the game tells the server
-// where Lofi is and hears where everyone else is (src/app/api/presence);
+// where Lofi is and hears where everyone else is (src/app/api/presence on
+// one long-running server, or the Durable Object in workers/presence when
+// NEXT_PUBLIC_PRESENCE_URL points at it);
 // each of them walks the Den as a yeti in their own colour, with their name
 // (their wallet's short address once connected) floating above.
 import { labelSprite } from './util.js';
 
 const SEND_MS = 900;
+const PRESENCE_URL = process.env.NEXT_PUBLIC_PRESENCE_URL || '/api/presence';
 
 export function createPresence(ctx, fun) {
   const { THREE, scene, player } = ctx;
@@ -47,7 +50,7 @@ export function createPresence(ctx, fun) {
       if (ctx.isStarted() && !busy && now - last > SEND_MS && document.visibilityState === 'visible') {
         last = now;
         busy = true;
-        fetch('/api/presence', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, name: name(), x: player.pos.x, y: player.y, z: player.pos.z, yaw: player.yaw, hue }) })
+        fetch(PRESENCE_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, name: name(), x: player.pos.x, y: player.y, z: player.pos.z, yaw: player.yaw, hue }) })
           .then((r) => r.json())
           .then((j) => {
             online = j.online || 1;

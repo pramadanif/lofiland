@@ -1,7 +1,8 @@
 // Who else is in the Den: every open game posts where its Lofi is about
 // once a second and gets back everyone else seen in the last few seconds.
 // Kept in this server's memory, so it needs one long-running server (next
-// start); serverless hosts would split players between instances.
+// start); on serverless hosts set NEXT_PUBLIC_PRESENCE_URL to the Durable
+// Object in workers/presence instead, which speaks the same thing.
 export const runtime = 'nodejs';
 
 type Player = { id: string; name: string; x: number; y: number; z: number; yaw: number; hue: number; t: number };
