@@ -5,9 +5,11 @@
 import { createChain, explorer } from '../../sui/chain.js';
 import { goldChime, buzz } from './audio.js';
 import D from '../../sui/deployment.json';
+import { lookOf } from './look.js';
 
 const SLUG = { smash: 'snowball-smash', catch: 'gift-catch' }; // the Den's own games
 const CLAIMS = 'lofiglow.plush.claims.v1';
+const WEAR = 'lofiglow.mystic.wear.v1'; // { [address]: yeti id, or 'none' for plain Lofi }
 
 export function createOnchain(ctx, fun) {
   const $ = (id) => document.getElementById(id);
@@ -21,7 +23,16 @@ export function createOnchain(ctx, fun) {
   let claims = [];
   try { claims = JSON.parse(localStorage.getItem(CLAIMS) || '[]'); } catch {}
   const saveClaims = () => { try { localStorage.setItem(CLAIMS, JSON.stringify(claims)); } catch {} };
-  const st = { holder: false, lit: false, offer: null, busy: false, hinted: false };
+  const st = { holder: false, lit: false, offer: null, busy: false, hinted: false, yetis: [], wearing: null };
+  const wearPrefs = () => { try { return JSON.parse(localStorage.getItem(WEAR) || '{}'); } catch { return {}; } };
+  // put a Mystic Yeti on Lofi (null: plain Lofi), and remember it for this wallet
+  const wear = (id, remember = true) => {
+    const y = st.yetis.find((v) => v.id === id) || null;
+    st.wearing = y;
+    fun.look?.set(y ? lookOf(y) : null);
+    const who = chain.address();
+    if (remember && who) { const w = wearPrefs(); w[who] = y ? y.id : 'none'; try { localStorage.setItem(WEAR, JSON.stringify(w)); } catch {} }
+  };
 
   chain.gasFree().then((on) => $('suiGas').classList.toggle('hidden', !on));
   const refreshLights = () => chain.lights().then((n) => (lightsEl.textContent = n)).catch(() => {});
@@ -69,12 +80,21 @@ export function createOnchain(ctx, fun) {
     const who = chain.address();
     st.holder = false;
     st.lit = false;
+    st.yetis = [];
+    wear(null, false);
     render();
     if (!who) return;
-    const [bal, lit] = await Promise.all([chain.lofiBalance(who), chain.hasLit(who)]);
+    const [bal, lit, yetis] = await Promise.all([chain.lofiBalance(who), chain.hasLit(who), chain.mysticYetis(who).catch(() => [])]);
     if (chain.address() !== who) return;
     st.holder = bal > 0n;
     st.lit = lit;
+    st.yetis = yetis;
+    if (yetis.length) {
+      // the one they wore last time with this wallet, else the rarest
+      const pref = wearPrefs()[who];
+      wear(pref === 'none' ? null : (yetis.find((y) => y.id === pref) || yetis[0]).id, false);
+      if (pref !== 'none') ctx.toast('MYSTIC YETI', `${yetis.length === 1 ? 'Your' : `You hold ${yetis.length} Mystic Yetis. Your`} ${st.wearing.name} is on Lofi now: its fur, face, gear and outfit. Change it in the Den Pass (Tab).`, 6);
+    }
     render();
   });
 
@@ -109,6 +129,11 @@ export function createOnchain(ctx, fun) {
 
   return {
     get holder() { return st.holder; },
+    get yetis() { return st.yetis; }, // Mystic Yetis in the wallet (mainnet), rarest first
+    get mystic() { return st.yetis.length > 0; },
+    get wearing() { return st.wearing; },
+    get mysticTier() { return st.yetis[0]?.tier || 0; },
+    wear: (id) => wear(id),
     board: (slug) => chain.board(slug),
     chain, // the rides talk to their own contracts through it (Cave Tycoon's mine)
     run: (o) => runAction(o), // a transaction with the usual wallet prompts, toasts and sounds

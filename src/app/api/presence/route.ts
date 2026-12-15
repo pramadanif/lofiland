@@ -5,7 +5,7 @@
 // Object in workers/presence instead, which speaks the same thing.
 export const runtime = 'nodejs';
 
-type Player = { id: string; name: string; x: number; y: number; z: number; yaw: number; hue: number; t: number };
+type Player = { id: string; name: string; x: number; y: number; z: number; yaw: number; hue: number; look: string; t: number };
 const players = new Map<string, Player>();
 const STALE_MS = 6000;
 const MAX = 60; // players sent back, nearest first
@@ -22,12 +22,13 @@ export async function POST(req: Request) {
     id, t: now,
     name: String(b.name || 'yeti').replace(/[^\w .…-]/g, '').slice(0, 16) || 'yeti',
     x: num(b.x, -60, 60), y: num(b.y, 0, 10), z: num(b.z, -40, 140), yaw: num(b.yaw, -10, 10), hue: num(b.hue, 0, 1),
+    look: typeof b.look === 'string' && /^\d{1,2}(\.\d{1,2}){5}$/.test(b.look) ? b.look : '', // a Mystic Yeti's look (src/game/fun/look.js)
   };
   players.set(id, me);
   for (const [k, p] of players) if (now - p.t > STALE_MS) players.delete(k);
   const others = [...players.values()].filter((p) => p.id !== id)
     .sort((a, c) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(c.x - me.x, c.z - me.z))
     .slice(0, MAX)
-    .map(({ id: pid, name, x, y, z, yaw, hue }) => ({ id: pid, name, x, y, z, yaw, hue }));
+    .map(({ id: pid, name, x, y, z, yaw, hue, look }) => ({ id: pid, name, x, y, z, yaw, hue, look }));
   return Response.json({ online: players.size, others });
 }

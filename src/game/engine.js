@@ -1560,6 +1560,7 @@ export async function startGame() {
     let level = 0.3, goal = 0.3, burst = 0;
     return {
       light(now) { goal = 1; if (!now) burst = 1; else level = 1; },
+      pulse() { burst = 1; }, // a gift just reached Lofi Foundation (src/game/fun/foundation.js)
       update(t, dt = 0.016) {
         level += (goal - level) * Math.min(1, dt * 1.5);
         burst = Math.max(0, burst - dt * 0.4);
@@ -2397,6 +2398,7 @@ export async function startGame() {
     canvas: renderer.domElement,
     addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),
+    wellPulse: () => wellBeacon.pulse(),
     music: { parade: setParadeMusic },
   });
 
@@ -2514,7 +2516,7 @@ export async function startGame() {
       <div><h5>4 · The Arena District</h5>Past the stage: the <b>Lofi Arcade</b> (sit at a cabinet with <kbd>E</kbd>), the <b>Giant Claw</b>, community arenas and the <b>Lofi Big Top</b> with all of Lofi's world inside.</div>
       <div><h5>5 · The park</h5>Ride the Avalanche coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>.</div>
       <div><h5>6 · Snowflakes ❄</h5>Earn them in every game and on the paths. Spend them on hats at the <b>Gift Shop</b>; open the daily gift by its door.</div>
-      <div class="wide"><h5>7 · Keep it on Sui (optional)</h5>Open the Sui panel and sign in with Google through Slush, or any Sui wallet. <b>Gas is on us.</b> Post your scores (every run is replayed before it's signed), collect soulbound keepsakes, open your own Cave Tycoon mine and give to Lofi Foundation. $LOFI holders get a gold aura and the Golden Flurry Beanie.</div>
+      <div class="wide"><h5>7 · Keep it on Sui (optional)</h5>Open the Sui panel and sign in with Google through Slush, or any Sui wallet. <b>Gas is on us.</b> Post your scores (every run is replayed before it's signed), collect soulbound keepsakes, open your own Cave Tycoon mine and give to Lofi Foundation. $LOFI holders get a gold aura and the Golden Flurry Beanie; hold a <b>Mystic Yeti</b> and Lofi wears it. The board over the Well of Light shows what Lofi Foundation has received on Sui, live.</div>
       <div class="wide keys"><kbd>W A S D</kbd> walk · <kbd>SHIFT</kbd> run · <kbd>SPACE</kbd> jump · <kbd>E</kbd> use · <kbd>V</kbd> first / third person · <kbd>G</kbd> Ride Pass · <kbd>TAB</kbd> Lofiland Pass · <kbd>K</kbd> share · <kbd>ESC</kbd> leave a ride. On a phone: the joystick and buttons.</div>
     </div>`],
     credits: ['CREDITS', false, `Made for <b>CLAY Hackathon III</b> on Sui. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made entry.<br />

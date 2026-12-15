@@ -21,6 +21,8 @@ import { createShare } from './share.js';
 import { createBigTop } from './bigtop.js';
 import { createFriends } from './friends.js';
 import { createPresence } from './presence.js';
+import { createLook } from './look.js';
+import { createFoundation } from './foundation.js';
 import { createArcade } from '../arcade/hall.js';
 import { createCaves } from '../rides/caves.js';
 import { createRidePass } from '../rides/pass.js';
@@ -47,10 +49,12 @@ export function createFun(ctx) {
   const chatter = createChatter(ctx, fun);
   fun.guide = createGuide(ctx, fun);
   fun.district = createDistrict(ctx, fun.games);
+  fun.look = createLook(ctx); // a Mystic Yeti holder's Lofi wears their yeti (set by onchain)
   // Sui is an extra, never a requirement: if the wallet kit can't start, the Den plays on
   try { fun.onchain = createOnchain(ctx, fun); } catch (e) { console.warn('Sui layer off:', e); }
   fun.pass = createPass(ctx, fun);
   fun.milestones = createMilestones(ctx, fun);
+  fun.foundation = createFoundation(ctx, fun);
   fun.share = createShare(ctx, fun);
   fun.bigTop = createBigTop(ctx, fun);
   fun.presence = createPresence(ctx, fun);
@@ -60,10 +64,12 @@ export function createFun(ctx) {
   fun.caves = createCaves(ctx, fun, fun.rides);
   fun.rides.attach(fun.caves);
   fun.rideRuntime = createRideRuntime(ctx, fun);
-  // $LOFI holders walk the Den in a ring of gold
+  // $LOFI holders walk the Den in a ring of gold, Mystic Yeti holders in a
+  // ring of violet (both: violet inside the gold)
   const aura = groundRing(ctx.THREE, 0.8, 0xffd25a, 0.18);
-  aura.visible = false;
-  ctx.scene.add(aura);
+  const mysticAura = groundRing(ctx.THREE, 0.62, 0xb48aff, 0.16);
+  aura.visible = mysticAura.visible = false;
+  ctx.scene.add(aura, mysticAura);
 
   const hudEls = ['wallet', 'showChip'].map((id) => document.getElementById(id));
   fun.show = (on) => { hudEls.forEach((el) => el.classList.toggle('hidden', !on)); fun.onchain?.show(on); };
@@ -84,11 +90,18 @@ export function createFun(ctx) {
     fun.friends.update(t);
     fun.caves.update(t);
     aura.visible = playing && !!fun.onchain?.holder;
+    mysticAura.visible = playing && !!fun.onchain?.wearing;
     if (aura.visible) {
       aura.position.set(ctx.player.pos.x, 0.06, ctx.player.pos.z);
       aura.material.opacity = 0.55 + Math.sin(t * 4) * 0.25;
       aura.scale.setScalar(1 + Math.sin(t * 2) * 0.06);
     }
+    if (mysticAura.visible) {
+      mysticAura.position.set(ctx.player.pos.x, 0.065, ctx.player.pos.z);
+      mysticAura.material.opacity = 0.5 + Math.sin(t * 3 + 1) * 0.2;
+    }
+    fun.look.update(t);
+    fun.foundation.update(t, dt);
     fun.guide.update(t, playing);
     ctx.guideAt(fun.guide.target);
   };

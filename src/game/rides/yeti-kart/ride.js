@@ -262,7 +262,7 @@ export function mount(ctx, { el, sfx }) {
   }
   const me = buildKart('#e0283a');
   const rivals = RIVALS.map((r) => buildKart(r.color, r.color));
-  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.64); l.position.set(0, 0.42, -0.4); me.g.add(l); }).catch(() => {});
+  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.64); l.position.set(0, 0.42, -0.4); me.g.add(l); ctx.dressLofi?.(l); }).catch(() => {});
   ctx.loadGLB('lofi_far.glb').then((g) => {
     rivals.forEach((k) => {
       const l = g.scene.clone(true);

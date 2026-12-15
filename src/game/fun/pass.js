@@ -1,12 +1,14 @@
 // The Den Pass (Tab): everything you are and own in the Den, and what the
 // whole Den has done together, read live from Sui where it lives there.
-// ME: wallet, Glow Level, $LOFI holder perk, plushies and keepsakes.
+// ME: wallet, Glow Level, $LOFI holder perk, the Mystic Yetis Lofi can
+// wear, plushies and keepsakes.
 // BOARDS: each on-chain arena's top ten. DISTRICT: the district's plots, who
 // built what and how often it's played. WELL: the Den's lights and
 // donations to Lofi Foundation, and a way to give.
 import { PLUSH } from '../arenas/claw.js';
 import { MILESTONES, tierOf } from './milestones.js';
 import D from '../../sui/deployment.json';
+import { TIER_GIFT } from './look.js';
 
 const TABS = ['me', 'boards', 'district', 'well'];
 // the same pixel art the plush NFTs show in wallets (move/lofiglow/art), served by the app
@@ -34,7 +36,21 @@ export function createPass(ctx, fun) {
         <p>${chain()?.holder ? '<span class="gold">✦ $LOFI holder</span> · gold aura · Golden Flurry Beanie · +15 ❄ daily gift · Giant Claw 10 ❄' : '<small>Hold $LOFI on mainnet for a gold aura, the Golden Flurry Beanie, a bigger daily gift and a cheaper Giant Claw.</small> <a href="https://dexscreener.com/sui/0xd6918afa64d432b84b48088d165b0dda0b7459463a7d66365f7ff890cae22d2d" target="_blank" rel="noopener">$LOFI ↗</a>'}</p></div>
       <div><h4>GLOW</h4><p>Level <b>${st.level}</b> · <b>${st.flakes}</b> ❄</p><p>${st.played.length} games played · ${st.hats.length} hats</p></div>
     </div>
+    ${MYSTIC(addr)}
     <h4>PLUSHIES <small>won at the Giant Claw · claim them on Sui with P</small></h4><div class="cards">${cards}</div>`;
+  };
+
+  // the wallet's Mystic Yetis (mainnet, kiosks included): pick the one Lofi wears
+  const MYSTIC = (addr) => {
+    const yetis = chain()?.yetis || [], worn = chain()?.wearing;
+    if (!addr) return '';
+    if (!yetis.length) return `<h4>MYSTIC YETIS</h4><p class="dim">No Mystic Yeti in this wallet. Hold one (in the wallet or a kiosk) and Lofi wears it: its fur, face pads, head gear, eyes and outfit, seen by everyone in the Den. Holders also get up to +30 ❄ in the daily gift and the Giant Claw for 10 ❄.</p>`;
+    const tier = yetis[0].tier;
+    const cards = yetis.map((y) => `<button type="button" class="card yeti ${worn?.id === y.id ? 'worn' : ''}" data-wear="${esc(y.id)}">
+        <img src="${esc(y.image)}" alt="" loading="lazy"><b>${esc(y.name.replace('Mystic Yeti ', ''))}</b><span>Tier ${y.tier}</span><em>${worn?.id === y.id ? 'WEARING' : 'WEAR'}</em></button>`).join('');
+    const plain = `<button type="button" class="card yeti ${worn ? '' : 'worn'}" data-wear=""><img src="${LOCAL_ART[1]}" alt=""><b>Plain Lofi</b><span>no yeti</span><em>${worn ? 'WEAR' : 'WEARING'}</em></button>`;
+    return `<h4>MYSTIC YETIS <small>${yetis.length} in your wallet, read on mainnet · Lofi wears the one you pick · +${TIER_GIFT[tier] || 0} ❄ daily gift (Tier ${tier}) · Giant Claw 10 ❄</small></h4>
+      <div class="cards yetis">${cards}${plain}</div>`;
   };
 
   const BOARDS = async (my) => {
@@ -80,10 +96,23 @@ export function createPass(ctx, fun) {
     <ul class="steps">${steps}</ul>
     <div class="grid2">
       <div><h4>LIGHTS ON CHAIN</h4><p class="big">${lights ?? '–'}</p><p class="dim">players who lit the Well of Light on Sui, each holding a Glow Lantern</p></div>
-      <div><h4>DONATIONS</h4><p class="big">${donations ?? '–'}</p><p class="dim">sent straight to Lofi Foundation's address in the same transaction; the game never holds them</p></div>
+      <div><h4>DONATIONS FROM LOFILAND</h4><p class="big">${donations ?? '–'}</p><p class="dim">sent straight to Lofi Foundation's address in the same transaction; the game never holds them</p></div>
     </div>
-    <p>Lofi Foundation builds clean-water wells with Tayaba in Sindh and Balochistan. Light the well at the cave, then press E there again to give.</p>
+    ${FOUNDATION()}
+    <p>Lofi Foundation builds clean-water wells with Tayaba in Sindh and Balochistan. Light the Well of Light, then press E there again to give.</p>
     <p><a href="https://donate.lofifoundation.com/" target="_blank" rel="noopener">donate.lofifoundation.com ↗</a></p>`;
+  };
+
+  // everything Lofi Foundation's donation address has received, live from mainnet (src/app/api/foundation)
+  const FOUNDATION = () => {
+    const f = fun.foundation?.data;
+    if (!f) return '';
+    const n = (v) => Math.round(v).toLocaleString('en-US');
+    const ago = (at) => { const m = Math.max(1, Math.round((Date.now() - Date.parse(at)) / 60000)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+    const rows = f.latest.slice(0, 5).map((x) => `<li><a href="https://suiscan.xyz/mainnet/tx/${esc(x.digest)}" target="_blank" rel="noopener">${x.amount < 10 ? x.amount.toFixed(2) : n(x.amount)} ${x.coin}</a> <small>${ago(x.at)}</small></li>`).join('');
+    return `<h4>LOFI FOUNDATION, LIVE ON MAINNET <small>everything its official donation address has received, from everyone</small></h4>
+      <div class="grid2"><div><p class="big">${n(f.sui)} SUI</p><p class="dim">+ $${n(f.usdc)} in USDC · ${n(f.gifts)} gifts</p></div>
+      <div><p class="dim">latest gifts</p><ul class="steps">${rows}</ul></div></div>`;
   };
 
   const render = async () => {
@@ -115,6 +144,7 @@ export function createPass(ctx, fun) {
     if (t.classList.contains('close')) toggle(false);
     else if (t.dataset.tab) { tab = t.dataset.tab; render(); }
     else if (t.dataset.board) { board = t.dataset.board; render(); }
+    else if (t.dataset.wear !== undefined) { chain()?.wear(t.dataset.wear || null); render(); }
   });
 
   return { get open() { return open; }, toggle };

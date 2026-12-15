@@ -332,6 +332,7 @@ export function mount(ctx, { el, sfx }) {
     lofi = g.scene;
     lofi.scale.setScalar(0.9);
     body.add(lofi);
+    ctx.dressLofi?.(lofi); // the player's Mystic Yeti, if they wear one (src/game/fun/look.js)
   }).catch(() => {});
   // the shield bubble, the magnet's field ring, and a soft contact shadow
   const bubble = new THREE.Mesh(track(new THREE.IcosahedronGeometry(1.2, 1)), glow(0xffd25a, 1.6, { wireframe: true, transparent: true, opacity: 0.45, depthWrite: false }));

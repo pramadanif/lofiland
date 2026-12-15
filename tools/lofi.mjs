@@ -358,6 +358,23 @@ export function buildNpc(S = 0.75, { hat = false } = {}) {
   return g;
 }
 
+// The player's Lofi, tagged the same way so the game can dress him as the
+// player's Mystic Yeti (src/game/fun/look.js): fur on the head, the body
+// (torso and arms, where a shirt goes) and the legs carry their own tags, so
+// an outfit can recolour the body and legs while the fur colour does the rest.
+export const LOFI_TAG = { fur: 255, skin: 200, legs: 120, body: 100, fixed: 60 };
+
+export function buildLofiTagged(S = LOFI_RES) {
+  const base = buildLofi(S);
+  const g = new VoxelGrid();
+  for (const [x, y, z, c] of base.entries()) {
+    const py = (y + 0.5) / S;
+    const tag = FUR.has(c) ? (py < 16 ? LOFI_TAG.legs : py < 45 ? LOFI_TAG.body : LOFI_TAG.fur) : SKIN.has(c) ? LOFI_TAG.skin : LOFI_TAG.fixed;
+    g.set(x, y, z, [...c, tag]);
+  }
+  return g;
+}
+
 // Santa Lofi for the plaza statue: red coat with a white hem, placket and
 // cuffs, black belt with a gold buckle, Santa hat and a white fur collar.
 export function buildSanta(S = 1) {

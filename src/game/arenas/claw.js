@@ -17,7 +17,7 @@ export const PLUSH = [
 ];
 const REFILL = [50, 28, 14, 6, 2]; // odds of each kind when a won plush is replaced
 const START = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4]; // the first pile
-const COST = 15, HOLDER_COST = 10; // $LOFI holders (read on mainnet) get a cheaper go
+const COST = 15, HOLDER_COST = 10; // $LOFI and Mystic Yeti holders (read on mainnet) get a cheaper go
 const HALF = 1.05; // the box's inside half-width
 const FLOOR = 1.02, REST = 3.5; // the pile's floor and the claw's resting height
 const CHUTE = [-0.78, 0.78]; // front-left corner, as you face the machine
@@ -27,7 +27,7 @@ export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, le
   const { THREE, scene, player, sources, economy } = { ...ctx, economy: ctx.fun.economy };
   const st = economy.st;
   st.plush ??= [0, 0, 0, 0, 0];
-  const cost = () => (ctx.fun.onchain?.holder ? HOLDER_COST : COST);
+  const cost = () => (ctx.fun.onchain?.holder || ctx.fun.onchain?.mystic ? HOLDER_COST : COST); // $LOFI or Mystic Yeti holders
 
   // ------------------------------------------------ the machine
   const machine = new THREE.Group();
@@ -323,7 +323,7 @@ export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, le
       leave();
       player.pos.set(front[0], 0, front[1]);
     },
-  }, { pos: front, r: 1.5, label: () => `Giant Claw · ${cost()} ❄ a go${cost() < COST ? ' ($LOFI holder)' : ''}` });
+  }, { pos: front, r: 1.5, label: () => `Giant Claw · ${cost()} ❄ a go${cost() < COST ? ' (holder price)' : ''}` });
   bakeStatic(THREE, machine, scene); // the cabinet itself never moves
 
   return {

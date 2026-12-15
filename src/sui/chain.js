@@ -5,7 +5,8 @@
 // an arena score, claiming a Giant Claw plush and donating to Lofi
 // Foundation. Scores and plushies are signed by our attestor first
 // (src/app/api/attest). Holding $LOFI on mainnet is read too: holders get a
-// cheaper go on the Giant Claw.
+// cheaper go on the Giant Claw. So are the wallet's Mystic Yetis (owned
+// outright or kept in a kiosk), which Lofi can wear (src/game/fun/look.js).
 import { createDAppKit } from '@mysten/dapp-kit-core';
 import '@mysten/dapp-kit-core/web';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
@@ -15,6 +16,11 @@ import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import D from './deployment.json';
 
 export const LOFI_COIN = '0xf22da9a24ad027cccb5f2d496cbe91de953d363513db08a3a734d361c7c17503::LOFI::LOFI';
+export const MYSTIC_YETI = '0xb07b09b016d28f989b6adda8069096da0c0a0ff6490f6e0866858c023b061bee::mystic_yeti::MysticYeti';
+const KIOSK_CAP = '0x2::kiosk::KioskOwnerCap';
+// most Mystic Yetis sit in personal kiosks (Tradeport's), whose cap is wrapped in this
+const PERSONAL_KIOSK_CAP = '0x0cb4bcc0560340eb1a1b929cabe56b33fc6449820ec8c1980d69bb98b649b802::personal_kiosk::PersonalKioskCap';
+const MAINNET_GRAPHQL = 'https://graphql.mainnet.sui.io/graphql';
 const URLS = { testnet: 'https://fullnode.testnet.sui.io:443', mainnet: 'https://fullnode.mainnet.sui.io:443' };
 const MIST = 1_000_000_000n;
 
@@ -124,6 +130,36 @@ export function createChain() {
     async lofiBalance(who = address()) {
       if (!who) return 0n;
       try { return BigInt((await mainnet.getBalance({ owner: who, coinType: LOFI_COIN })).balance.balance); } catch { return 0n; }
+    },
+
+    // the wallet's Mystic Yetis on mainnet: [{ id, name, number, image, tier, traits }], rarest first
+    async mysticYetis(who = address()) {
+      if (!who) return [];
+      const gql = async (query) => {
+        const r = await fetch(MAINNET_GRAPHQL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }) });
+        const j = await r.json();
+        if (j.errors) throw new Error(j.errors[0]?.message || 'graphql');
+        return j.data;
+      };
+      const q = JSON.stringify;
+      const a = (await gql(`{ address(address: ${q(who)}) {
+        yetis: objects(filter: { type: ${q(MYSTIC_YETI)} }, first: 50) { nodes { address contents { json } } }
+        caps: objects(filter: { type: ${q(KIOSK_CAP)} }, first: 20) { nodes { contents { json } } }
+        personal: objects(filter: { type: ${q(PERSONAL_KIOSK_CAP)} }, first: 20) { nodes { contents { json } } }
+      } }`))?.address;
+      const found = (a?.yetis?.nodes || []).map((n) => n.contents.json);
+      const kiosks = [...(a?.caps?.nodes || []).map((n) => n.contents.json.for), ...(a?.personal?.nodes || []).map((n) => n.contents.json.cap?.for)].filter(Boolean);
+      if (kiosks.length) {
+        const inside = await gql(`{ ${kiosks.map((id, i) => `k${i}: object(address: ${q(id)}) { dynamicFields(first: 50) { nodes { value { ... on MoveObject { contents { type { repr } json } } } } } }`).join('\n')} }`);
+        for (const k of Object.values(inside || {}))
+          for (const n of k?.dynamicFields?.nodes || []) if (n.value?.contents?.type?.repr === MYSTIC_YETI) found.push(n.value.contents.json);
+      }
+      return found.map((j) => {
+        const traits = Object.fromEntries((j.attributes?.map?.contents || []).map((e) => [e.key, e.value]));
+        const tier = Number(String(traits['Rarity Tier'] || '').match(/\d+/)?.[0]) || 1;
+        // the image_url on the object points at a host that's gone; the collection's Walrus Site serves them by number
+        return { id: j.id, name: j.name || `Mystic Yeti #${j.number}`, number: Number(j.number), image: `https://mysticyetinft.wal.app/images/${j.number}.png`, tier, traits };
+      }).sort((x, y) => y.tier - x.tier || x.number - y.number);
     },
 
     // ------------------------------------------------ writes

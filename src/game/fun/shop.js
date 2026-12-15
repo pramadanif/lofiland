@@ -2,8 +2,11 @@
 // Penguin style, and pick up a daily gift from the present pile outside
 // (more for every day in a row). Hats are little voxel models built here
 // and worn on Lofi's head. $LOFI holders (read on mainnet) get the Golden
-// Flurry beanie free and a bigger daily gift.
+// Flurry beanie free and a bigger daily gift; Mystic Yeti holders get a
+// bigger gift too, more for a rarer yeti (their yeti's own head gear, when it
+// has some, is worn instead of a shop hat).
 import { fanfare, goldChime, pop } from './audio.js';
+import { TIER_GIFT } from './look.js';
 
 export const HATS = [
   { id: 'santa', name: 'Santa Hat', price: 30, icon: '🎅' },
@@ -135,18 +138,19 @@ export function createShop(ctx, economy, fireworks, fun) {
       if (st.daily === today()) return;
       st.streak = st.daily === yesterday() ? st.streak + 1 : 1;
       st.daily = today();
-      const bonus = fun.onchain?.holder ? HOLDER_GIFT : 0;
+      const tier = fun.onchain?.mysticTier || 0;
+      const bonus = (fun.onchain?.holder ? HOLDER_GIFT : 0) + (TIER_GIFT[tier] || 0);
       const amount = 20 + 5 * Math.min(6, st.streak - 1) + Math.floor(Math.random() * 11) + bonus;
       economy.earn(amount, [PILE[0], 1.8, PILE[1]]);
       goldChime();
       fireworks.confetti(PILE[0], 1.4, PILE[1], 40);
       fireworks.burst(PILE[0], 7, PILE[1] - 2, 0xffd25a, 70, 6);
-      ctx.toast('DAILY GIFT', `+${amount} ❄${bonus ? ` (+${bonus} $LOFI holder bonus)` : ''} · day ${st.streak} in a row! Come back tomorrow for more.`, 4);
+      ctx.toast('DAILY GIFT', `+${amount} ❄${bonus ? ` (+${bonus} holder bonus)` : ''} · day ${st.streak} in a row! Come back tomorrow for more.`, 4);
     },
   });
 
   return {
     get open() { return open; },
-    update() { holder.visible = !ctx.isFpp(); },
+    update() { holder.visible = !ctx.isFpp() && !fun.look?.hasHat; },
   };
 }
