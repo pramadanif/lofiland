@@ -59,7 +59,7 @@ export function createMilestones(ctx, fun) {
     if (sign) scene.remove(sign);
     const next = MILESTONES[tier];
     const text = lights === null ? '✦ LOFILAND GLOWS TOGETHER' : next ? `✦ ${lights} ON SUI · ${next.at - lights} MORE: ${next.name.toUpperCase()}` : `✦ ${lights} LIGHTS ON SUI`;
-    sign = labelSprite(THREE, text, { w: 8.5, color: '#bff5dc' });
+    sign = labelSprite(THREE, text, { w: 5.2, color: '#bff5dc' });
     sign.position.set(world.well[0], 5.0, world.well[1]);
     sign.visible = signOn;
     scene.add(sign);

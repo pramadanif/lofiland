@@ -111,7 +111,7 @@ export function createPass(ctx, fun) {
     const ago = (at) => { const m = Math.max(1, Math.round((Date.now() - Date.parse(at)) / 60000)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
     const rows = f.latest.slice(0, 5).map((x) => `<li><a href="https://suiscan.xyz/mainnet/tx/${esc(x.digest)}" target="_blank" rel="noopener">${x.amount < 10 ? x.amount.toFixed(2) : n(x.amount)} ${x.coin}</a> <small>${ago(x.at)}</small></li>`).join('');
     return `<h4>LOFI FOUNDATION, LIVE ON MAINNET <small>everything its official donation address has received, from everyone</small></h4>
-      <div class="grid2"><div><p class="big">${n(f.sui)} SUI</p><p class="dim">+ $${n(f.usdc)} in USDC · ${n(f.gifts)} gifts</p></div>
+      <div class="grid2"><div><p class="big num">${n(f.sui)} SUI</p><p class="dim">+ $${n(f.usdc)} in USDC · ${n(f.gifts)} gifts</p></div>
       <div><p class="dim">latest gifts</p><ul class="steps">${rows}</ul></div></div>`;
   };
 

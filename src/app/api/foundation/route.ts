@@ -75,7 +75,7 @@ async function refresh() {
 export async function GET() {
   if (Date.now() - st.at > FRESH_MS) {
     st.loading ??= refresh().catch((e) => { console.warn('foundation:', e); }).finally(() => { st.loading = null; });
-    await st.loading;
+    if (!st.at) await st.loading; // only the very first read waits; after that the last totals go out while new gifts are read
   }
   if (!st.at) return Response.json({ error: 'Sui mainnet is out of reach just now' }, { status: 503 });
   return Response.json(
