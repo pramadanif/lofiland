@@ -1,7 +1,8 @@
-// Lofi Foundation, live: a big videotron behind the Well of Light, built like
-// the Den's notice board (a screen in a snowy wooden frame on candy-cane
-// posts, ringed with bulbs) but twice its size and raised over the well's
-// drop, showing everything the Foundation's official donation address has
+// Lofi Foundation, live: a videotron beside the Well of Light, just outside
+// the walk that goes round it (east, behind the Glow Wheel's path), built like the Den's notice board (a screen in
+// a snowy wooden frame on candy-cane posts, ringed with bulbs) but a size up,
+// turned to face you as you come up the boulevard, showing everything the
+// Foundation's official donation address has
 // received on Sui mainnet (src/app/api/foundation), from anyone, not only
 // from this game. It is read once a minute; when a new gift lands, the
 // well's beam flares, the screen says so and the player gets a toast. The
@@ -22,11 +23,13 @@ export function createFoundation(ctx, fun) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = ctx.renderer.capabilities.getMaxAnisotropy();
-  // ---- the videotron: posts either side of the well, the screen above its drop
-  const SW = 9, SH = (SW * H) / W, BOTTOM = 9.6, B = 0.3; // screen size, its bottom edge, frame thickness
-  const [wx, wz] = world.well, Z = wz + 5.5; // behind the drop and the spires, at the back of the well's plaza
+  // ---- the videotron, east of the well past its ring walk (the coaster has the west), facing the boulevard
+  const SW = 5.6, SH = (SW * H) / W, BOTTOM = 2.4, B = 0.22; // screen size, its bottom edge, frame thickness
+  const [wx, wz] = world.well, GX = wx + 11.5, GZ = wz + 6.5;
+  const face = Math.atan2(-(wx - GX), -(wz - 13 - GZ)); // its front (local -z) looks at the boulevard's end
   const group = new THREE.Group();
-  group.position.set(wx, 0, Z);
+  group.position.set(GX, 0, GZ);
+  group.rotation.y = face;
   group.visible = false;
   scene.add(group);
   const wood = new THREE.MeshStandardMaterial({ color: 0x7a4a2a, roughness: 0.9 });
@@ -40,41 +43,39 @@ export function createFoundation(ctx, fun) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.magFilter = THREE.NearestFilter;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(1, 8);
+    t.repeat.set(1, 3);
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
   })();
   const part = (geo, mat, x, y, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; group.add(m); return m; };
   const cy = BOTTOM + SH / 2, top = BOTTOM + SH;
-  part(new THREE.BoxGeometry(SW + B * 2, B, 0.5), wood, 0, top + B / 2);
-  part(new THREE.BoxGeometry(SW + B * 2, B, 0.5), wood, 0, BOTTOM - B / 2);
-  part(new THREE.BoxGeometry(B, SH, 0.5), wood, -SW / 2 - B / 2, cy);
-  part(new THREE.BoxGeometry(B, SH, 0.5), wood, SW / 2 + B / 2, cy);
-  part(new THREE.BoxGeometry(SW, SH, 0.3), wood, 0, cy);
-  part(new THREE.BoxGeometry(SW + B * 2 + 0.3, 0.26, 0.8), snow, 0, top + B + 0.1);
-  for (const lx of [-3.6, -1.4, 1.1, 3.3]) part(new THREE.BoxGeometry(0.6, 0.2, 0.2), snow, lx, top + B - 0.02, 0.34);
-  for (const lx of [-SW / 2 + 0.6, SW / 2 - 0.6]) {
-    part(new THREE.CylinderGeometry(0.2, 0.24, BOTTOM, 12), cane, lx, BOTTOM / 2, 0);
-    part(new THREE.BoxGeometry(0.7, 0.3, 0.7), snow, lx, 0.15, 0); // a snowy footing
-    ctx.addCollider?.(wx + lx, Z, 0.4);
+  part(new THREE.BoxGeometry(SW + B * 2, B, 0.4), wood, 0, top + B / 2);
+  part(new THREE.BoxGeometry(SW + B * 2, B, 0.4), wood, 0, BOTTOM - B / 2);
+  part(new THREE.BoxGeometry(B, SH, 0.4), wood, -SW / 2 - B / 2, cy);
+  part(new THREE.BoxGeometry(B, SH, 0.4), wood, SW / 2 + B / 2, cy);
+  part(new THREE.BoxGeometry(SW, SH, 0.24), wood, 0, cy);
+  part(new THREE.BoxGeometry(SW + B * 2 + 0.2, 0.2, 0.6), snow, 0, top + B + 0.08);
+  for (const k of [-0.4, -0.15, 0.12, 0.37]) part(new THREE.BoxGeometry(0.42, 0.14, 0.14), snow, k * SW, top + B - 0.02, 0.26);
+  for (const lx of [-SW / 2 + 0.45, SW / 2 - 0.45]) {
+    part(new THREE.CylinderGeometry(0.14, 0.17, BOTTOM, 12), cane, lx, BOTTOM / 2, 0);
+    part(new THREE.BoxGeometry(0.5, 0.24, 0.5), snow, lx, 0.12, 0); // a snowy footing
+    ctx.addCollider?.(GX + lx * Math.cos(face), GZ - lx * Math.sin(face), 0.32);
   }
   // the screen, once on each face (the same picture, so it reads the right way round from both sides)
   const screenMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: 0xeeeeee }); // just under the bloom threshold, so the text stays crisp
-  for (const [z, ry] of [[-0.16, Math.PI], [0.16, 0]]) {
+  for (const [z, ry] of [[-0.13, Math.PI], [0.13, 0]]) {
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), screenMat);
     scr.position.set(0, cy, z);
     scr.rotation.y = ry;
-    scr.renderOrder = 10; // after the well's beam, which runs up right in front of it and would wash it out
     group.add(scr);
   }
-  screenMat.transparent = true; // (drawn in the transparent pass, after the beam; every pixel is solid)
   // bulbs all round the frame, both faces; steady, not twinkling
   const COLORS = ['#ff4a4a', '#ffd84a', '#3fdc7a', '#4aa8ff', '#ffffff'].map((cl) => new THREE.Color(cl));
   const spots = [];
-  for (let x = -SW / 2 - B / 2; x <= SW / 2 + B / 2 + 1e-3; x += 0.45) spots.push([x, top + B / 2], [x, BOTTOM - B / 2]);
-  for (let y = BOTTOM + 0.3; y < top; y += 0.45) spots.push([-SW / 2 - B / 2, y], [SW / 2 + B / 2, y]);
-  const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshBasicMaterial({ toneMapped: false }), spots.length * 2);
+  for (let x = -SW / 2 - B / 2; x <= SW / 2 + B / 2 + 1e-3; x += 0.35) spots.push([x, top + B / 2], [x, BOTTOM - B / 2]);
+  for (let y = BOTTOM + 0.25; y < top; y += 0.35) spots.push([-SW / 2 - B / 2, y], [SW / 2 + B / 2, y]);
+  const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial({ toneMapped: false }), spots.length * 2);
   spots.forEach(([x, y], k) => {
-    for (const [i, z] of [[k * 2, -0.27], [k * 2 + 1, 0.27]]) {
+    for (const [i, z] of [[k * 2, -0.22], [k * 2 + 1, 0.22]]) {
       bulbs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, z));
       bulbs.setColorAt(i, COLORS[k % COLORS.length]);
     }

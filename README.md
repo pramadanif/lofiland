@@ -130,7 +130,7 @@ How the pieces fit together:
 - **What this does not prove.** The rounds run in the browser, so the server can't prove that a human played them. The caps above limit what a cheater can get.
 - **Reads** go over gRPC; public JSON-RPC has been retired.
 - **Mystic Yetis (mainnet).** A connected wallet's Mystic Yetis are read over Sui GraphQL, whether owned outright or kept in a kiosk (including Tradeport's personal kiosks). Lofi then wears the chosen yeti: its fur (colours and patterns such as tie dye, RGB, circuit board and gold), face pads, head gear, eyes, mouth and outfit, all repainted from vertex tags in one shader patch (`src/game/fun/look.js`), in the Den, in the rides and for other players in the Den. Holders get a bigger daily gift (more for a rarer tier) and the Giant Claw at the holder price. The art in the Den Pass comes from the collection's Walrus Site.
-- **Lofi Foundation, live.** `/api/foundation` reads every SUI and USDC gift ever received by the Foundation's official donation address on mainnet, from anyone, and a big videotron behind the Well of Light shows the total. When a new gift lands, the well's beam flares, the screen turns gold and players get a toast.
+- **Lofi Foundation, live.** `/api/foundation` reads every SUI and USDC gift ever received by the Foundation's official donation address on mainnet, from anyone, and a videotron beside the Well of Light shows the total. When a new gift lands, the well's beam flares, the screen turns gold and players get a toast.
 - **Wallets** connect through dApp Kit.
 
 ## Code

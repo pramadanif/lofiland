@@ -30,7 +30,8 @@ const SPUR_HALF = 1; // ring -> land paths
 // the main axis (gate -> Santa statue -> well -> Lofi's cave, LOFI above),
 // where the north spoke meets the loop
 export const WELL = [0, 61]; // the Well of Light: the round plaza where the boulevard meets the Arena District
-export const WELL_PLAZA = 7;
+export const WELL_PLAZA = 5.4; // the paved disc the monument stands on
+export const WELL_RING = 8.6; // the walk that goes round it, past the snow and the cheering crowd
 export const BILLBOARD = { pos: [-7.5, -19], w: 4.4, h: 2.4, y: 1.6 };
 
 // ---------------------------------------------------------------- festival grounds
@@ -169,7 +170,7 @@ export const ZONES = {
 // viewer picks the smallest circle the player stands in
 export const LANDS = [
   { id: 'plaza', name: 'Santa Plaza', center: [0, 0], r: PLAZA.radius, color: '#e0283a' },
-  { id: 'well', name: 'Well of Light', center: WELL, r: WELL_PLAZA + 0.6, color: '#5fc0f0' },
+  { id: 'well', name: 'Well of Light', center: WELL, r: WELL_RING + 1.4, color: '#5fc0f0' },
   { id: 'cave', name: "Lofi's Cave", center: [0, CLIFF_Z - 3], r: 4, color: '#9fd0f0' },
   { id: 'snowball', name: 'Snowball Yard', center: [-21.5, 0], r: 5.6, color: '#ffffff' },
   { id: 'rink', name: 'Ice Rink', center: [21.5, 2], r: 6.5, color: '#8fe0ff' },
@@ -206,6 +207,7 @@ export const PATHS = [
   { name: 'west', pts: [[-PLAZA.radius + 0.5, 0], [ZONES.snowball[2], 0]], w: PATH_HALF },
   { name: 'east', pts: [[PLAZA.radius - 0.5, 0], [ZONES.rink[0], 0]], w: PATH_HALF },
   { name: 'wellPlaza', pts: [WELL, WELL], w: WELL_PLAZA },
+  { name: 'wellRing', pts: Array.from({ length: 41 }, (_, k) => [+(WELL[0] + Math.sin((k / 40) * Math.PI * 2) * WELL_RING).toFixed(3), +(WELL[1] + Math.cos((k / 40) * Math.PI * 2) * WELL_RING).toFixed(3)]), w: 1.1 },
   spur('stable', PEN_GATE),
   spur('candy', CANDY_GATE),
   spur('market', land('market'), 2.4),
@@ -214,7 +216,7 @@ export const PATHS = [
   { name: 'festival', pts: [[0, 26], STAGE], w: PATH_HALF },
   { name: 'station', pts: [[0, 29.2], [-18.5, 29.2]], w: 0.8 },
   { name: 'grandstand', pts: [[0, 40.2], [GRANDSTAND.x1, 40.2]], w: 0.7 },
-  { name: 'wheel', pts: [[1.3, 58.7], [WHEEL.pos[0], 58.7]], w: 0.9 },
+  { name: 'wheel', pts: [[+(WELL[0] + Math.sqrt(WELL_RING ** 2 - (WELL[1] - 58.7) ** 2)).toFixed(3), 58.7], [WHEEL.pos[0], 58.7]], w: 0.9 }, // off the well's ring walk
   // out of the well's plaza straight through the Arena District gate, then its avenue and cross streets
   { name: 'avenue', pts: [[0, WELL[1] + WELL_PLAZA - 0.5], [0, BIG_TOP_RING_Z0]], w: PATH_HALF + 0.4 }, // ends on the ring round the Lofi Big Top, at its door
   // the cross streets stop where they meet that ring
