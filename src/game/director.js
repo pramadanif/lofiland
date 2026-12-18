@@ -4,7 +4,7 @@
 //   B  start / stop the tour: a fixed list of eased camera moves over the
 //      plaza, the coaster, the Glow Wheel, the ride caves, the Arena District
 //      and the Big Top, the same every take so shots can be cut together
-//   N  (inside a ride) autopilot: the rules' own demo player rides, so ride
+//   N  (inside a ride or an arcade cabinet) autopilot: the rules' own demo player plays, so
 //      footage is smooth; autopilot runs can't be posted to Sui
 // While the tour plays it holds the camera (fun.camHold) and moves the sun's
 // shadow box with the shot (fun.camFocus), so far shots keep their shadows.
@@ -13,24 +13,29 @@ const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 
 // [from, to, look from, look to, seconds]; an orbit is { orbit: centre, r, y, a0, a1, s }
 const SHOTS = [
-  [[0, 42, -34], [0, 30, 14], [0, 0, 30], [0, 0, 62], 9], // the whole Den, craning in
+  [[0, 42, -34], [0, 28, 10], [0, 0, 30], [0, 2, 55], 9], // the whole Den, craning in
   { orbit: [0, 2.5, 0], r: 15, y: 6, a0: -0.6, a1: 0.9, s: 8 }, // Santa Plaza and the tree
-  [[-27, 9, 20], [-9, 6, 41], [-14, 3, 31], [-11, 3, 33], 7], // the Avalanche coaster
-  [[6, 7, 49], [27, 13, 55], [19, 9, 61.5], [19, 9, 61.5], 7], // the Glow Wheel
-  [[5, 5, 39], [29, 6, 43], [16, 1, 47], [20, 1, 47], 6], // the race track and grandstand
+  [[4, 11, 24], [1, 9, 46], [-15, 5, 40], [-16, 7, 48], 7], // the Avalanche coaster, from the boulevard (inside it, the rails fill the frame)
+  [[6, 6, 38], [30, 9, 42], [18, 3, 47], [19, 9, 61.5], 8], // over the race track to the Glow Wheel, kept clear of its gondolas
+  [[-5, 4, 45], [6, 5, 49], [0, 3, 61], [9, 4, 65], 8], // up the boulevard to the Well of Light and the Foundation's videotron
   [[13, 4.5, 8], [15, 5.5, 22], [27.5, 6.5, 15.5], [27.5, 6.5, 15.5], 6], // Walrus Fishing's cave
   [[18, 4.5, 28], [19, 5.5, 41], [31.5, 6.5, 34.5], [31.5, 6.5, 34.5], 6], // SUI Surfers' cave
+  [[-13, 4.5, -20], [-15, 5.5, 8], [-27.5, 6.5, -15], [-27.5, 6.5, 11.5], 7], // the west wall: Mystic Dungeon to Cave Tycoon
   [[0, 5, 60], [0, 9, 82], [0, 4, 100], [0, 6, 100], 8], // through the district gate to the Big Top
   { orbit: [0, 6, 100], r: 34, y: 13, a0: -0.5, a1: 1.1, s: 9 }, // round the Big Top
-  [[-9, 4, 73], [9, 4, 73], [-14.5, 3, 81.5], [14.5, 3, 81.5], 7], // the arcade to the Giant Claw
-  [[0, 12, 92], [0, 58, 28], [0, 0, 70], [0, 0, 55], 9], // pull up and away over everything
+  [[-14.5, 3.5, 68], [14.5, 4, 68], [-14.5, 2.5, 80], [14.5, 3, 81.5], 8], // into the arcade's open front, across to the Giant Claw
+  [[20, 6, 74], [20, 7, 110], [33, 2, 82], [33, 2, 104], 7], // the Arena District's community plots
+  [[0, 5, 112], [0, 6, 121], [0, 6.5, 131.5], [0, 6.5, 131.5], 6], // Yeti Kart's cave behind the Big Top
+  [[0, 12, 92], [0, 46, -6], [0, 0, 70], [0, 2, 50], 9], // pull up and away over everything, ending on the whole park
 ];
+// the Den's haze is tuned for walking; far tour shots wash out in it, so the tour thins it
+const TOUR_FOG = 0.0045;
 
-export function createDirector({ camera, fun, THREE }) {
+export function createDirector({ camera, fun, THREE, scene }) {
   if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('director')) return null;
   const pos = new THREE.Vector3(), look = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   const focus = new THREE.Vector3();
-  let playing = false, shot = 0, t = 0;
+  let playing = false, shot = 0, t = 0, fog = 0;
 
   const toast = (text) => {
     const el = document.createElement('div');
@@ -44,12 +49,14 @@ export function createDirector({ camera, fun, THREE }) {
     playing = false;
     fun.camHold = null;
     fun.camFocus = null;
+    if (scene.fog && fog) scene.fog.density = fog;
   };
   const start = () => {
     playing = true;
     shot = 0;
     t = 0;
     fun.camFocus = focus;
+    if (scene.fog) { fog = scene.fog.density; scene.fog.density = TOUR_FOG; }
     fun.camHold = (cam) => { cam.position.copy(pos); cam.lookAt(look); };
   };
 

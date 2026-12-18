@@ -288,6 +288,12 @@ export async function startGame() {
     for (const { pts, w } of world.paths) {
       mg.lineWidth = w * 2 * PX;
       mg.beginPath();
+      if (pts.every(([x, z]) => x === pts[0][0] && z === pts[0][1])) {
+        // a round plaza (one point twice): browsers draw nothing for a zero-length stroke, so fill the disc
+        mg.arc(...toPx(...pts[0]), w * PX, 0, Math.PI * 2);
+        mg.fill();
+        continue;
+      }
       pts.forEach(([x, z], i) => mg[i ? 'lineTo' : 'moveTo'](...toPx(x, z)));
       mg.stroke();
     }
@@ -576,7 +582,7 @@ export async function startGame() {
   const crowd = [];
   // world matrices of sleighs and coaster cars, written each frame by the
   // festival grounds and read by the friends riding them
-  const rideState = { racers: [], cars: [] };
+  const rideState = { racers: [], cars: [], mine: -1 }; // mine: the car you're riding in (its friend steps off)
   const _rideM = new THREE.Matrix4(), _seatM = new THREE.Matrix4();
   for (const [key, gltf] of [['npc', npcGltf], ['npc_hat', npcHatGltf]]) {
     const list = world.npcs.filter((n) => n.mesh === key);
@@ -719,6 +725,7 @@ export async function startGame() {
         pose(n, s.x, Math.abs(sw) * 0.06 * n.scale, s.z, s.yaw, 0.04, sw * 0.05, breathe, sw * 0.55, beat * 0.55, 0.2, 0.25);
       } else if (a.type === 'racer' || a.type === 'coaster') {
         // ride along: the vehicle's matrix, then the seat offset and scale
+        if (a.type === 'coaster' && a.car === rideState.mine) { n.wx = 1e9; continue; }
         const M = a.type === 'racer' ? rideState.racers[a.index] : rideState.cars[a.car];
         if (!M) continue;
         const sk = n.scale * n.unit;
@@ -1350,6 +1357,54 @@ export async function startGame() {
       const sups = instKit(kit['support-small'], supAt.length);
       supAt.forEach((p, i) => sups.set(i, off.compose(_p.set(p.x, 0, p.z), _q.identity(), _s.set(K, p.y, K))));
       for (const m of [...track.meshes, ...sups.meshes]) m.computeBoundingSphere();
+      // festive bulbs down both sides of the whole track, steady (no twinkle), in the Den's five colours
+      const COLORS = ['#ff4a4a', '#ffd84a', '#3fdc7a', '#4aa8ff', '#ffffff'].map((c) => new THREE.Color(c));
+      const nB = Math.round(L / 1.1);
+      const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ toneMapped: false }), nB * 2);
+      for (let i = 0; i < nB; i++) {
+        const uu = i / nB, p = curve.getPointAt(uu), tg = curve.getTangentAt(uu);
+        const sd = _p.set(tg.z, 0, -tg.x).normalize();
+        for (const k of [0, 1]) {
+          bulbs.setMatrixAt(i * 2 + k, tmpM.makeTranslation(p.x + sd.x * (k ? 0.62 : -0.62), p.y + 0.08, p.z + sd.z * (k ? 0.62 : -0.62)));
+          bulbs.setColorAt(i * 2 + k, COLORS[(i + k * 2) % COLORS.length]);
+        }
+      }
+      bulbs.computeBoundingSphere();
+      group.add(bulbs);
+      // over the crest, right before the big drop: a banner on two tall candy-cane masts
+      {
+        let best = 0;
+        for (let i = 0; i < N; i++) if (frames[i].p.y > frames[best].p.y) best = i;
+        const { p, tg } = frames[best];
+        const sd = new THREE.Vector3(tg.z, 0, -tg.x).normalize(), H = p.y + 3.4;
+        const cane = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+        const red = new THREE.MeshStandardMaterial({ color: 0xd8283a, roughness: 0.6 });
+        for (const k of [-1, 1]) {
+          const x = p.x + sd.x * 2.4 * k, z = p.z + sd.z * 2.4 * k;
+          for (let y = 0; y < H; y += 1) {
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, Math.min(1, H - y), 10), (y % 2) ? red : cane);
+            m.position.set(x, y + Math.min(1, H - y) / 2, z);
+            m.castShadow = true;
+            group.add(m);
+          }
+        }
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#d8283a'; g.fillRect(0, 0, 1024, 256);
+        g.fillStyle = '#ffd25a'; g.fillRect(0, 0, 1024, 18); g.fillRect(0, 238, 1024, 18);
+        g.font = '400 150px "Lilita One", "Pixelify Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 14; g.strokeStyle = '#5a0a14'; g.strokeText('AVALANCHE!', 512, 136);
+        g.fillStyle = '#ffffff'; g.fillText('AVALANCHE!', 512, 136);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        document.fonts?.load('400 100px "Lilita One"').then(() => { g.fillStyle = '#d8283a'; g.fillRect(0, 18, 1024, 220); g.strokeText('AVALANCHE!', 512, 136); g.fillStyle = '#ffffff'; g.fillText('AVALANCHE!', 512, 136); tex.needsUpdate = true; }).catch(() => {});
+        const banner = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.3, 0.12), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
+        banner.position.set(p.x, H - 0.75, p.z);
+        banner.rotation.y = Math.atan2(sd.x, sd.z) - Math.PI / 2;
+        banner.castShadow = true;
+        group.add(banner);
+      }
     }
     // train: the kit's front car plus three trailing cars
     const CARS = 4, GAP = 1.4 * K;
@@ -1386,7 +1441,7 @@ export async function startGame() {
         const head = frames[Math.floor(u * N) % N];
         const lifting = head.tg.y > 0.08 && head.p.x < -20;
         inStation = head.p.z < 32 && head.p.x < -7 && head.p.x > -19;
-        const target = inStation ? 2.4 : lifting ? 3.2 : Math.min(15, Math.max(3.5, Math.sqrt(2 * 9.81 * Math.max(0, peak + 0.8 - head.p.y))));
+        const target = inStation ? 2.4 : lifting ? 3.2 : Math.min(18, Math.max(3.5, Math.sqrt(2 * 9.81 * Math.max(0, peak + 1.2 - head.p.y))));
         v += (target - v) * Math.min(1, dt * (lifting || inStation ? 3 : 1.6));
         u = (u + (v * dt) / L) % 1;
         for (let c = 0; c < CARS; c++) {
@@ -1400,7 +1455,7 @@ export async function startGame() {
         flush();
       },
       // for the Avalanche Ride: the train's cars (+z forward), speed, and whether it's in the station
-      coaster: () => ({ cars: rideState.cars, v, inStation }),
+      coaster: () => ({ cars: rideState.cars, v, inStation, peak, ride: (c) => { rideState.mine = c; } }),
     };
   })();
 
@@ -2405,7 +2460,7 @@ export async function startGame() {
   setupTouch(); // a joystick and buttons on phones and tablets
 
   // the prologue's cinematic (Lofi coding, then BREAKING NEWS on his TV)
-  const director = createDirector({ camera, fun, THREE }); // ?director: HUD off, camera tour, ride autopilot
+  const director = createDirector({ camera, fun, THREE, scene }); // ?director: HUD off, camera tour, ride autopilot
   const cinematic = createCinematic({ THREE, renderer, renderPass, scene, camera, lofiGltf, sources, lofiSwing, lofiSide, loadGLB });
 
   // ?debug exposes the player and the fun state on window.__dbg

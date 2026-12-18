@@ -286,6 +286,12 @@ export function createDistrict(ctx, games) {
         }
         try { round.begin(api); } catch (e) { outOfOrder(e); }
         ctx.cameraBehind();
+        // a free-walking arena that leaves the camera alone: straight behind Lofi would sit just
+        // outside the gate, under the plot's sign, so look down over the gate from inside the wall
+        if (!spec.lockMove && !ctx.fun.camHold) {
+          ctx.camera.position.set(player.pos.x, player.y + 6.4, player.pos.z + dir * 3.5);
+          ctx.controls.update();
+        }
       },
       tick(t, dt, api) {
         if (!round) return 'done';

@@ -82,7 +82,10 @@ export function createFoundation(ctx, fun) {
   });
   group.add(bulbs);
 
-  let data = null, last = 0, busy = false, news = null, newsUntil = 0;
+  // the first read goes out at once; until it's back (Sui mainnet can take ~10 s), the last totals this browser saw stand in
+  let data = null, last = -Infinity, busy = false, news = null, newsUntil = 0;
+  const KEEP = 'lofiland.foundation';
+  try { data = JSON.parse(localStorage.getItem(KEEP)); } catch {}
   const amount = (x) => `${x.amount < 10 ? x.amount.toFixed(2) : fmt(x.amount)} ${x.coin}`;
   const rounded = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
   // text with a dark outline: readable against anything, from far away
@@ -137,14 +140,15 @@ export function createFoundation(ctx, fun) {
     tex.needsUpdate = true;
   };
   // the board's fonts aren't used by the page itself, so they only load when asked for
-  Promise.all(['400 100px "Lilita One"', '800 60px Nunito'].map((f) => document.fonts?.load(f))).catch(() => {}).then(() => data && draw());
+  Promise.all(['400 100px "Lilita One"', '800 60px Nunito'].map((f) => document.fonts?.load(f))).catch(() => {}).then(() => { if (data) { draw(); group.visible = true; } });
 
   const poll = async () => {
     busy = true;
     try {
       const r = await fetch('/api/foundation');
-      if (!r.ok) return;
+      if (!r.ok) { last = performance.now() - POLL_MS + 15_000; return; } // try again in 15 s, not a minute
       const next = await r.json();
+      try { localStorage.setItem(KEEP, JSON.stringify(next)); } catch {}
       const fresh = data && next.gifts > data.gifts ? next.latest[0] : null;
       data = next;
       if (fresh) {
@@ -158,7 +162,7 @@ export function createFoundation(ctx, fun) {
       }
       draw();
       group.visible = true;
-    } catch {} finally { busy = false; }
+    } catch { last = performance.now() - POLL_MS + 15_000; } finally { busy = false; }
   };
 
   return {

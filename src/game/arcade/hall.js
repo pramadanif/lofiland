@@ -13,6 +13,7 @@ import * as sfx from '../fun/audio.js';
 import D from '../../sui/deployment.json';
 
 const STEP = 1 / 60;
+const DIRECTOR = typeof location !== 'undefined' && new URLSearchParams(location.search).has('director'); // N: autopilot for recording
 const KEYS = {
   ArrowLeft: BTN.LEFT, KeyA: BTN.LEFT, ArrowRight: BTN.RIGHT, KeyD: BTN.RIGHT, ArrowUp: BTN.UP, KeyW: BTN.UP, ArrowDown: BTN.DOWN, KeyS: BTN.DOWN,
   Space: BTN.A, KeyZ: BTN.A, KeyJ: BTN.A, KeyX: BTN.B, KeyK: BTN.B, ShiftLeft: BTN.B, ShiftRight: BTN.B,
@@ -399,7 +400,7 @@ export function createArcade(ctx, fun) {
     const game = st.cab.game;
     const fresh = st.seed && st.seed.arena === game.id && st.seed.expires - Date.now() > 5000;
     const seed = fresh ? st.seed.seed : (Math.random() * 2 ** 32) >>> 0;
-    st.run = fresh ? { seed: st.seed.seed, expires: st.seed.expires, token: st.seed.token } : null; // no server seed: still plays, can't be posted
+    st.run = fresh && !st.autopilot ? { seed: st.seed.seed, expires: st.seed.expires, token: st.seed.token } : null; // no server seed (or autopilot): still plays, can't be posted
     st.seed = null;
     st.s = game.create(seeded(seed));
     st.rec = recorder();
@@ -459,6 +460,7 @@ export function createArcade(ctx, fun) {
     if (!st.open) return;
     if (e.code === 'Escape') { close(); e.stopImmediatePropagation(); return; }
     if (e.code === 'KeyP' && st.phase === 'result') { e.stopImmediatePropagation(); if (!e.repeat) post(); return; }
+    if (e.code === 'KeyN' && DIRECTOR && !e.repeat) { st.autopilot = !st.autopilot; st.run = null; ctx.toast(st.cab.game.name, st.autopilot ? 'Autopilot on (this run can\'t be posted).' : 'Autopilot off.', 2); e.stopImmediatePropagation(); return; }
     const b = KEYS[e.code];
     if (b) { st.down |= b; if (!e.repeat) st.latch |= b; }
     if (!e.repeat && (e.code === 'Enter' || b === BTN.A) && (st.phase === 'title' || (st.phase === 'result' && st.t > 0.6))) start();
@@ -510,7 +512,8 @@ export function createArcade(ctx, fun) {
       let n = 0;
       while (st.acc >= STEP && n++ < 6) {
         st.acc -= STEP;
-        const held = st.down | st.latch;
+        let held = st.down | st.latch;
+        if (st.autopilot) { try { held = game.demo(st.s); } catch { held = 0; } } // the attract mode's player, for footage
         st.latch = 0;
         st.rec.push(held);
         st.ticks++;
