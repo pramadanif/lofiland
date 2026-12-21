@@ -50,6 +50,7 @@ const BACK = MC(CLIFF_Z - 16);
 
 // shape shared with tools/layout.mjs, which puts pines on the ledges
 const frontAt = (x) => FRONT + cliffFrontOffset(x);
+const backAt = (x) => Math.min(BACK, frontAt(x) - MC(16)); // (the bay's wall keeps its full depth behind it)
 
 // Three clean terraces stepping back from the front face; their edges wave
 // gently so the lines read as rock, not as a wall. Towards both ends the
@@ -78,7 +79,7 @@ export function buildHabitat() {
   const lights = new VoxelGrid(); // HABITAT_VOXEL
 
   for (let x = -X_HALF; x < X_HALF; x++)
-    for (let z = BACK; z <= frontAt(x) + 1; z++) {
+    for (let z = backAt(x); z <= frontAt(x) + 1; z++) {
       const h = cliffHeight(x, z);
       // solid shell: only what can be seen, except around the cave so it has walls
       const low = nearCave(x, z) ? 0 : Math.max(0, Math.min(cliffHeight(x + 1, z), cliffHeight(x - 1, z), cliffHeight(x, z + 1), cliffHeight(x, z - 1)) - 1);
@@ -114,7 +115,7 @@ export function buildHabitat() {
       // the ride caves' tunnels are cut out of the hill (their rock is added below)
       for (const c of CAVES) { const [xl, zl] = caveLocal(c, x, z); if (Math.abs(xl) < 2.8 && zl < 1.2 && zl > -10.2) return 0; }
       const cx = Math.floor(x / CLIFF_VOXEL), cz = Math.floor(z / CLIFF_VOXEL);
-      if (cx >= -X_HALF && cx < X_HALF && z / CLIFF_VOXEL >= BACK && cliffHeight(cx, cz) * CLIFF_VOXEL >= h) return 0;
+      if (cx >= -X_HALF && cx < X_HALF && z / CLIFF_VOXEL >= backAt(cx) && cliffHeight(cx, cz) * CLIFF_VOXEL >= h) return 0;
       return R(h / HV);
     };
     const I = R(62 / HV), K0 = R((CLIFF_Z - 24) / HV), K1 = R((VALLEY_END + 18) / HV);

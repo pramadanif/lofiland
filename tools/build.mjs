@@ -8,7 +8,7 @@ import { buildAnchor, buildGuardian, buildLofiTagged, buildNpc, buildSanta, LOFI
 import { buildHabitat, CLIFF_VOXEL, HABITAT_VOXEL } from './habitat.mjs';
 import { buildWheel, WHEEL_VOXEL } from './wheel.mjs';
 import { buildWalrus } from './walrus.mjs';
-import { BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, NPCS, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
+import { BAY, RAIL, BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, NPCS, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
 
 export const VOXEL = 0.025;
 // voxel-art shading for the characters: undersides dark, sides slightly
@@ -94,7 +94,7 @@ if (!only || only === 'habitat') {
   // the world layout the viewer draws (ground, paths, props) plus anchor
   // points for its dynamic lights, all in metres
   const world = { worldHalf: WORLD_HALF, plaza: PLAZA, ring: RING, lofi: LOFI, paths: PATHS, zones: ZONES, lands: LANDS, cabins: CABINS, drops: DROPS, penguins: PENGUINS, valley: VALLEY, flakes: FLAKES, games: GAMES, wheel: WHEEL, anchors, props: PROPS, bunting: BUNTING, npcs: NPCS, signs: SIGNS, billboard: BILLBOARD, well: WELL,
-    district: DISTRICT, caves: CAVES, race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z };
+    district: DISTRICT, caves: CAVES, race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, rail: RAIL, bay: BAY, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z };
   writeFileSync(join(out, 'world.json'), JSON.stringify(world, null, 1));
   console.log(`world: ${PROPS.length} props, ${NPCS.length} npcs, ${BUNTING.length} bunting strings`);
 }

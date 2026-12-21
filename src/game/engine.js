@@ -280,7 +280,7 @@ export async function startGame() {
   // The map lies on the snow as a single cut-out quad.
   {
     const PX = 10;
-    const X0 = -45, X1 = 45, Z0 = -24, Z1 = 132; // world area covered (metres), Arena District included
+    const X0 = -45, X1 = 45, Z0 = -36, Z1 = 132; // world area covered (metres), Arena District and the Water Express bay included
     const W = (X1 - X0) * PX, H = (Z1 - Z0) * PX;
     const toPx = (x, z) => [(x - X0) * PX, (z - Z0) * PX];
     // 1. the shape: thick round-capped lines plus the plaza disc
@@ -2075,7 +2075,13 @@ export async function startGame() {
   };
   // the valley: cliff to the north (with the cave open), pines east, west and south
   const bounds = (p, prev) => {
-    const { cave, cliffZ } = world, hw = cave.width / 2 - 0.6;
+    const { cave, cliffZ, bay } = world, hw = cave.width / 2 - 0.6;
+    // the Water Express bay: the face stands further back there; inside it the side walls hold you in
+    if (bay && p.z < cliffZ + 0.5 && prev.x > bay.x0 + 1.3 && prev.x < bay.x1 - 1.3) {
+      p.x = Math.max(bay.x0 + 1.4, Math.min(bay.x1 - 1.4, p.x));
+      p.z = Math.max(cliffZ - bay.depth + 0.6, p.z);
+      return;
+    }
     if (p.z < cliffZ + 0.5) {
       if (Math.abs(prev.x - cave.x) < hw) {
         p.x = Math.max(cave.x - hw, Math.min(cave.x + hw, p.x));

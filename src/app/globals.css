@@ -635,6 +635,16 @@ body.riding #chatBtn, body.riding #quickchat { display: none; }
 .pxbtn.wardrobeBtn { display: inline-block; margin: 0 0 10px; padding: 7px 14px; border: 0; cursor: pointer; font: 600 14px var(--pix); letter-spacing: 0.06em; color: #1b2336; background: #ffd25a; box-shadow: 0 0 0 3px #1b2336, 0 5px 0 3px #1b2336; }
 .pxbtn.wardrobeBtn kbd { margin-left: 6px; padding: 0 5px; font-size: 11px; color: #fff; background: #1b2336; }
 .rp-lucky { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; font: 800 11px Nunito, sans-serif; letter-spacing: 0.06em; color: #1b2336; background: #ffd25a; box-shadow: 0 3px 0 #8a5a06; }
+/* the Water Express (src/game/fun/waterexpress.js): a lower third for each stop, a fade, and no HUD on the train */
+#wxCap { position: fixed; left: 48px; bottom: 56px; z-index: 22; max-width: min(620px, calc(100% - 96px)); padding: 14px 20px 13px; color: #fff; background: rgba(12, 18, 36, 0.82); border-left: 6px solid #5fc0f0; font-family: Nunito, system-ui, sans-serif; pointer-events: none; animation: wxIn 0.5s ease-out; }
+#wxCap.hidden { display: none; }
+#wxCap small { display: block; font: 800 12px Nunito, sans-serif; letter-spacing: 0.28em; color: #5fc0f0; }
+#wxCap b { display: block; font: 400 32px 'Lilita One', sans-serif; letter-spacing: 0.02em; line-height: 1.1; margin: 2px 0 4px; }
+#wxCap span { display: block; font-size: 16px; font-weight: 700; color: #ffe7a8; }
+@keyframes wxIn { from { opacity: 0; transform: translateX(-30px); } }
+#wxFade { position: fixed; inset: 0; z-index: 45; background: #07060f; opacity: 0; pointer-events: none; transition: opacity 0.45s; }
+#wxFade.on { opacity: 1; }
+body.wx-riding #hud, body.wx-riding #wallet, body.wx-riding #quest, body.wx-riding #guide, body.wx-riding #guideArrow, body.wx-riding #mapWrap, body.wx-riding #showChip, body.wx-riding #sui, body.wx-riding #touch, body.wx-riding #prompt, body.wx-riding #banner, body.wx-riding #areaTag, body.wx-riding #music, body.wx-riding #chat, body.wx-riding #chatBtn, body.wx-riding #judge, body.wx-riding #judgeTab, body.wx-riding #bubble, body.wx-riding #toast { visibility: hidden; }
 #wfade { position: fixed; inset: 0; z-index: 45; background: #07060f; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 #wfade.on { opacity: 1; }
 body.wardrobe-open #hud, body.wardrobe-open #wallet, body.wardrobe-open #quest, body.wardrobe-open #guide, body.wardrobe-open #guideArrow, body.wardrobe-open #mapWrap, body.wardrobe-open #showChip, body.wardrobe-open #sui, body.wardrobe-open #touch, body.wardrobe-open #prompt, body.wardrobe-open #banner, body.wardrobe-open #areaTag, body.wardrobe-open #music, body.wardrobe-open #chat, body.wardrobe-open #chatBtn, body.wardrobe-open #judge, body.wardrobe-open #judgeTab, body.wardrobe-open #toast, body.wardrobe-open #bubble { visibility: hidden; }

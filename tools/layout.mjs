@@ -44,6 +44,15 @@ export const RACE = { center: [18, 47], half: 5, radius: 6, width: 3.2 };
 export const GRANDSTAND = { x0: 12, x1: 24, z: 38.6, tiers: 3, step: [0.45, 0.8] }; // front edge z, tier rise/depth
 export const SCOREBOARD = { pos: [4.3, 47], rot: -Math.PI / 2, w: 2.6, h: 1.4, y: 2.2 }; // faces the boulevard
 export const STATION = { x0: -18.5, x1: -7.5, z: 31, deck: 0.48 }; // deck: height of the kit's platform tiles
+// the Water Express (src/game/fun/waterexpress.js): a line from its platform east of Lofi's cave, north across the
+// loop walk (a level crossing there) into a tunnel in the ice cliff; the strip and the platform stay clear of props
+// the Water Express (src/game/fun/waterexpress.js), in the bay: the line runs west along it from a buffer stop to a
+// tunnel in the bay's west wall, the platform on its north side; a walk comes up from the loop and crosses the line at
+// a level crossing to reach the platform. The line, the platform and the walk stay clear of props.
+export const RAIL = { z: CLIFF_Z - 6, x0: 4.6, x1: 25.4, tunnelX: 7.7, platform: { x0: 11.2, x1: 24.2, z0: CLIFF_Z - 9.8, z1: CLIFF_Z - 7.7 }, crossingX: 9.6 };
+const onRail = (x, z) => (Math.abs(z - RAIL.z) < 2.6 && x > RAIL.x0 - 1.2 && x < RAIL.x1)
+  || (x > RAIL.platform.x0 - 0.8 && x < RAIL.platform.x1 + 0.6 && z > RAIL.platform.z0 - 0.6 && z < RAIL.platform.z1 + 0.8)
+  || (Math.abs(x - RAIL.crossingX) < 1.6 && z < -11 && z > RAIL.platform.z0 - 0.5);
 export const KIT = 1.6; // Kenney Coaster Kit units -> metres
 export const STAGE = [0, 61]; // the plaza at the end of the boulevard
 // the Glow Wheel (tools/wheel.mjs), east of the stage, its boarding steps
@@ -83,10 +92,15 @@ export function stadium(s, d = 0) {
 // voxels (0.2 m). The front face bulges a little away from the cave and both
 // wings curve forward so the valley reads as enclosed from any angle.
 export const CLIFF_VOXEL = 0.2;
+// the Water Express bay: east of Lofi's cave the cliff face steps back 12 m, a snowy yard for its station and line
+export const BAY = { x0: 6, x1: 26, depth: 12 };
+const bayK = (xm) => { const a = Math.min(1, Math.max(0, (xm - BAY.x0) / 1.6)), b = Math.min(1, Math.max(0, (BAY.x1 - xm) / 1.6)); return a * a * (3 - 2 * a) * b * b * (3 - 2 * b); };
+export const bayDepth = (xm) => BAY.depth * bayK(xm); // how far back the face stands at x (metres)
 export const cliffFrontOffset = (x) => {
+  const bay = -bayDepth(x * 0.2) / 0.2; // (x in cliff voxels, 0.2 m)
   const bulge = (3 * Math.sin(x * 0.022) + 2 * Math.sin(x * 0.058 + 0.7)) * Math.min(1, Math.max(0, (Math.abs(x) - 30) / 30));
   const ax = Math.abs(x) - 145; // wings start 29 m out
-  return Math.round(bulge + (ax > 0 ? (ax * ax) / 11 : 0));
+  return Math.round(bay + bulge + (ax > 0 ? (ax * ax) / 11 : 0));
 };
 export const cliffWave = (x) => 0.5 * Math.sin(x * 0.024) + 0.3 * Math.sin(x * 0.062 + 1.3);
 // height (m) of the terrace d metres behind the front face
@@ -113,12 +127,12 @@ export const HILL_VOXEL = 0.4;
 // the Arena District: south of the stage, inside the hills
 export const DISTRICT_Z0 = 66, DISTRICT_HALF = 44.5, VALLEY_END = 131.5;
 const BIG_TOP_RING = 12.5, BIG_TOP_RING_Z0 = 100 - BIG_TOP_RING; // the promenade round the Lofi Big Top
-export const VALLEY = [[-27.5, CLIFF_Z - 0.5], [27.5, CLIFF_Z - 0.5], [27.5, 22], [31.5, 32], [31.5, DISTRICT_Z0], [DISTRICT_HALF, DISTRICT_Z0 + 8], [DISTRICT_HALF, VALLEY_END],
+export const VALLEY = [[-27.5, CLIFF_Z - 0.5], [BAY.x0, CLIFF_Z - 0.5], [BAY.x0 + 1.6, CLIFF_Z - 0.5 - BAY.depth], [BAY.x1 - 1.6, CLIFF_Z - 0.5 - BAY.depth], [BAY.x1, CLIFF_Z - 0.5], [27.5, CLIFF_Z - 0.5], [27.5, 22], [31.5, 32], [31.5, DISTRICT_Z0], [DISTRICT_HALF, DISTRICT_Z0 + 8], [DISTRICT_HALF, VALLEY_END],
   [-DISTRICT_HALF, VALLEY_END], [-DISTRICT_HALF, DISTRICT_Z0 + 8], [-31.5, DISTRICT_Z0], [-31.5, 32], [-27.5, 22]];
 const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 export const valleyHalf = (z) => 27.5 + 4 * smooth01((z - 22) / 10) + (DISTRICT_HALF - 31.5) * smooth01((z - DISTRICT_Z0) / 8);
 export const hillOut = (x, z) => {
-  const dx = Math.abs(x) - valleyHalf(z), dz = Math.max(z - VALLEY_END, CLIFF_Z - 0.5 - z);
+  const dx = Math.abs(x) - valleyHalf(z), dz = Math.max(z - VALLEY_END, CLIFF_Z - 0.5 - bayDepth(x) - z); // (the bay is valley floor)
   return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
 };
 export const hillHeight = (x, z) => {
@@ -204,6 +218,7 @@ export const PATHS = [
   { name: 'loop', pts: ringPts, w: RING.w },
   { name: 'main', pts: [[0, PLAZA.radius - 0.5], [0, 27]], w: PATH_HALF },
   { name: 'cave', pts: [[0, -PLAZA.radius + 0.5], [0, CLIFF_Z - 1]], w: PATH_HALF },
+  { name: 'express', pts: [[RAIL.crossingX, -11.9], [RAIL.crossingX, CLIFF_Z - 8.6], [RAIL.platform.x0 + 0.4, CLIFF_Z - 8.6]], w: PATH_HALF }, // up to the Water Express
   { name: 'west', pts: [[-PLAZA.radius + 0.5, 0], [ZONES.snowball[2], 0]], w: PATH_HALF },
   { name: 'east', pts: [[PLAZA.radius - 0.5, 0], [ZONES.rink[0], 0]], w: PATH_HALF },
   { name: 'wellPlaza', pts: [WELL, WELL], w: WELL_PLAZA },
@@ -264,7 +279,7 @@ const caveApron = (model, x, z) => CAVES.some((c) => {
   return /pine|tree|bush/.test(model) && Math.abs(xl) < 8.5 && zl > -1 && zl < 15;
 });
 const place = (model, x, z, { rot = 0, scale = 1, y = 0, tilt = 0 } = {}) => {
-  if (caveApron(model, x, z)) return;
+  if (caveApron(model, x, z) || onRail(x, z)) return;
   props.push({ model, pos: [+x.toFixed(3), +y.toFixed(3), +z.toFixed(3)], rot: +rot.toFixed(3), scale: +scale.toFixed(3), ...(tilt ? { tilt: +tilt.toFixed(3) } : {}) });
 };
 // yaw that turns a +z-facing model towards (tx, tz)
