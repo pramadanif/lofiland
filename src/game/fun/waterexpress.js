@@ -167,18 +167,12 @@ export function createWaterExpress(ctx, fun) {
     }));
     sky.renderOrder = -1;
     g.add(sky);
-    const sand = flat(0xe4c28a, { roughness: 1 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(190, 190).rotateX(-Math.PI / 2), sand);
-    ground.receiveShadow = true;
-    g.add(ground);
-    for (let k = 0; k < 22; k++) {
-      const a = k * 2.39, r = 26 + (k * 37) % 50;
-      const dune = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), flat(k % 3 ? 0xdcb57a : 0xe8c992, { roughness: 1 }));
-      dune.scale.set(9 + (k % 4) * 3, 2 + (k % 3), 6 + (k % 5) * 2);
-      dune.position.set(Math.cos(a) * r, -0.6, Math.sin(a) * r * 0.9 + (Math.sin(a) > 0 ? 14 : -14));
-      dune.rotation.y = a;
-      g.add(dune);
-    }
+    // the desert itself, in voxels (tools/desert.mjs): dunes, the mesas and their tunnels, Umerkot, the facility, the
+    // village, the people
+    const vox = await ctx.loadGLB('desert.glb');
+    for (const ex of [-73.6, 73.6]) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 5), new THREE.MeshBasicMaterial({ color: 0x07080c })); d.position.set(ex, 3, 0); g.add(d); } // the tunnels' dark insides
+    vox.scene.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = o.name !== 'Sand' && !/Sand/.test(o.parent?.name || ''); } });
+    g.add(vox.scene);
     // the line through it
     for (let x = -D_LEN / 2; x < D_LEN / 2; x += LEN) {
       const r = rail.clone(true);
@@ -187,51 +181,9 @@ export function createWaterExpress(ctx, fun) {
       r.position.set(x + S, S - 0.02, 0);
       g.add(r);
     }
-    // tunnel mouths at both ends, in sandstone
-    for (const ex of [-D_LEN / 2 + 1, D_LEN / 2 - 1]) {
-      const s2 = flat(0xc89a62, { roughness: 1 });
-      box(2, 12, 30, s2, ex + Math.sign(ex) * 1.2, 6, 0);
-      box(0.05, 4.8, 3.8, new THREE.MeshBasicMaterial({ color: 0x07080c }), ex, 2.4, 0);
-      for (const sz of [-1, 1]) box(1.3, 5.6, 1.0, s2, ex - Math.sign(ex) * 0.3, 2.8, sz * 2.4);
-      box(1.3, 1.1, 5.8, s2, ex - Math.sign(ex) * 0.3, 5.6, 0);
-    }
-    // a tree of the Thar (a khejri): a crooked trunk and a flat crown
-    const tree = (x, z, s = 1) => {
-      box(0.35 * s, 2.6 * s, 0.35 * s, 0x6a4a2a, x, 1.3 * s, z).rotation.z = 0.12;
-      for (const [dx, dz, w] of [[0, 0, 3.2], [0.8, 0.5, 2], [-0.7, -0.4, 2.2]]) box(w * s, 0.6 * s, w * 0.8 * s, 0x6f8a3a, x + dx * s, 2.8 * s, z + dz * s);
-    };
-    // ---- Umerkot (x -60..-20): mud-brick houses either side, the solar water facility to the north
-    const house = (x, z, rot = 0, c = 0xc9a26b) => {
-      const h = new THREE.Group();
-      h.position.set(x, 0, z);
-      h.rotation.y = rot;
-      g.add(h);
-      const b = (bw, bh, bd, cc, px, py, pz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), flat(cc)); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; h.add(m); };
-      b(4.2, 2.6, 3.4, c, 0, 1.3, 0);
-      b(4.5, 0.25, 3.7, 0xb08a58, 0, 2.7, 0); // the flat roof's lip
-      b(0.9, 1.7, 0.1, 0x5a3a22, -0.8, 0.85, 1.72); // door
-      b(0.6, 0.5, 0.1, 0x3a2a1a, 1.1, 1.6, 1.72); // window
-      b(1.2, 0.8, 0.1, c, 1.7, 3.1, -1.5); // a parapet corner
-    };
-    for (const [x, z, r] of [[-62, 9, Math.PI], [-55, 10, Math.PI], [-48, 9.5, Math.PI], [-60, -10, 0], [-52, -11, 0.1], [-24, 10, Math.PI], [-18, 11, Math.PI]]) house(x, z, r);
-    for (const [x, z] of [[-66, -14], [-44, 13], [-30, -16], [-12, 14]]) tree(x, z, 1.1);
-    // the Lofi × Tayaba H2O solar facility, as in the photos: a teal wall with taps, the sign, panels and a tank
+    // the Lofi × Tayaba H2O solar facility (voxels): water running from two of its taps, and its sign
     {
-      const fx = -38, fz = -7.5, teal = 0x1f9e8c;
-      box(8, 3.2, 1.4, teal, fx, 1.6, fz);
-      box(8.2, 0.3, 1.6, 0xf4f8fe, fx, 3.35, fz);
-      box(8, 0.5, 1.8, 0x7fb8b0, fx, 0.25, fz + 0.4); // the step and its basin
-      for (let k = 0; k < 8; k++) {
-        const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.35, 8), flat(0xc8ccd4, { metalness: 0.6, roughness: 0.3 }));
-        tap.rotation.x = Math.PI / 2;
-        tap.position.set(fx - 3.4 + k * 0.97, 1.15, fz + 0.85);
-        g.add(tap);
-        const pot = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), flat(0xa0603a));
-        pot.scale.y = 0.85;
-        pot.position.set(fx - 3.4 + k * 0.97, 0.78, fz + 1.35);
-        g.add(pot);
-      }
-      // water running from two of the taps
+      const fx = -38, fz = -7.5;
       for (const k of [2, 5]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.4, 6), lit(0x8fd8ff, 1.2, { transparent: true, opacity: 0.8 })); w.position.set(fx - 3.4 + k * 0.97, 0.95, fz + 1.02); g.add(w); }
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 320, (gg, W, H) => {
         gg.fillStyle = '#ffffff'; gg.fillRect(0, 0, W, H);
@@ -243,30 +195,7 @@ export function createWaterExpress(ctx, fun) {
       }), toneMapped: false }));
       sign.position.set(fx, 2.15, fz + 0.72);
       g.add(sign);
-      for (let k = 0; k < 4; k++) { // solar panels on frames behind it
-        const pnl = box(2.6, 0.08, 1.6, 0x1d3a6a, fx - 4.5 + k * 3, 3.2, fz - 3.2, { metalness: 0.4, roughness: 0.3 });
-        pnl.rotation.x = -0.5;
-        box(0.12, 2.8, 0.12, 0x8a8f98, fx - 4.5 + k * 3, 1.4, fz - 3.0);
-      }
-      const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.8, 16), flat(0x2a6ab0));
-      tank.position.set(fx + 5.5, 4.4, fz - 1);
-      g.add(tank);
-      for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) box(0.14, 3.5, 0.14, 0x8a8f98, fx + 5.5 + dx, 1.75, fz - 1 + dz);
     }
-    // green H2O Wheels rolled home, and some waiting by the houses
-    const wheel = (x, z, rot) => {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.7, 14), flat(0x2e9e4e));
-      w.rotation.set(0, rot, Math.PI / 2);
-      w.position.set(x, 0.45, z);
-      g.add(w);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.72, 10), flat(0xf4f6fa));
-      cap.rotation.copy(w.rotation);
-      cap.position.copy(w.position);
-      g.add(cap);
-      const h = box(0.05, 0.05, 1.3, 0x3a3e48, x + Math.cos(rot) * 0.0, 0.7, z + 0.7);
-      h.rotation.x = -0.6;
-    };
-    for (const [x, z, r] of [[-33, -4.2, 0], [-35, -4.5, 0.3], [-44, -4, 0.1], [-50, 6, 1.2], [-26, 6.5, 0.4], [-58, -6, 0.8]]) wheel(x, z, r);
     // ---- the gallery (x -14..34): the Foundation's photos on boards along the line, to the north
     const photoLoader = new THREE.TextureLoader();
     PHOTOS.forEach(([file, title, line], i) => {
@@ -295,36 +224,12 @@ export function createWaterExpress(ctx, fun) {
     const credit = labelSprite(THREE, 'Photos: Lofi Foundation × Tayaba (lofifoundation.com)', { w: 5.2, color: '#1b2336', bg: 'rgba(255, 253, 246, 0.92)' });
     credit.position.set(9, 8.3, -6.2);
     g.add(credit);
-    // ---- a village with a borehole (x 40..64), like the Foundation's in Ghana, Nigeria and Niger
-    const savanna = new THREE.Mesh(new THREE.CircleGeometry(22, 32).rotateX(-Math.PI / 2), flat(0xc98e5a, { roughness: 1 }));
-    savanna.position.set(52, 0.02, 0);
-    g.add(savanna);
-    const hut = (x, z, s = 1) => {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(1.7 * s, 1.8 * s, 2.2 * s, 14), flat(0xb5835a));
-      w.position.set(x, 1.1 * s, z);
-      w.castShadow = true;
-      g.add(w);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3 * s, 2.0 * s, 14), flat(0xc9a24a));
-      roof.position.set(x, 3.1 * s, z);
-      roof.castShadow = true;
-      g.add(roof);
-      box(0.9 * s, 1.5 * s, 0.1, 0x4a2e1a, x, 0.75 * s, z + 1.75 * s * (z < 0 ? 1 : -1));
-    };
-    for (const [x, z, s] of [[42, 9, 1], [48, 11, 0.9], [55, 9.5, 1.05], [62, 10.5, 0.9], [44, -10, 1], [52, -11, 0.95], [60, -9.5, 1]]) hut(x, z, s);
-    for (const [x, z] of [[38, -15], [58, 15], [67, -14]]) tree(x, z, 1.2);
-    // the borehole: a hand pump on a concrete apron, water running into a basin, a queue of jerrycans
+    // ---- the village and its borehole (voxels): the pump's water, and the sign of the Foundation's villages
     {
       const bx = 52, bz = -5;
-      box(3.2, 0.25, 3.2, 0xb9c2cf, bx, 0.12, bz);
-      box(0.3, 1.6, 0.3, 0x2a6ab0, bx, 1.05, bz);
-      const handle = box(1.3, 0.1, 0.1, 0x2a6ab0, bx - 0.5, 1.8, bz);
-      handle.rotation.z = 0.3;
-      box(0.12, 0.12, 0.5, 0x2a6ab0, bx, 1.4, bz + 0.3);
       const water = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.9, 6), lit(0x8fd8ff, 1.2, { transparent: true, opacity: 0.85 }));
-      water.position.set(bx, 0.85, bz + 0.55);
+      water.position.set(bx, 0.95, bz + 0.5);
       g.add(water);
-      box(1.0, 0.3, 0.7, 0x8a8f98, bx, 0.35, bz + 0.8);
-      for (let k = 0; k < 4; k++) box(0.4, 0.5, 0.3, [0xffd25a, 0x2aa860, 0xe0283a, 0x3a78e0][k], bx + 2.2 + k * 0.55, 0.25, bz + 0.6);
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshBasicMaterial({ map: canvasTex(1200, 300, (gg, W, H) => {
         gg.fillStyle = '#fffdf6'; gg.fillRect(0, 0, W, H);
         gg.strokeStyle = '#2c7be0'; gg.lineWidth = 14; gg.strokeRect(7, 7, W - 14, H - 14);
@@ -366,6 +271,10 @@ export function createWaterExpress(ctx, fun) {
     dTrain.add(dEngine, dCoach);
     desert = g;
   };
+
+  // the desert loads quietly once someone walks up to the station, so boarding never waits on it
+  let desertLoad = null;
+  const ensureDesert = () => (desertLoad ??= buildDesert().catch((e) => { desertLoad = null; throw e; }));
 
   // ------------------------------------------------ the ride
   const capEl = document.createElement('div');
@@ -418,7 +327,7 @@ export function createWaterExpress(ctx, fun) {
   };
   const camDesert = (cam) => {
     const x = dTrain.position.x, y = DES[1];
-    if (x < -20) { cam.position.set(x + 6, y + 3.6, 10.5); cam.lookAt(x - 6, y + 2.2, -6); } // beside the train, Umerkot and the facility behind
+    if (x < -20) { cam.position.set(x + 7, y + 3.4, 5.6); cam.lookAt(x - 5, y + 1.8, -6.5); } // beside the train (between it and the houses), Umerkot and the facility beyond
     else if (x < 30) { cam.position.set(x + 1.5, y + 3.0, 2.6); cam.lookAt(x + 6, y + 4.6, -6.2); } // out of the window, at the photos
     else { cam.position.set(x + 11, y + 6.8, 7.5); cam.lookAt(x + 3, y + 1.2, -5.5); } // the village and its well, from above the line
   };
@@ -430,7 +339,7 @@ export function createWaterExpress(ctx, fun) {
     fun.lock.move = true;
     document.body.classList.add('wx-riding');
     await fade(true);
-    if (!desert) await buildDesert();
+    await ensureDesert();
     ctx.lofi.visible = false;
     fun.pin = [player.pos.x, player.pos.z];
     fun.camHold = camHold;
@@ -472,6 +381,7 @@ export function createWaterExpress(ctx, fun) {
     get riding() { return !!ride; },
     board,
     update(t, dt) {
+      if (!desertLoad && Math.hypot(player.pos.x - (R.platform.x0 + R.platform.x1) / 2, player.pos.z - R.z) < 26) ensureDesert();
       // the chimney smokes, more when the train is moving
       const moving = ride && (ride.phase === 'depart' || ride.phase === 'desert');
       const src = ride?.phase === 'desert' && dEngine ? dEngine : engine;

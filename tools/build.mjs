@@ -8,6 +8,7 @@ import { buildAnchor, buildGuardian, buildLofiTagged, buildNpc, buildSanta, LOFI
 import { buildHabitat, CLIFF_VOXEL, HABITAT_VOXEL } from './habitat.mjs';
 import { buildWheel, WHEEL_VOXEL } from './wheel.mjs';
 import { buildWalrus } from './walrus.mjs';
+import { buildDesert, DESERT_SAND_VOXEL, DESERT_VOXEL } from './desert.mjs';
 import { BAY, RAIL, BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, NPCS, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
 
 export const VOXEL = 0.025;
@@ -78,6 +79,16 @@ if (!only || only === 'wheel') {
     { name: 'Wheel', mesh: meshGrid(wheel, { scale: WHEEL_VOXEL, cavity: 2, cavityStrength: 0.35, greedy: true, faceShade: shade }), material: { roughness: 0.7 } },
     { name: 'WheelLights', mesh: meshGrid(lights, { scale: WHEEL_VOXEL, ao: false, occluders: wheel }), material: { unlit: true } },
     { name: 'Gondola', mesh: meshGrid(gondola, { scale: WHEEL_VOXEL, cavity: 2, cavityStrength: 0.35, greedy: true, faceShade: shade }), material: { roughness: 0.75 } },
+  ]);
+}
+
+if (!only || only === 'desert') {
+  // the Water Express's desert: sand and mesas at the hills' voxel, Umerkot and the village at 12.5 cm
+  const { sand, props } = buildDesert();
+  console.log(`desert voxels: sand ${sand.size}, things ${props.size}`);
+  save('desert.glb', [
+    { name: 'Sand', mesh: meshGrid(sand, { scale: DESERT_SAND_VOXEL, cavity: 2, cavityStrength: 0.35, skipFace: (x, y, z, n) => n[1] === -1, greedy: true, faceShade: [0.9, 0.9, 1, 0.6, 0.97, 0.84] }), material: { roughness: 0.95 } },
+    { name: 'Things', mesh: meshGrid(props, { scale: DESERT_VOXEL, cavity: 3, cavityStrength: 0.45, greedy: true, faceShade: [0.92, 0.92, 1, 0.62, 0.97, 0.86] }), material: { roughness: 0.85 } },
   ]);
 }
 
