@@ -2867,9 +2867,9 @@ export async function startGame() {
   document.querySelector('.ribbon').textContent = dayIdx < 0 ? '✦ 12 DAYS OF FLURRY · DEC 13–24 ✦' : dayIdx < 12 ? `✦ DAY ${dayIdx + 1} OF 12 ✦` : '✦ THANK YOU, FLURRY ✦';
   const PAGES = {
     well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every light on the <b>Well of Light</b> in the middle of Lofiland stands for clean water, and the Well sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
-      <div class="stats"><div><b>$230K+</b>raised</div><div><b>12</b>water wells</div><div><b>25,000+</b>people with clean water</div></div>
+      <div class="stats"><div><b>~$250K</b>raised</div><div><b>12</b>water wells (+2 nearly done)</div><div><b>25,000+</b>people with clean water</div></div>
       <a class="pxbtn" href="https://donate.lofifoundation.com/" target="_blank" rel="noopener">💧 DONATE NOW ↗</a>
-      <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. Playing is free on Sui testnet; a gift from inside the park is real SUI on Sui mainnet, sent from your own wallet to the Foundation's published address.</div>`],
+      <div class="small">Figures from lofifoundation.com and @eyezenhour (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. Playing is free on Sui testnet; a gift from inside the park is real SUI on Sui mainnet, sent from your own wallet to the Foundation's published address.</div>`],
     how: ['HOW TO PLAY', false, `<div class="how">
       <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot.</div>
       <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
