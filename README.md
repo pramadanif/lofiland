@@ -56,9 +56,9 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 | Criterion | What Lofiland does |
 |---|---|
 | **Novel, and able to scale long term** | A whole theme park rather than one minigame, with an **Arena SDK** that lets anyone add to it. New arenas get a plot, and an on-chain registry where anyone can propose one. Community milestones change the world as more people join. Lofiland has room to grow: open plots wait in the district. |
-| **Onboards new users / adds TVL** | No wallet to play, Google sign-in through Slush, sponsored gas and phone controls, so the first on-chain step costs a new player nothing. The Lofi Big Top then leads to Lofi's own products: swapping for $LOFI, the Mystic Yetis, the ambassadors. Holder perks give people a reason to hold $LOFI. |
-| **Uses Sui's resources well** | A Move package with six modules and 44 tests, using shared objects, player-owned Cave Tycoon mines that dig on the network clock (added in a package upgrade), 15 on-chain leaderboards, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush, and gRPC reads. All the NFT art is stored on **Walrus**. |
-| **Integrity and passion** | Donations go directly to Lofi Foundation's address in the same transaction; the contract never holds funds. The game is free to play: the Giant Claw costs snowflakes, not money, and there's no pay-to-win. Its limits are written down below. Everything is open source. |
+| **Onboards new users / adds TVL** | No wallet to play, Google sign-in through Slush, sponsored gas and phone controls, so the first on-chain step costs a new player nothing. Quick chat and invite links bring friends in. The Lofi Big Top then leads to Lofi's own products: swapping for $LOFI, the Mystic Yetis, the ambassadors. Mystic Yeti holders see Lofi wear their own yeti, and $LOFI and Mystic Yeti holders get perks: reasons to hold both. Gifts to Lofi Foundation are **real SUI on mainnet**. |
+| **Uses Sui's resources well** | A Move package with six modules and 50 tests, using shared objects, player-owned Cave Tycoon mines that dig on the network clock (added in a package upgrade), 15 on-chain leaderboards, soulbound and transferable NFTs, Display V2, a Kiosk `TransferPolicy` for plush trading, ed25519 attestations verified in Move over replay-verified rounds, sponsored transactions, dApp Kit with Slush (testnet for play, mainnet for gifts in the same kit), gRPC and GraphQL reads, Mystic Yetis read from kiosks on mainnet. All the NFT art is stored on **Walrus**. |
+| **Integrity and passion** | Gifts are real SUI sent on mainnet straight from the player's wallet to Lofi Foundation's published address; the game never holds funds, and only the receipt (a Patron Lantern) is minted on testnet. A videotron by the Well of Light shows, live, everything the Foundation's address has received on mainnet. The game is free to play: the Giant Claw costs snowflakes, not money, and there's no pay-to-win. Its limits are written down below. Everything is open source. |
 | **X factor** | A 3D prologue cinematic (Lofi codes, sees the news, calls the Flurry), an arcade of 2D games and six Mystic Games rides inside the 3D game, other players walking Lofiland with you, an aurora the whole community unlocks, plush pets, share cards, and a museum of the Lofi world you can walk into. |
 
 ## Verified on chain (testnet)
@@ -74,10 +74,16 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 
 ## Honest limits
 
-- **Testnet.** Everything runs on testnet for now. Moving to mainnet means publishing the package there and funding the gas sponsor, and then donations become real gifts to the Foundation.
+- **Testnet to play, mainnet to give.** The game, its scores and keepsakes run on testnet so playing stays free. Gifts to Lofi Foundation are real SUI on mainnet; their receipts are recorded on testnet after the server finds the gift on mainnet. Moving the rest to mainnet means publishing the package there and funding the gas sponsor.
 - **Replays prove the moves, not the player.** Every arcade round and ride session, and Snowman Stack and Ice Fishing rounds, are replayed on the server, so their scores must come from a valid set of inputs. A bot could still press the keys. Penguin Round-Up and Lofiland's own minigames are attested only, with score ceilings, rate limits, and daily caps on rare plushies.
 - **One server's memory.** The attestor's and the sponsor's caps and the list of already-posted rounds live in the server's memory (and so does who's online, unless the presence worker below is used). They reset when the server restarts, and on serverless hosts each instance keeps its own. A replayed round can still go on chain only once, wherever it's signed: its nonce comes from the round, and the contract refuses a nonce it has seen. The caps should move to a store before mainnet.
 - **Walrus storage is paid until about February 2027.** The NFT art lives on Walrus testnet until epoch 662. After that, the blobs need extending, which the deployer's wallet can do.
+
+## Roadmap
+
+- **Now (CLAY III):** the park, 15 scored games, the Sui layer on testnet, real gifts on mainnet, Mystic Yeti looks, quick chat and invites, the judges' guide.
+- **Next, January:** public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize pot that also sends a share to Lofi Foundation; ride replays stored on Walrus so the best runs can be watched.
+- **Then:** the Arena SDK opened to community builders (open plots in the district, approved on chain); Mystic Yeti and $LOFI holder seasons; the whole Sui layer on mainnet once the gas sponsor is funded; Lofi Foundation wells shown in the park as they are built.
 
 ## Run
 
