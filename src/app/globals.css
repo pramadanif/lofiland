@@ -553,3 +553,15 @@ body.director #hud, body.director #wallet, body.director #quest, body.director #
 body.riding #judge, body.riding #judgeTab { display: none; }
 @media (max-width: 760px), (max-height: 700px) { #judge { left: 16px; top: auto; bottom: 16px; max-height: 60vh; } #judgeTab { left: 16px; top: auto; bottom: 90px; } }
 
+/* quick chat (T) and invites (src/game/fun/quickchat.js) */
+#chatBtn { position: fixed; right: 26px; bottom: 74px; z-index: 12; border: 0; background: #fffdf6; color: #1b2336; font: 600 15px var(--pix); padding: 6px 10px; cursor: pointer; box-shadow: 0 0 0 3px #1b2336; }
+#chatBtn kbd { font: 800 11px Nunito, system-ui, sans-serif; background: #1b2336; color: #fff; padding: 0 4px; margin-left: 4px; }
+#quickchat { position: fixed; right: 26px; bottom: 124px; z-index: 13; width: min(330px, calc(100vw - 32px)); padding: 10px 12px; }
+#quickchat .lines { display: grid; gap: 5px; margin: 6px 0 8px; }
+#quickchat .lines button, #quickchat .invite { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: #eef4fb; color: #1b2336; font: 700 14px Nunito, system-ui, sans-serif; padding: 6px 8px; cursor: pointer; }
+#quickchat .lines button:hover, #quickchat .invite:hover { background: #dbe9f8; }
+#quickchat .lines kbd { font: 800 11px Nunito, system-ui, sans-serif; background: #1b2336; color: #fff; padding: 1px 5px; }
+#quickchat .invite { background: #ffe9a8; justify-content: center; }
+#quickchat small { display: block; margin-top: 6px; color: #5a6478; font-size: 12px; }
+body.riding #chatBtn, body.riding #quickchat { display: none; }
+

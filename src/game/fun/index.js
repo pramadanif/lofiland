@@ -22,6 +22,7 @@ import { createBigTop } from './bigtop.js';
 import { createFriends } from './friends.js';
 import { createPresence } from './presence.js';
 import { createLook } from './look.js';
+import { createQuickChat } from './quickchat.js';
 import { createFoundation } from './foundation.js';
 import { createArcade } from '../arcade/hall.js';
 import { createCaves } from '../rides/caves.js';
@@ -58,6 +59,7 @@ export function createFun(ctx) {
   fun.share = createShare(ctx, fun);
   fun.bigTop = createBigTop(ctx, fun);
   fun.presence = createPresence(ctx, fun);
+  fun.chat = createQuickChat(ctx, fun); // T: safe quick-chat lines and invite links, through presence
   fun.arcade = createArcade(ctx, fun);
   fun.friends = createFriends(ctx);
   fun.rides = createRidePass(ctx, fun);
@@ -72,7 +74,7 @@ export function createFun(ctx) {
   ctx.scene.add(aura, mysticAura);
 
   const hudEls = ['wallet', 'showChip'].map((id) => document.getElementById(id));
-  fun.show = (on) => { hudEls.forEach((el) => el.classList.toggle('hidden', !on)); fun.onchain?.show(on); };
+  fun.show = (on) => { hudEls.forEach((el) => el.classList.toggle('hidden', !on)); fun.onchain?.show(on); fun.chat.show(on); };
   fun.update = (t, dt) => {
     const playing = ctx.isStarted();
     fireworks.update(dt);
@@ -101,6 +103,7 @@ export function createFun(ctx) {
       mysticAura.material.opacity = 0.5 + Math.sin(t * 3 + 1) * 0.2;
     }
     fun.look.update(t);
+    fun.chat.update();
     fun.foundation.update(t, dt);
     fun.guide.update(t, playing);
     ctx.guideAt(fun.guide.target);

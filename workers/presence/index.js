@@ -43,6 +43,7 @@ export class Den {
       id, t: now,
       name: String(b.name || 'yeti').replace(/[^\w .…-]/g, '').slice(0, 16) || 'yeti',
       x: num(b.x, -60, 60), y: num(b.y, 0, 10), z: num(b.z, -40, 140), yaw: num(b.yaw, -10, 10), hue: num(b.hue, 0, 1),
+      say: Number.isInteger(b.say) && b.say >= 0 && b.say < 32 ? b.say : -1, sayAt: num(b.sayAt, 0, 9e15), // a quick-chat line (src/game/fun/quickchat.js)
       look: typeof b.look === 'string' && /^\d{1,2}(\.\d{1,2}){5}$/.test(b.look) ? b.look : '', // a Mystic Yeti's look (src/game/fun/look.js)
     };
     this.players.set(id, me);
@@ -50,7 +51,7 @@ export class Den {
     const others = [...this.players.values()].filter((p) => p.id !== id)
       .sort((a, c) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(c.x - me.x, c.z - me.z))
       .slice(0, MAX)
-      .map(({ id: pid, name, x, y, z, yaw, hue, look }) => ({ id: pid, name, x, y, z, yaw, hue, look }));
+      .map(({ id: pid, name, x, y, z, yaw, hue, look, say, sayAt }) => ({ id: pid, name, x, y, z, yaw, hue, look, say, sayAt }));
     return Response.json({ online: this.players.size, others });
   }
 }
