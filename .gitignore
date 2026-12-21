@@ -21,3 +21,4 @@ move/**/build/
 video/*
 .vercel
 .env*
+submission.md
