@@ -221,9 +221,9 @@ export function createWaterExpress(ctx, fun) {
   }
 
   // ------------------------------------------------ the desert (built on the first ride)
-  let desert = null, dTrain = null, dEngine = null, dCoach = null, screenTick = null, villageTick = null;
+  let desert = null, dTrain = null, dEngine = null, dCoach = null, screenTick = null, villageTick = null, residents = [];
   const D_LEN = 150; // the desert line runs along x from -75 to +75
-  const buildDesert = async () => {
+  const buildDesert = async (bytes) => {
     const [eng, coa, rail] = await glbs;
     const g = new THREE.Group();
     g.position.set(DES[0], DES[1], DES[2]);
@@ -241,10 +241,31 @@ export function createWaterExpress(ctx, fun) {
     g.add(sky);
     // the desert itself, in voxels (tools/desert.mjs): dunes, the mesas and their tunnels, Umerkot, the facility, the
     // village, the people
-    const vox = await ctx.loadGLB('desert.glb');
+    const vox = bytes && ctx.parseGLB ? await ctx.parseGLB(bytes.buffer) : await ctx.loadGLB('desert.glb'); // the bytes already fetched: one download, never two
     for (const ex of [-73.6, 73.6]) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 5), new THREE.MeshBasicMaterial({ color: 0x07080c })); d.position.set(ex, 3, 0); g.add(d); } // the tunnels' dark insides
     vox.scene.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = o.name !== 'Sand' && !/Sand/.test(o.parent?.name || ''); } });
     g.add(vox.scene);
+    // the residents who move: each pose is its own mesh at the origin (tools/desert.mjs); stand them where
+    // desert-people.json says, one pose showing, all on one shared material
+    const meta = await fetch('/models/desert-people.json', { signal: AbortSignal.timeout?.(10000) }).then((r) => r.json()).catch(() => []); // without it the ride still goes, just with fewer people
+    const FACE = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
+    let figMat = null;
+    residents = meta.map((m, i) => {
+      const grp = new THREE.Group();
+      grp.position.set(m.x, 0, m.z);
+      grp.rotation.y = FACE[m.face];
+      const poses = [];
+      for (let k = 0; k < m.poses; k++) {
+        const o = vox.scene.getObjectByName(`Fig${i}_${k}`);
+        if (!o) continue;
+        o.traverse((c) => { if (c.isMesh) { figMat ??= c.material; c.material = figMat; } });
+        o.visible = k === 0;
+        grp.add(o);
+        poses.push(o);
+      }
+      g.add(grp);
+      return { ...m, grp, poses, cur: 0 };
+    });
     // the line through it
     for (let x = -D_LEN / 2; x < D_LEN / 2; x += LEN) {
       const r = rail.clone(true);
@@ -293,9 +314,6 @@ export function createWaterExpress(ctx, fun) {
       cap.position.set(0, 3.25, 0.1);
       frame.add(cap);
     });
-    const credit = labelSprite(THREE, 'Photos: Lofi Foundation × Tayaba (lofifoundation.com)', { w: 5.2, color: '#1b2336', bg: 'rgba(255, 253, 246, 0.92)' });
-    credit.position.set(9, 8.3, -6.2);
-    g.add(credit);
     // ---- the village and its borehole (voxels): the pump's water, and the sign of the Foundation's villages
     {
       const bx = 52, bz = -5;
@@ -375,6 +393,23 @@ export function createWaterExpress(ctx, fun) {
       const smoke = Array.from({ length: 6 }, () => { const p = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false })); g.add(p); return p; });
       villageTick = (t) => {
         const f = 0.5 - 0.5 * Math.cos(t * 1.7), up = Math.abs(Math.sin(t * 1.7));
+        // the residents: walkers go to the end of their path, rest, turn and come back, stepping as they go; the rest
+        // flip between their two poses (pumping, pounding, stirring, chatting); the footballers kick when the ball comes
+        for (const r of residents) {
+          const mv = r.move;
+          let pose = 0;
+          if (mv.path) {
+            const [[ax, az], [bx, bz]] = mv.path, len = Math.hypot(bx - ax, bz - az), leg = len / (mv.speed || 0.6), rest = 1.6;
+            const cycle = 2 * (leg + rest), u = (t + (mv.phase || 0) * cycle) % cycle;
+            const out = u < leg + rest, k = out ? Math.min(1, u / leg) : Math.max(0, 1 - (u - leg - rest) / leg);
+            const moving = out ? u < leg : u < 2 * leg + rest;
+            r.grp.position.set(ax + (bx - ax) * k, moving ? Math.abs(Math.sin(t * 9.4)) * 0.03 : 0, az + (bz - az) * k);
+            if (!mv.fixedFace) r.grp.rotation.y = out ? Math.atan2(bx - ax, bz - az) : Math.atan2(ax - bx, az - bz);
+            pose = moving ? Math.floor(t * 3.2) % 2 : 0;
+          } else if (mv.sync) pose = (mv.sync === 'a' ? f < 0.12 : f > 0.88) ? 1 : 0;
+          else if (mv.rate) pose = Math.floor((t + (mv.phase || 0)) * mv.rate * 2) % 2;
+          if (pose !== r.cur && r.poses[pose]) { r.poses[r.cur].visible = false; r.poses[pose].visible = true; r.cur = pose; }
+        }
         ball.position.set(45.1 + f * 3.1, 0.13 + up * 0.7, 4.35 + Math.sin(t * 0.9) * 0.15);
         ball.rotation.set(t * 3, t * 2, 0);
         smoke.forEach((p, i) => { const k = (t * 0.3 + i / smoke.length) % 1; p.position.set(63.2 + Math.sin(i * 2.1) * 0.15 * k + k * 0.4, 0.6 + k * 2.6, -4.2); p.scale.setScalar(0.6 + k * 1.6); p.material.opacity = 0.55 * (1 - k); });
@@ -398,14 +433,40 @@ export function createWaterExpress(ctx, fun) {
   // the desert's voxels are the park's heaviest file (~4.5 MB over the wire): fetch them in the background once the game
   // has settled (on desktops) or someone nears the station, counting the bytes, so boarding seldom waits; when it does,
   // the fade shows how far along it is. The model then loads from the browser's cache.
-  const DESERT_BYTES = 17.1e6; // desert.glb unpacked, for the progress bar when the response is compressed
+  const DESERT_BYTES = 19.6e6; // desert.glb unpacked, for the progress bar when the response is compressed
   let dlGot = 0, prefetch = null, desertLoad = null;
-  const prefetchDesert = () => (prefetch ??= fetch('/models/desert.glb').then(async (r) => {
-    if (!r.ok || !r.body) throw new Error(`desert.glb ${r.status}`);
-    const rd = r.body.getReader();
-    for (;;) { const { done, value } = await rd.read(); if (done) break; dlGot += value.length; }
-    dlGot = DESERT_BYTES;
-  }).catch((e) => { prefetch = null; dlGot = 0; throw e; }));
+  // one fetch, its bytes counted for the bar and handed straight to the parser; a download that stalls
+  // (no bytes for 12 s) is dropped and tried again, twice, so a hiccup never leaves the screen waiting forever
+  const fetchDesert = async () => {
+    for (let attempt = 0; ; attempt++) {
+      const ac = new AbortController();
+      let stall = setTimeout(() => ac.abort(), 12000);
+      try {
+        const r = await fetch('/models/desert.glb', { signal: ac.signal });
+        if (!r.ok || !r.body) throw new Error(`desert.glb ${r.status}`);
+        const total = r.headers.get('content-encoding') ? 0 : +r.headers.get('content-length') || 0;
+        const rd = r.body.getReader(), parts = [];
+        dlGot = 0;
+        for (;;) {
+          const { done, value } = await rd.read();
+          if (done) break;
+          clearTimeout(stall);
+          stall = setTimeout(() => ac.abort(), 12000);
+          parts.push(value);
+          dlGot += value.length * (total ? DESERT_BYTES / total : 1);
+        }
+        const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+        let at = 0;
+        for (const p of parts) { bytes.set(p, at); at += p.length; }
+        dlGot = DESERT_BYTES;
+        return bytes;
+      } catch (e) {
+        if (attempt >= 2) throw e;
+        console.warn('Water Express: retrying the desert', e);
+      } finally { clearTimeout(stall); }
+    }
+  };
+  const prefetchDesert = () => (prefetch ??= fetchDesert().catch((e) => { prefetch = null; dlGot = 0; throw e; }));
   const ensureDesert = () => (desertLoad ??= prefetchDesert().then(buildDesert).catch((e) => { desertLoad = null; throw e; }));
   const loadPct = () => Math.min(99, Math.round((dlGot / DESERT_BYTES) * 100));
 
@@ -432,8 +493,8 @@ export function createWaterExpress(ctx, fun) {
     [-75, 'THE WATER EXPRESS', 'Umerkot, Sindh, Pakistan', 'On the edge of the Thar desert, families walked hours for water.'],
     [-46, 'LOFI × TAYABA', 'H2O Solar Facility', 'Solar pumps, clean taps and certified water: 1,400 people a day here.'],
     [-30, 'H2O WHEELS', '560 rolling water drums', 'A day of carrying water becomes under an hour, mostly for women and girls.'],
-    [-16, 'THE PHOTOS', 'From the Foundation\'s own projects', 'Umerkot, Kharan and Jacobabad: six solar facilities, 65,000 litres a day.'],
-    [36, 'VILLAGE WELLS', 'Ghana, Nigeria and Niger', 'Boreholes by Lofi Foundation: ' + VILLAGES + '.'],
+    [-16, 'THE PHOTOS', 'From the Foundation\'s own projects', 'Umerkot, Kharan and Jacobabad: six solar facilities, 65,000 litres a day. Photos: Lofi Foundation × Tayaba.'],
+    [30, 'VILLAGE WELLS', 'Ghana, Nigeria and Niger', 'Boreholes by Lofi Foundation: ' + VILLAGES + '.'],
     [58, 'YOUR GIFT', '~$250K raised · 12 wells, 2 more nearly done', 'A gift from Lofiland goes straight to the Foundation\'s address.'],
   ];
   let ride = null; // { phase, t, before }
@@ -459,21 +520,29 @@ export function createWaterExpress(ctx, fun) {
     cam.position.set(16.5 - k * 2, 3.4 + k * 0.3, RZ - 4.6); // across the line on the north walk: the train, the platform behind it, the tunnel ahead
     cam.lookAt(Math.max(R.tunnelX - 1, nose - 2), 1.3, RZ);
   };
+  const _look = new THREE.Vector3(), _screen = new THREE.Vector3(60.5, 3.7, -7.5), _tunnel = new THREE.Vector3(67, 1.8, -1); // the village screen and the east tunnel
   const camDesert = (cam) => {
     const x = dTrain.position.x, y = DES[1];
     if (x < -20) { cam.position.set(x + 7, y + 3.4, 5.6); cam.lookAt(x - 5, y + 1.8, -6.5); } // beside the train (between it and the houses), Umerkot and the facility beyond
     else if (x < 30) { cam.position.set(x + 1.5, y + 3.0, 2.6); cam.lookAt(x + 6, y + 4.6, -6.2); } // out of the window, at the photos
     else { // the village, close enough to see what everyone is doing; then the camera stays at its east end and watches
       // the train go into the tunnel, never following it past the mesa into nothing
-      const cx = Math.min(x, 50), k = Math.min(1, Math.max(0, (x - 50) / 16));
-      cam.position.set(cx + 8, y + 6.4, 5.8); // high and ahead, so the engine runs in below the village instead of across it
-      cam.lookAt(Math.min(x + 8, 67), y + 0.9, -4.2 + k * 3.2);
+      // high and ahead, so the engine runs in below the village; from x 44 the eye lifts to the whole LED screen, and
+      // past it, to the tunnel the train is about to enter
+      const ss = (a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      const cx = Math.min(x, 50), toScreen = ss(44, 51), toTunnel = ss(60, 66);
+      cam.position.set(cx + 8, y + 6.4, 5.8 + toTunnel * 1.5);
+      _look.set(x + 8, 0.9, -4.2).lerp(_screen, toScreen).lerp(_tunnel, toTunnel);
+      cam.lookAt(_look.x, y + _look.y, _look.z);
     }
   };
   const camHold = (cam) => { if (!ride) return; if (ride.phase === 'desert') camDesert(cam); else camPark(cam); };
 
   const board = async () => {
-    if (ride || !ctx.isStarted() || fun.games.active || fun.rideRuntime?.active || !engine) return;
+    if (ride || !ctx.isStarted()) return;
+    // never a silent no: say why the train won't take you
+    if (fun.games.active || fun.rideRuntime?.active) { ctx.toast('WATER EXPRESS', 'Finish the game or ride you are on first, then hop aboard.', 4); return; }
+    if (!engine) { ctx.toast('WATER EXPRESS', 'The train is still pulling in. Try again in a moment.', 4); return; }
     ride = { phase: 'board', t: 0, before: { x: player.pos.x, z: player.pos.z, yaw: player.yaw } };
     fun.lock.move = true;
     document.body.classList.add('wx-riding');
@@ -505,15 +574,15 @@ export function createWaterExpress(ctx, fun) {
     ride.phase = 'depart';
     ride.t = 0;
     caption('ALL ABOARD', 'The Water Express', 'From Lofiland to where the gifts become water.');
+    ctx.music?.tour?.(true);
     whoosh();
     await fade(false);
   };
   const finish = async () => {
     await fade(true);
-    goDesert(false);
+    // the scenery steps can fail; handing Lofi back to the player cannot
+    try { goDesert(false); train.position.x = 0; caption(); ctx.music?.tour?.(false); } catch (e) { console.warn('Water Express:', e); }
     fun.camFocus = null;
-    train.position.x = 0;
-    caption();
     ctx.lofi.visible = true;
     player.pos.set(R.crossingX, player.pos.y, R.z + 3.6); // off at the crossing, facing the train
     player.yaw = Math.PI;
@@ -564,6 +633,9 @@ export function createWaterExpress(ctx, fun) {
       boomDown = false;
       if (!ride) { for (const f of flashers) f.lamp.visible = false; return; }
       ride.t += dt;
+      // the watchdog: whatever goes wrong (a throw, a tab left in the background), a ride always moves on and always
+      // ends with Lofi back on the platform, never stuck on a black screen or a train that won't leave
+      if (!ride.ending && ((ride.phase === 'depart' && ride.t > 25) || (ride.phase === 'desert' && ride.t > 150))) { ride.ending = true; finish(); return; }
       if (ride.phase === 'depart') {
         // pull out north: ease away, cross the walk with the lights flashing, into the tunnel
         train.position.x = -0.5 * Math.min(ride.t, 9) ** 2 * 0.42;
@@ -581,7 +653,7 @@ export function createWaterExpress(ctx, fun) {
             ride.t = 0;
             ride.stop = -1;
             fade(false, 600);
-          });
+          }).catch((e) => { console.warn('Water Express:', e); if (ride && !ride.ending) { ride.ending = true; finish(); } });
         }
       } else if (ride.phase === 'desert') {
         const px = dTrain.position.x, slow = (px > -47 && px < -30) || (px > 42 && px < 58) ? 0.5 : 1; // easing past the facility and the village
@@ -591,7 +663,7 @@ export function createWaterExpress(ctx, fun) {
         fun.camFocus = focus;
         const s = STOPS.findLastIndex((st) => dTrain.position.x >= st[0]);
         if (s !== ride.stop) { ride.stop = s; if (s >= 0) caption(...STOPS[s].slice(1)); }
-        if (dTrain.position.x > 68.5 && !ride.leaving2) { ride.leaving2 = true; finish(); }
+        if (dTrain.position.x > 68.5 && !ride.ending) { ride.ending = true; finish(); }
       }
     },
   };

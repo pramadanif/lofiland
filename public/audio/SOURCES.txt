@@ -7,3 +7,4 @@ sfx-item.mp3 <- spaceyyy-cozy-jingles/cozy-jingles/sfx/item-get-bright.wav
 sfx-rare.mp3 <- spaceyyy-cozy-jingles/cozy-jingles/sfx/rare-item-bright.wav
 sfx-timeup.mp3 <- spaceyyy-cozy-jingles/cozy-jingles/sfx/time-up-warm.wav
 sfx-click.mp3 <- anipixels-crisp-cozy-free/.../Buttons/boop_up_01.ogg
+music-desert.mp3 <- opengameart.org/content/desert-theme-0 (desertvibes.mp3, Tarush Singhal, CC0)

@@ -224,12 +224,15 @@ function buildProps() {
   // moustache. Boys in plain kameez, girls in printed dresses; the Tayaba volunteer in a navy shirt and yellow vest.
   const SKIN = [0x8a5a3a, 0x6e4428, 0x9a6a46, 0x5a3820, 0x4a2e1a].map(rgb);
   const DARK = rgb(0x1a1210);
-  const person = (x, z, face, o) => {
+  // person() draws into the shared grid at (x, z), or, for a resident who moves, into its own grid at the origin
+  // facing +z (the ride places and turns it). Poses for the flipbook: step (+1/-1: which leg is forward), pumpDown,
+  // poundUp, kick.
+  const person = (x, z, face, o, grid = pg) => {
     const s = o.kid ? 0.72 : 1, cx = MP(x), cz = MP(z);
     const put = (lx, y, lz, c) => {
       const X = Math.round(lx * s), Y = Math.round(y * s), Z = Math.round(lz * s);
       const [dx, dz] = face === 0 ? [X, Z] : face === 1 ? [-X, -Z] : face === 2 ? [Z, -X] : [-Z, X];
-      pg.set(cx + dx, Y, cz + dz, c);
+      grid.set(cx + dx, Y, cz + dz, c);
     };
     const fill = (x0, x1, y0, y1, z0, z1, f) => { for (let lx = x0; lx <= x1; lx++) for (let y = y0; y <= y1; y++) for (let lz = z0; lz <= z1; lz++) put(lx, y, lz, typeof f === 'function' ? f(lx, y, lz) : f); };
     const skin = SKIN[o.skin ?? 0], cloth = rgb(o.cloth), low = rgb(o.legs ?? o.cloth);
@@ -241,13 +244,15 @@ function buildProps() {
     const shin = (y) => (o.shorts && y <= 5 ? skin : low);
     // feet and legs (or the long kameez / the skirt over them): standing, sitting with the knees forward, or kicking
     if (o.sit) {
-      for (const [a, b] of [[-3, -1], [0, 2]]) { fill(a, b, 5, 6, -1, 5, low); fill(a, b, 1, 4, 4, 5, shin); fill(a, b, 0, 0, 4, 7, DARK); }
+      for (const [a, b] of [[-3, -1], [0, 2]]) { fill(a, b, 5, 6, -1, 5, low); fill(a, b, 1, 4, 4, 5, (lx, y) => shin(y)); fill(a, b, 0, 0, 4, 7, DARK); }
     } else {
-      fill(-3, -1, 0, 0, -1, 2, DARK); fill(-3, -1, 1, 9 - sq, -1, 0, shin);
+      // a leg swung by sh (-1..1): the foot furthest out, the hip in place
+      const leg = (a, b, sh) => { const top = 9 - sq; for (let y = 0; y <= top; y++) { const d = Math.round(sh * 2 * (top - y) / top); if (y === 0) fill(a, b, 0, 0, -1 + d, 2 + d, DARK); else fill(a, b, y, y, -1 + d, d, shin(y)); } };
+      leg(-3, -1, o.step || 0);
       if (o.kick) for (let t = 0; t <= 8; t++) { const lz = Math.round(t * 0.75); fill(0, 2, 9 - t, 9 - t, lz - 1, lz, t >= 7 ? DARK : shin(9 - t)); }
-      else { fill(0, 2, 0, 0, -1, 2, DARK); fill(0, 2, 1, 9 - sq, -1, 0, shin); }
+      else leg(0, 2, -(o.step || 0));
     }
-    if (o.dress && !o.sit) { fill(-5, 4, 1, 3, -3, 2, dress); fill(-4, 3, 4, 9 - sq, -2, 1, dress); }
+    if (o.dress && !o.sit) { const sw = o.step ? 1 : 0; fill(-5, 4, 1, 3, -3 - sw, 2 + sw, dress); fill(-4, 3, 4, 9 - sq, -2, 1, dress); } // a stride flares the hem
     else if (o.dress) fill(-4, 3, 5, 7, -2, 6, dress); // a wrapper over the knees
     else if (o.kameez) fill(-4, 3, 5 - sq, 9 - sq, -2, 1, dress);
     // the body
@@ -258,14 +263,19 @@ function buildProps() {
     const sleeve = (y, k) => (o.bangles && (k ?? y) % 2 === 0 && (k ?? y) < 15 ? rgb(0xf4f2ea) : o.bangles && (k ?? y) < 15 ? rgb(0xc8c2b4) : o.vest ? rgb(0x1f2a4a) : dress(0, y, 0));
     if (o.arms === 'forward') for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 19 - sq, -1, 0, sleeve(18)); for (let k = 1; k <= 6; k++) put(lx, 16 - sq, k, k >= 5 ? skin : sleeve(16, 10 + k)); }
     else if (o.arms === 'cup') for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 19 - sq, -1, 0, sleeve(18)); for (let k = 1; k <= 4; k++) put(lx + (lx < 0 ? 2 : -2) * (k > 2 ? 1 : 0), 15 - sq - (k > 2 ? 1 : 0), k, k >= 3 ? skin : sleeve(15, 10 + k)); }
-    else if (o.arms === 'high') for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 19 - sq, -1, 0, sleeve(18)); for (let k = 1; k <= 6; k++) put(lx, 18 - sq, k, k >= 5 ? skin : sleeve(18)); } // working a pump handle
+    else if (o.arms === 'high') for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 19 - sq, -1, 0, sleeve(18)); for (let k = 1; k <= 6; k++) put(lx, 18 - sq - (o.pumpDown ? Math.round(k * 0.6) : 0), k, k >= 5 ? skin : sleeve(18)); } // working a pump handle (pumpDown: the stroke)
     else if (o.arms === 'head') for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 25 - sq, -1, 0, (a, y) => (y >= 24 - sq ? skin : sleeve(y))); } // both hands up, steadying a load on the head
     else if (o.arms === 'pound') { // both hands on a pestle in front, raised
-      for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 19 - sq, -1, 0, sleeve(18)); for (let k = 1; k <= 2; k++) put(lx + (lx < 0 ? k : -k), 19 - sq + k, k, sleeve(19)); }
-      fill(-2, 1, 20 - sq, 22 - sq, 3, 3, skin);
-      fill(-1, 0, 4, 31 - sq, 4, 4, (lx, y) => jit(rgb(0x8a6a44), y % 5 ? 1 : 0.85));
+      const up = o.poundUp ? 5 : 0; // the pestle lifted out of the mortar, or driven down into it
+      for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 19 - sq, -1, 0, sleeve(18)); for (let k = 1; k <= 2; k++) put(lx + (lx < 0 ? k : -k), 19 - sq + k + Math.round((up * k) / 3), k, sleeve(19)); }
+      fill(-2, 1, 20 - sq + up, 22 - sq + up, 3, 3, skin);
+      fill(-1, 0, 4 + up, 31 - sq + up, 4, 4, (lx, y) => jit(rgb(0x8a6a44), y % 5 ? 1 : 0.85));
     }
-    else for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 12 - sq, 19 - sq, -1, 0, (a, y) => sleeve(y)); fill(lx, lx, 10 - sq, 11 - sq, -1, 0, skin); }
+    else for (const lx of [-6, -5, 4, 5]) { // at the sides, swinging against the legs on a stride
+      const sw = o.step ? (lx < 0 ? -o.step : o.step) : 0;
+      fill(lx, lx, 16 - sq, 19 - sq, -1, 0, (a, y) => sleeve(y));
+      for (let y = 10 - sq; y <= 15 - sq; y++) { const d = Math.round((sw * (16 - sq - y)) / 3); fill(lx, lx, y, y, -1 + d, d, y <= 11 - sq ? skin : sleeve(y)); }
+    }
     // the head: a face with two eyes, a mouth, and the elder's white moustache
     const H0 = 20 - sq;
     fill(-3, 2, H0, H0 + 5, -3, 2, skin);
@@ -295,6 +305,16 @@ function buildProps() {
       const c = rgb(o.cap);
       fill(-3, 2, H0 + 5, H0 + 7, -3, 2, (lx, y, lz) => (y === H0 + 6 && mod(lx + lz, 3) === 0 ? rgb(0xf4d050) : y === H0 + 5 ? jit(c, 0.8) : c));
     } else fill(-3, 2, H0 + 5, H0 + 6, -3, 2, (lx, y, lz) => (lz === 2 && y === H0 + 5 ? skin : DARK)), fill(-3, 2, H0 + 2, H0 + 5, -3, -3, DARK); // hair
+    if (o.wheel) { // her H2O Wheel rolling ahead of her: the green drum across the way, its U-frame up to her hands
+      const C = 16, Rw = 4.5;
+      for (let lx = -4; lx <= 3; lx++) for (let y = 0; y <= 9; y++) for (let lz = C - 5; lz <= C + 5; lz++) {
+        const r2 = (y - Rw) ** 2 + (lz - C) ** 2;
+        if (r2 > Rw * Rw) continue;
+        put(lx, y, lz, lx === 3 && r2 < 4 ? rgb(0xf4f6fa) : jit(GREEN[mod(lx, 3) === 0 ? 1 : 0], 0.95 + rand3(lx, y, lz, 21) * 0.08));
+      }
+      for (const lx of [-5, 4]) for (let k = 0; k <= 14; k++) { const f = k / 14; put(lx, Math.round(4.5 + f * 10.5), Math.round(C - f * 9.5), FRAME); }
+      fill(-5, 4, 15, 15, 6, 7, FRAME);
+    }
     if (o.carry) { // a load on the head: a yellow jerrycan, or a basin of water
       const top = H0 + (o.wrap ? 10 : 7) + 1;
       if (o.carry === 'can') { fill(-2, 2, top, top + 5, -2, 1, (lx, y) => jit(rgb(0xf2c230), y === top + 5 ? 0.85 : 1)); fill(1, 1, top + 6, top + 6, -1, -1, rgb(0xe0402a)); fill(-2, -1, top + 6, top + 6, -1, 0, rgb(0xd8a820)); }
@@ -302,58 +322,68 @@ function buildProps() {
     }
     if (o.baby) { fill(2, 5, 13, 17, 2, 4, rgb(0xe8dcc4)); fill(2, 5, 18, 21, 2, 4, SKIN[2]); fill(2, 5, 22, 22, 2, 4, DARK); }
   };
-  // Umerkot: women rolling H2O Wheels home (in front of each, her wheel), children at the taps, an elder, the volunteer
+  // ---- the residents who move: each is built at the origin in its own grid, one grid per pose, and the ride places it,
+  // walks it along its path (turning at the ends) or flips its poses: path [[x0, z0], [x1, z1]] with speed (m/s);
+  // rate (pose flips a second) and phase; sync 'a'/'b' kicks with the football at either end; fixedFace keeps its facing
+  const figs = [];
+  const fig = (x, z, face, o, alt, move = {}) => {
+    const poses = [o, alt && { ...o, ...alt }].filter(Boolean).map((p) => { const gr = new VoxelGrid(); person(0, 0, 0, p, gr); return gr; });
+    figs.push({ x, z, face, poses: poses.length, move, grids: poses });
+  };
+  const WALK = [{ step: 1 }, { step: -1 }];
+  const walker = (path, o, move = {}) => fig(path[0][0], path[0][1], 0, { ...o, ...WALK[0] }, WALK[1], { path, speed: 0.6, ...move });
+  // Umerkot: women rolling H2O Wheels along the track, children at the taps, an elder with his wheel, the volunteer
   const WOMEN = [
     { cloth: 0xe0306a, print: 0x2aa860, dupatta: 0xf0a020, dupattaDot: 0xe0306a, skin: 1 },
     { cloth: 0x1f6a7a, print: 0xe8d070, dupatta: 0x1a2350, dupattaDot: 0xd0d8f0, skin: 0 },
     { cloth: 0x2a2a5a, print: 0xc0283a, dupatta: 0x22285a, dupattaDot: 0xf4f4f4, skin: 2, baby: 1 },
   ];
-  [[-46.5, -3.2], [-30.2, 4.4], [-55, 4.2]].forEach(([x, z], i) => { person(x, z, i === 0 ? 2 : 3, { ...WOMEN[i], dress: 1, bangles: 1, arms: 'forward' }); wheel(x + (i === 0 ? 1.3 : -1.3), z, i === 0 ? 3 : 2); });
-  person(-40.2, -6.2, 2, { kid: 1, squat: 1, cloth: 0x8a7a50, legs: 0x8a7a50, kameez: 1, arms: 'cup', skin: 1 }); // boys at the taps
-  person(-37.8, -6.2, 0, { kid: 1, cloth: 0xe6d4a8, legs: 0x8a6a5a, kameez: 1, arms: 'cup', skin: 2 });
-  person(-35.6, -6.2, 3, { kid: 1, squat: 1, cloth: 0x6a7a3a, legs: 0x6a7a3a, kameez: 1, arms: 'cup', skin: 0 });
-  person(-42.6, -5.0, 0, { kid: 1, cloth: 0x3a58c0, print: 0xf0c040, dress: 1, bangles: 1, skin: 1 }); // girls waiting with pots
-  person(-41.8, -4.7, 0, { kid: 1, cloth: 0xe05a8a, print: 0x2a8a5a, dress: 1, skin: 3 });
-  person(-33.4, -5.0, 3, { kid: 1, cloth: 0x2a9a8a, print: 0xf06a40, dress: 1, bangles: 1, skin: 2 });
-  person(-49.6, -6.6, 0, { cloth: 0xf2f0e8, legs: 0xf2f0e8, kameez: 1, cap: 0xe06a2a, moustache: 1, skin: 1 }); // the elder by his wheel
-  wheel(-48.3, -6.2, 3, 1);
-  person(-33.0, -9.6, 0, { cloth: 0x1f2a4a, legs: 0x1f2a4a, vest: 1, skin: 2 }); // the Tayaba volunteer
-  person(-61, 7.3, 1, { cloth: 0xc0283a, print: 0xf0c040, dupatta: 0xf4f4f4, dupattaDot: 0xc0283a, dress: 1, bangles: 1, skin: 2 });
-  person(-52, 7.4, 0, { cloth: 0xe8e2d0, legs: 0xe8e2d0, kameez: 1, cap: 0x2a3a8a, skin: 3 });
+  [[[-54, -3.2], [-47.6, -3.2]], [[-36, 4.4], [-27.6, 4.4]], [[-62.5, 4.2], [-52.6, 4.2]]].forEach((path, i) =>
+    walker(path, { ...WOMEN[i], dress: 1, bangles: 1, arms: 'forward', wheel: 1 }, { speed: 0.55, phase: i * 0.31 }));
+  walker([[-56, -6.6], [-50.6, -6.6]], { cloth: 0xf2f0e8, legs: 0xf2f0e8, kameez: 1, cap: 0xe06a2a, moustache: 1, skin: 1, arms: 'forward', wheel: 1 }, { speed: 0.4, phase: 0.6 }); // the elder
+  fig(-40.2, -6.2, 2, { kid: 1, squat: 1, cloth: 0x8a7a50, legs: 0x8a7a50, kameez: 1, arms: 'cup', skin: 1 }, { arms: 'forward' }, { rate: 0.7 }); // boys at the taps
+  fig(-37.8, -6.2, 0, { kid: 1, cloth: 0xe6d4a8, legs: 0x8a6a5a, kameez: 1, arms: 'cup', skin: 2 }, { arms: 'forward' }, { rate: 0.6, phase: 0.4 });
+  fig(-35.6, -6.2, 3, { kid: 1, squat: 1, cloth: 0x6a7a3a, legs: 0x6a7a3a, kameez: 1, arms: 'cup', skin: 0 }, { arms: 'forward' }, { rate: 0.8, phase: 0.9 });
+  fig(-42.6, -5.0, 0, { kid: 1, cloth: 0x3a58c0, print: 0xf0c040, dress: 1, bangles: 1, skin: 1 }, { arms: 'forward' }, { rate: 0.4 }); // girls waiting with pots, chatting
+  fig(-41.8, -4.7, 0, { kid: 1, cloth: 0xe05a8a, print: 0x2a8a5a, dress: 1, skin: 3 }, { arms: 'forward' }, { rate: 0.4, phase: 1.2 });
+  fig(-33.4, -5.0, 3, { kid: 1, cloth: 0x2a9a8a, print: 0xf06a40, dress: 1, bangles: 1, skin: 2 }, { arms: 'forward' }, { rate: 0.5, phase: 0.3 });
+  fig(-33.0, -9.6, 0, { cloth: 0x1f2a4a, legs: 0x1f2a4a, vest: 1, skin: 2 }, { arms: 'forward' }, { rate: 0.3 }); // the Tayaba volunteer, showing the way
+  fig(-61, 7.3, 1, { cloth: 0xc0283a, print: 0xf0c040, dupatta: 0xf4f4f4, dupattaDot: 0xc0283a, dress: 1, bangles: 1, skin: 2 }, { arms: 'forward' }, { rate: 0.45 });
+  fig(-52, 7.4, 0, { cloth: 0xe8e2d0, legs: 0xe8e2d0, kameez: 1, cap: 0x2a3a8a, skin: 3 }, { arms: 'forward' }, { rate: 0.35, phase: 0.8 });
   // ---- the village wells (Ghana, Nigeria, Niger) and the life round them. Women in wax prints and geles, men in
   // dashikis and kufi caps, children in shorts and T-shirts
-  person(50.45, -5.0, 2, { cloth: 0xf07a1a, wax: 0x1a3a9a, dress: 1, wrap: 0x1a3a9a, wrapDot: 0xf07a1a, arms: 'high', skin: 4 }); // pumping
-  person(52.0, -3.25, 1, { kid: 1, squat: 1, cloth: 0xe0283a, legs: 0x1a2a5a, shorts: 1, arms: 'cup', skin: 3 }); // filling a can at the spout
-  person(55.6, -2.6, 2, { cloth: 0x2aa860, wax: 0xffd25a, dress: 1, wrap: 0xffd25a, wrapDot: 0x2aa860, arms: 'head', carry: 'can', skin: 3 }); // home with water
-  person(48.9, -2.4, 3, { cloth: 0x8a2aa0, wax: 0xffd25a, dress: 1, wrap: 0x8a2aa0, wrapDot: 0xffd25a, arms: 'head', carry: 'basin', skin: 4 });
-  person(47.6, -2.6, 3, { kid: 1, cloth: 0x2ab0d8, legs: 0x2ab0d8, dress: 1, arms: 'head', carry: 'can', skin: 3 });
+  fig(50.45, -5.0, 2, { cloth: 0xf07a1a, wax: 0x1a3a9a, dress: 1, wrap: 0x1a3a9a, wrapDot: 0xf07a1a, arms: 'high', skin: 4 }, { pumpDown: 1 }, { rate: 1.3 }); // pumping
+  fig(52.0, -3.25, 1, { kid: 1, squat: 1, cloth: 0xe0283a, legs: 0x1a2a5a, shorts: 1, arms: 'cup', skin: 3 }, { arms: 'forward' }, { rate: 0.6 }); // filling a can at the spout
+  walker([[54.5, -2.6], [61, -2.6]], { cloth: 0x2aa860, wax: 0xffd25a, dress: 1, wrap: 0xffd25a, wrapDot: 0x2aa860, arms: 'head', carry: 'can', skin: 3 }, { speed: 0.65 }); // home with water
+  walker([[49.5, -2.4], [41.8, -2.4]], { cloth: 0x8a2aa0, wax: 0xffd25a, dress: 1, wrap: 0x8a2aa0, wrapDot: 0xffd25a, arms: 'head', carry: 'basin', skin: 4 }, { speed: 0.55, phase: 0.2 });
+  walker([[48.2, -2.9], [40.5, -2.9]], { kid: 1, cloth: 0x2ab0d8, legs: 0x2ab0d8, dress: 1, arms: 'head', carry: 'can', skin: 3 }, { speed: 0.55, phase: 0.2 });
   // pounding fufu: a wooden mortar between two women, a pestle each
   cyl(57.6, 0, -4.0, 0.36, 0.55, (a, b, t, R) => (t === M(0.55) - 1 && a * a + b * b < (R - 1) ** 2 ? rgb(0xf0e8d0) : jit(rgb(0x7a5432), t % 2 ? 1 : 0.9)));
-  person(56.92, -4.0, 2, { cloth: 0xe0283a, wax: 0x1a1a1a, dress: 1, wrap: 0xe0283a, wrapDot: 0x1a1a1a, arms: 'pound', skin: 1 });
-  person(58.28, -4.0, 3, { cloth: 0x1a6ae0, wax: 0xf4f4f4, dress: 1, wrap: 0xf4f4f4, wrapDot: 0x1a6ae0, arms: 'pound', skin: 4 });
+  fig(56.92, -4.0, 2, { cloth: 0xe0283a, wax: 0x1a1a1a, dress: 1, wrap: 0xe0283a, wrapDot: 0x1a1a1a, arms: 'pound', skin: 1 }, { poundUp: 1 }, { rate: 0.9 });
+  fig(58.28, -4.0, 3, { cloth: 0x1a6ae0, wax: 0xf4f4f4, dress: 1, wrap: 0xf4f4f4, wrapDot: 0x1a6ae0, arms: 'pound', skin: 4 }, { poundUp: 1 }, { rate: 0.9, phase: 0.555 }); // in turn
   // cooking on three stones, a black pot on the fire
   for (const [dx, dz] of [[-0.25, -0.15], [0.25, -0.15], [0, 0.25]]) ball(63.2 + dx, 0.1, -4.2 + dz, 0.14, rgb(0x6a6660));
   box(63.05, 0, -4.35, 63.35, 0.12, -4.05, rgb(0xe0602a));
   cyl(63.2, 0.2, -4.2, 0.3, 0.35, rgb(0x22201e));
-  person(62.35, -4.2, 2, { cloth: 0xffb02a, wax: 0x6a1a1a, dress: 1, wrap: 0x6a1a1a, wrapDot: 0xffb02a, squat: 1, arms: 'cup', skin: 3 });
+  fig(62.35, -4.2, 2, { cloth: 0xffb02a, wax: 0x6a1a1a, dress: 1, wrap: 0x6a1a1a, wrapDot: 0xffb02a, squat: 1, arms: 'cup', skin: 3 }, { arms: 'forward' }, { rate: 0.8 }); // stirring
   // two men at oware on low stools, in the neem's shade
   tree(43.3, -7.8, 1.05);
   for (const sx of [42.4, 44.2]) box(sx - 0.25, 0, -5.45, sx + 0.25, 0.42, -4.95, rgb(0x6a4a2a));
   box(42.95, 0, -5.3, 43.65, 0.5, -5.1, rgb(0x5a3a22));
   box(42.9, 0.5, -5.45, 43.7, 0.62, -4.95, rgb(0xa0703a));
   for (let k = 0; k < 6; k++) for (const dz of [-0.13, 0.13]) box(42.98 + k * 0.12, 0.6, -5.2 + dz - 0.04, 43.06 + k * 0.12, 0.62, -5.2 + dz + 0.04, rgb(0x3a2414));
-  person(42.4, -5.2, 2, { cloth: 0x1a5a3a, trim: 0xf0c040, sit: 1, cap: 0xf0c040, skin: 4 });
-  person(44.2, -5.2, 3, { cloth: 0xf4f0e6, legs: 0xf4f0e6, trim: 0x1a3a9a, sit: 1, cap: 0x1a3a9a, moustache: 1, skin: 3 });
+  fig(42.4, -5.2, 2, { cloth: 0x1a5a3a, trim: 0xf0c040, sit: 1, cap: 0xf0c040, skin: 4 }, { arms: 'forward' }, { rate: 0.3 }); // sowing seeds, in turn
+  fig(44.2, -5.2, 3, { cloth: 0xf4f0e6, legs: 0xf4f0e6, trim: 0x1a3a9a, sit: 1, cap: 0x1a3a9a, moustache: 1, skin: 3 }, { arms: 'forward' }, { rate: 0.3, phase: 1.66 });
   // children at football by the line, a stick goal
-  person(44.6, 4.3, 2, { kid: 1, cloth: 0xffd25a, legs: 0x1a3a9a, shorts: 1, kick: 1, skin: 4 });
-  person(48.6, 4.5, 3, { kid: 1, cloth: 0x2aa860, legs: 0xf4f4f4, shorts: 1, skin: 3 });
-  person(50.4, 4.2, 3, { kid: 1, cloth: 0xe0283a, legs: 0x1a1a1a, shorts: 1, arms: 'forward', skin: 1 });
+  fig(44.6, 4.3, 2, { kid: 1, cloth: 0xffd25a, legs: 0x1a3a9a, shorts: 1, skin: 4 }, { kick: 1 }, { sync: 'a' }); // the ball goes back and forth between these two
+  fig(48.6, 4.5, 3, { kid: 1, cloth: 0x2aa860, legs: 0xf4f4f4, shorts: 1, skin: 3 }, { kick: 1 }, { sync: 'b' });
+  fig(50.4, 4.2, 3, { kid: 1, cloth: 0xe0283a, legs: 0x1a1a1a, shorts: 1, arms: 'forward', skin: 1, step: 1 }, { step: -1 }, { path: [[50.4, 3.6], [50.4, 4.9]], speed: 0.5, fixedFace: 1 }); // in goal, stepping across it
   for (const gz of [3.2, 5.2]) box(51.1, 0, gz - 0.06, 51.22, 1.1, gz + 0.06, rgb(0x8a6a44));
   box(51.1, 1.04, 3.14, 51.22, 1.16, 5.26, rgb(0x8a6a44));
   // the rest of the day: by the huts, a man with his goats, a girl and her baby brother
-  person(46, 7.2, 1, { cloth: 0xe06a2a, wax: 0x2a1a6a, dress: 1, wrap: 0xe06a2a, wrapDot: 0x2a1a6a, baby: 1, skin: 1 });
-  person(44.5, 7.4, 1, { kid: 1, cloth: 0xffd25a, legs: 0x1a1a3a, shorts: 1, skin: 3 });
-  person(59.2, 3.2, 3, { cloth: 0x3a78e0, legs: 0x1a1a3a, trim: 0xf4f4f4, cap: 0xf4f4f4, skin: 4 });
+  walker([[44.5, 6.5], [52, 6.5]], { cloth: 0xe06a2a, wax: 0x2a1a6a, dress: 1, wrap: 0xe06a2a, wrapDot: 0x2a1a6a, baby: 1, skin: 1 }, { speed: 0.45, phase: 0.5 });
+  walker([[43.2, 6.8], [50.7, 6.8]], { kid: 1, cloth: 0xffd25a, legs: 0x1a1a3a, shorts: 1, skin: 3 }, { speed: 0.45, phase: 0.5 });
+  walker([[59.2, 1.9], [59.2, 5.4]], { cloth: 0x3a78e0, legs: 0x1a1a3a, trim: 0xf4f4f4, cap: 0xf4f4f4, skin: 4 }, { speed: 0.4 }); // minding the goats
   // goats and chickens
   const goat = (x, z, f, c) => {
     const [ux, uz] = f ? [1, 0] : [-1, 0], C = rgb(c);
@@ -382,7 +412,7 @@ function buildProps() {
   box(55.2, 1.84, 6.54, 59.0, 1.87, 6.58, rgb(0xe8e8e8));
   [[55.5, 0xe0283a, 0xffd25a], [56.3, 0x1a3a9a, 0xf07a1a], [57.2, 0x2aa860, 0xf4f4f4], [58.1, 0x8a2aa0, 0xffd25a]].forEach(([lx, a, b2]) =>
     box(lx, 1.1, 6.54, lx + 0.7, 1.84, 6.6, (x, y) => (mod(x + y, 4) < 2 ? rgb(a) : rgb(b2))));
-  return { props: g, people: pg };
+  return { props: g, people: pg, figs };
 }
 
 export function buildDesert() {
