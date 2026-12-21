@@ -7,9 +7,9 @@
 //   3. He turns back to his computer and draws a park: Lofiland, with the
 //      Well of Light in the middle and every ride round it (the coaster, the
 //      Glow Wheel, the Big Top, the arcade and the six Mystic Games caves),
-//      then how it runs on Sui (free to play, scores on chain, every light
-//      for Lofi Foundation's clean water), then calls the Flurry in a group
-//      chat to build it. The camera pushes into the grand-opening invite and
+//      then how it runs on Sui (free to play, scores replayed and put on
+//      chain, real gifts to Lofi Foundation on mainnet, your Mystic Yeti worn
+//      by Lofi), then calls the Flurry in a group chat to build it. The camera pushes into the grand-opening invite and
 //      the prologue whites out onto Lofiland.
 // The news is a second small set, rendered into the TV every frame.
 import { tone } from './fun/audio.js';
@@ -56,12 +56,15 @@ const PLAN = [
   ['Yeti Kart', '🏎️', 860, 160],
 ];
 const CHAT = [
-  [0.0, 'LOFI', 'Flurry! Families in Sindh still walk hours every day for water 💧'],
-  [1.6, 'LOFI', "Let's build Lofiland: a park where every game helps light the Well of Light 🎢"],
-  [2.9, 'MINTY', "a WHOLE theme park?? I'm in 🥶"],
-  [3.8, 'ROSIE', 'Rides in the caves and a Big Top in the middle!'],
-  [4.8, 'HONEY', '12 Days of Flurry, one big Well of Light ✨'],
-  [5.7, 'LILAC', "let's gooo"],
+  [0.0, 'LOFI', 'gm Flurry ☀️ Families in Sindh still walk hours every day just for water.'],
+  [1.5, 'LOFI', "So we're building Lofiland: a theme park on Sui where every light on the Well stands for clean water 💧"],
+  [3.1, 'MINTY', "a WHOLE theme park?? 🥶 I'm in"],
+  [4.1, 'ROSIE', 'can my Mystic Yeti come? 👀'],
+  [5.1, 'LOFI', 'Your yeti becomes your Lofi in there. Fur, hat, the lot 😎'],
+  [6.3, 'HONEY', 'and gifts go straight to Lofi Foundation. Real SUI, nobody holds it 🙏'],
+  [7.4, 'LILAC', 'free to play, no wallet, gas on us? say less 🏃'],
+  [8.4, 'MINTY', 'I call the Devil’s Drop 😈🎢'],
+  [9.4, 'LOFI', 'See you at the Well. We are all Lofi ❄️'],
 ];
 const FRIEND = { MINTY: '#46c2b4', ROSIE: '#e486b0', HONEY: '#e0a050', LILAC: '#9a7ae0' };
 // pixel portraits for the chat: fur, face, background, hat?
@@ -496,18 +499,19 @@ export function createCinematic(ctx) {
       g.fillStyle = '#fff'; g.font = 'bold 34px system-ui, sans-serif'; g.fillText('Lofiland on Sui', 40, 130);
       g.font = '20px system-ui, sans-serif'; g.fillText('A theme park where every light stands for clean water', 40, 162);
       const cards = [
-        ['🎟️', 'Free to play', 'No wallet needed. Sign in with Google when you want to keep things.'],
-        ['🏆', 'Scores on Sui', 'Every run is replayed by the game, then posted to its board on chain.'],
-        ['💧', 'The Well of Light', 'Every light goes to Lofi Foundation: 12 wells, 25,000+ people so far.'],
+        ['🎟️', 'Free to play', 'No wallet needed. Sign in with Google when you want to; gas is on us.'],
+        ['🏆', 'Scores on Sui', 'Every run is replayed by the server, then posted to its board on chain.'],
+        ['💧', 'Real gifts', 'Real SUI on mainnet, straight to Lofi Foundation.'],
+        ['🐾', 'Your Mystic Yeti', 'Hold one and Lofi wears it, all over the park.'],
       ];
       cards.forEach(([icon, title, line], i) => {
         if (i > k * 1.6) return;
-        const x = 40 + i * 320;
-        g.fillStyle = '#f2f6fb'; rr(g, x, 206, 296, 186, 14); g.fill();
-        g.font = '40px system-ui, sans-serif'; g.fillText(icon, x + 22, 260);
-        g.fillStyle = '#1b2336'; g.font = 'bold 24px system-ui, sans-serif'; g.fillText(title, x + 22, 302);
+        const x = 40 + i * 240;
+        g.fillStyle = '#f2f6fb'; rr(g, x, 206, 224, 186, 14); g.fill();
+        g.font = '40px system-ui, sans-serif'; g.fillText(icon, x + 20, 260);
+        g.fillStyle = '#1b2336'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText(title, x + 20, 302);
         g.fillStyle = '#5b6884'; g.font = '16px system-ui, sans-serif';
-        wrapText(g, line, 250).forEach((l, j) => g.fillText(l, x + 22, 330 + j * 22));
+        wrapText(g, line, 186).forEach((l, j) => g.fillText(l, x + 20, 330 + j * 22));
       });
       // the Well of Light filling up as the plan comes together
       const fill = Math.min(1, Math.max(0, (k - 1.2) / 2.4));
@@ -517,10 +521,6 @@ export function createCinematic(ctx) {
       g.fillStyle = '#1b2336'; g.font = 'bold 18px system-ui, sans-serif'; g.fillText(`✦ ${Math.round(fill * 100)} lights`, 56, 474);
     } else if (mode === 'chat') {
       g.fillStyle = '#eef3fa'; g.fillRect(0, 0, 1024, 582);
-      g.fillStyle = '#1f7fc0'; g.fillRect(0, 0, 1024, 76);
-      drawAvatar(g, 'LOFI', 52, 38, 26);
-      g.fillStyle = '#fff'; g.font = 'bold 26px system-ui, sans-serif'; g.fillText('The Flurry 🥶', 92, 34);
-      g.font = '17px system-ui, sans-serif'; g.fillStyle = '#d6e8fb'; g.fillText('Lofi, Minty, Rosie, Honey, Lilac', 92, 60);
       // the messages shown so far, plus "typing…" just before each friend's reply
       const items = [];
       for (const [at, who, text] of CHAT) {
@@ -553,6 +553,11 @@ export function createCinematic(ctx) {
       });
       g.fillStyle = '#fff'; g.fillRect(0, 522, 1024, 60);
       g.fillStyle = '#8a93a8'; g.font = '20px system-ui, sans-serif'; g.fillText('Message the Flurry…', 30, 559);
+      // the group's header, over the messages as they scroll up under it
+      g.fillStyle = '#1f7fc0'; g.fillRect(0, 0, 1024, 76);
+      drawAvatar(g, 'LOFI', 52, 38, 26);
+      g.fillStyle = '#fff'; g.font = 'bold 26px system-ui, sans-serif'; g.fillText('The Flurry 🥶', 92, 34);
+      g.font = '17px system-ui, sans-serif'; g.fillStyle = '#d6e8fb'; g.fillText('Lofi, Minty, Rosie, Honey, Lilac', 92, 60);
     } else if (mode === 'poster') {
       const grad = g.createLinearGradient(0, 0, 0, 582); grad.addColorStop(0, '#2c5ea8'); grad.addColorStop(1, '#0f2448');
       g.fillStyle = grad; g.fillRect(0, 0, 1024, 582);
@@ -561,8 +566,8 @@ export function createCinematic(ctx) {
       g.fillStyle = '#e0283a'; rr(g, 362, 50, 300, 44, 8); g.fill();
       g.fillStyle = '#fff'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText("YOU'RE INVITED", 512, 80);
       g.fillStyle = '#ffd25a'; g.font = 'bold 84px "Pixelify Sans", system-ui'; g.fillText('LOFILAND', 512, 190);
-      g.fillStyle = '#fff'; g.font = 'bold 34px "Pixelify Sans", system-ui'; g.fillText('Grand opening · 12 Days of Flurry · Dec 13–24', 512, 248);
-      g.fillStyle = '#bfefff'; g.font = '28px system-ui, sans-serif'; g.fillText('🎢 Rides, games and a Big Top, free to play', 512, 312);
+      g.fillStyle = '#fff'; g.font = 'bold 34px "Pixelify Sans", system-ui'; g.fillText('Grand opening · now open to everyone', 512, 248);
+      g.fillStyle = '#bfefff'; g.font = '28px system-ui, sans-serif'; g.fillText('🎢 Rides, games and a Big Top, free to play on Sui', 512, 312);
       g.fillStyle = '#e8f1ff'; g.font = '24px system-ui, sans-serif'; g.fillText('💧 Every light on the Well stands for clean water', 512, 356);
       g.fillStyle = '#2aa860'; rr(g, 312, 420, 400, 62, 31); g.fill();
       g.fillStyle = '#fff'; g.font = 'bold 26px system-ui, sans-serif'; g.fillText('✓ Park opening · 5 going', 512, 461);
@@ -584,7 +589,7 @@ export function createCinematic(ctx) {
     [33.0, [0.62, 1.72, -1.9], [0.48, 1.7, -1.78], [-0.6, 1.62, -0.95], [-0.6, 1.62, -0.95]],
     [35.0, [-0.6, 1.6, -0.84], [-0.6, 1.58, -1.0], SCREEN, SCREEN], // a gentle push in: the whole screen stays in frame
   ];
-  const END = 44.6;
+  const END = 49.6;
   const CUES = [
     [0.4, "Lofi's Den · a few days before the Flurry"],
     [6.1, ''],
@@ -595,7 +600,7 @@ export function createCinematic(ctx) {
     [23.4, 'He opened a blank page and started drawing a park.'],
     [28.8, 'Every ride, every game, every light: all of it for clean water.'],
     [33.2, 'Then he called the Flurry.'],
-    [40.4, 'Lofiland was opening.'],
+    [45.4, 'Lofiland was opening.'],
   ];
   const TURN_BACK = 21.5;
   const v = new THREE.Vector3(), la = new THREE.Vector3(), lb = new THREE.Vector3();
@@ -647,7 +652,7 @@ export function createCinematic(ctx) {
       lofiSide.value.set(0.14, 0.14);
       let hop = 0;
       if (t > 19.4 && t < 20) hop = Math.sin(((t - 19.4) / 0.6) * Math.PI) * 0.06; // a nod: let's do this
-      if (t > 38.5 && t < 39.1) hop = Math.sin(((t - 38.5) / 0.6) * Math.PI) * 0.12; // a happy hop at the replies
+      if (t > 41.6 && t < 42.2) hop = Math.sin(((t - 41.6) / 0.6) * Math.PI) * 0.12; // a happy hop at the replies
       b.lofi.position.y = hop;
       if (typing && Math.random() < 0.35) tone(1700 + Math.random() * 500, { dur: 0.015, type: 'square', vol: 0.01 });
 
@@ -656,7 +661,7 @@ export function createCinematic(ctx) {
       if (t >= 23) { mode = 'plan'; k = (t - 23.4) / 0.38; }
       if (t >= 28.5) { mode = 'sui'; k = t - 28.7; }
       if (t >= 33) { mode = 'chat'; k = t - 33.4; }
-      if (t >= 40) { mode = 'poster'; k = t - 40; }
+      if (t >= 45) { mode = 'poster'; k = t - 45; }
       drawScreen(mode, k);
       if (mode === 'chat') {
         const n = CHAT.filter(([at]) => k >= at).length;
