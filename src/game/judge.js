@@ -12,24 +12,22 @@ export function createJudge({ ctx, fun, director, deployment }) {
   if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('judge')) return null;
   const { player, world } = ctx;
 
+  // one line each (the longer word is the button's tooltip), so the card stays small beside the HUD
   const STOPS = [
     ['tour', '🎥', 'Fly over Lofiland', 'A 2-minute camera tour of the whole park. Esc stops it.', 'Watch'],
-    ['ride', '🏂', 'Ride SUI Surfers', 'One of six cave rides; every run is replayed on our server before its score can go on chain.', 'Play'],
+    ['caves', '🏔️', 'Six cave rides', 'Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape: pick one in the Ride Pass. Each run is replayed on our server before its score can go on chain; Esc leaves a ride.', 'Pick'],
+    ['train', '🚂', 'Water Express', 'A steam train through the cliff to the wells Lofi Foundation builds, from its own photos. About 2 minutes.', 'Board'],
+    ['well', '💧', 'Foundation, live', 'The videotron by the Well of Light reads every gift to the Foundation on mainnet. In-game gifts are real SUI on mainnet.', 'Go'],
+    ['bigtop', '🎪', 'Lofi Big Top', 'All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi.', 'Go'],
+    ['yeti', '🐾', 'Mystic Yeti wardrobe', 'Lofi wears the Mystic Yeti you hold, read on mainnet. Try it with a demo wallet of five real yetis.', 'Try'],
     ['boards', '⛓️', 'Scores on Sui', 'The on-chain leaderboards (testnet). Connect a wallet, or Google through Slush, to post yours: gas is on us.', 'Open'],
-    ['well', '💧', 'Lofi Foundation, live', 'The videotron by the Well of Light reads every gift to the Foundation on mainnet. In-game gifts are real SUI on mainnet.', 'Go there'],
-    ['train', '🚂', 'Ride the Water Express', 'A steam train through the cliff to the wells Lofi Foundation builds, from its own photos: Umerkot, then the village wells. About 2 minutes.', 'Board'],
-    ['bigtop', '🎪', 'The Lofi Big Top', 'All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi.', 'Go there'],
-    ['yeti', '🐾', 'Mystic Yeti holders', 'Lofi wears the Mystic Yeti you hold, read on mainnet. Open the wardrobe with a demo wallet of five real yetis.', 'Try it'],
   ];
-
   const el = document.createElement('div');
   el.id = 'judge';
   el.innerHTML = `
-    <div class="jhead"><b>FOR JUDGES</b><span>Lofiland in a few minutes · no wallet needed</span><button type="button" class="jfold" aria-label="fold">–</button></div>
-    <ol>${STOPS.map(([id, icon, title, text, btn]) => `<li><span class="ji">${icon}</span><div><b>${esc(title)}</b><small>${esc(text)}</small></div><button type="button" data-stop="${id}">${esc(btn)}</button></li>`).join('')}</ol>
-    <div class="jfoot">WASD to walk · G for the Ride Pass · Tab for the Lofiland Pass ·
-      <a href="${REPO}" target="_blank" rel="noopener">GitHub ↗</a> ·
-      <a href="https://suiscan.xyz/testnet/object/${deployment.packageId}" target="_blank" rel="noopener">Move package ↗</a></div>`;
+    <div class="jhead"><b>FOR JUDGES</b><span>no wallet needed</span><button type="button" class="jfold" aria-label="fold">–</button></div>
+    <ol>${STOPS.map(([id, icon, title, text, btn]) => `<li title="${esc(text)}"><span class="ji">${icon}</span><b>${esc(title)}</b><button type="button" data-stop="${id}">${esc(btn)}</button></li>`).join('')}</ol>
+    <div class="jfoot"><a href="${REPO}" target="_blank" rel="noopener">GitHub ↗</a> · <a href="https://suiscan.xyz/testnet/object/${deployment.packageId}" target="_blank" rel="noopener">Move package ↗</a> · G rides · Tab pass</div>`;
   const tab = document.createElement('button');
   tab.id = 'judgeTab';
   tab.type = 'button';
@@ -46,10 +44,6 @@ export function createJudge({ ctx, fun, director, deployment }) {
       if (!director) return;
       fold(true);
       director.tour(() => fold(false));
-    },
-    ride() {
-      fold(true);
-      fun.rideRuntime?.enter('sui-surfers');
     },
     boards() {
       fun.pass?.toggle(true);
@@ -86,6 +80,10 @@ export function createJudge({ ctx, fun, director, deployment }) {
       player.yaw = 0;
       ctx.cameraBehind?.();
       fold(true);
+    },
+    caves() {
+      fold(true);
+      fun.rides?.toggle(true); // the Ride Pass: all six cave rides, each with a Play button
     },
     yeti() {
       fold(true);
