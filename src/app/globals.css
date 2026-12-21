@@ -574,22 +574,43 @@ body.riding #judge, body.riding #judgeTab { display: none; }
 body.riding #chatBtn, body.riding #quickchat { display: none; }
 
 /* ---------------------------------------------------------------- a phone held sideways
-   Lofiland plays in landscape on a phone. Last in the file so it wins over the narrow-screen rules above, which
-   are laid out for a phone held upright. Top left: snowflakes and the show chip; top middle: the guide bar;
-   top right: the map, the area and the chat button; bottom: the stick, the toast, the prompt and the buttons. */
+   Lofiland plays in landscape on a phone, where the screen is ~340-430 px tall: everything is drawn about half size
+   so the park stays in view, and the NPCs' chatter and the show chip are left to bigger screens. Last in the file so it wins over the narrow-screen rules above, which are laid out
+   for a phone held upright. Top left: snowflakes and the show chip; top middle: the guide bar; top right: the map
+   and the chat button; bottom: the stick, the toast, the prompt and the buttons; cards scaled down in the middle. */
 @media (max-height: 520px) and (orientation: landscape) {
-  #wallet { transform: scale(0.6); transform-origin: top left; top: 10px; left: 10px; }
-  #showChip { transform: scale(0.7); transform-origin: top left; top: 50px; left: 10px; }
-  #guide { top: 8px; bottom: auto; transform: translateX(-50%) scale(0.7); transform-origin: top center; max-width: none; font-size: 24px; }
-  #toast { top: auto; bottom: 50px; left: 46%; width: min(270px, 36%); padding: 7px 11px 6px; font-size: 15px; } /* low, between the stick and the buttons: the NPCs talk up top */
-  #toast .who { font-size: 10px; margin-bottom: 2px; }
-  #chat { width: 160px; padding: 5px 8px 4px; font-size: 14px; }
-  #chat .who { font-size: 9px; }
-  #bubble { width: 190px; font-size: 14px; }
-  #chatBtn { top: 12px; right: 124px; bottom: auto; padding: 4px 8px; font-size: 13px; }
+  #wallet { transform: scale(0.42); transform-origin: top left; top: 6px; left: 6px; }
+  #showChip, #chat, #areaTag { display: none; }
+  #guide { top: 5px; bottom: auto; transform: translateX(-50%) scale(0.46); transform-origin: top center; max-width: none; font-size: 24px; }
+  #mapWrap { width: 70px; height: 70px; right: 6px; top: 6px; }
+  #chatBtn { top: 6px; right: 84px; bottom: auto; padding: 2px 5px; font-size: 10px; }
   body.touch #chatBtn kbd { display: none; }
-  #prompt { bottom: 12px; font-size: 16px; padding: 5px 12px 4px; }
-  #sui { top: 64px; right: 12px; transform: scale(0.78); transform-origin: top right; }
+  #toast { top: auto; bottom: 36px; left: 47%; width: min(190px, 34%); padding: 4px 7px 3px; font-size: 11px; line-height: 1.08; }
+  #toast .who { font-size: 7px; margin-bottom: 1px; }
+  #bubble { width: 130px; padding: 4px 7px; font-size: 10px; }
+  #prompt { bottom: 6px; font-size: 12px; padding: 2px 8px 1px; }
+  #banner { top: 16vh; }
+  #banner .tag { font-size: 8px; }
+  #banner .name { margin-top: 4px; font-size: 18px; }
+  #guideArrow { width: 32px; height: 32px; font-size: 17px; }
+  /* cards and panels, half size */
+  #pass, #donate, #shop, #share, #rideResult, #countdown { transform: translate(-50%, -50%) scale(0.5); transform-origin: center; }
+  #pass { top: 50%; max-height: calc((100vh - 12px) / 0.5); }
+  #result { transform: translateX(-50%) scale(0.5); transform-origin: top center; top: 14%; }
+  #gameBar { transform: translateX(-50%) scale(0.5); transform-origin: top center; top: 3px; }
+  #sui { top: 50px; right: 6px; transform: scale(0.5); transform-origin: top right; }
+  #quickchat { right: 6px; bottom: 50px; transform: scale(0.5); transform-origin: bottom right; }
+  #judge, #judgeTab { top: 50px; left: 6px; transform: scale(0.5); transform-origin: top left; }
+  #rideLeave, #arcLeave { transform: scale(0.6); transform-origin: top right; }
+  /* the controls: smaller, tucked into the corners */
+  #touch .stick { left: 10px; bottom: 10px; width: 82px; height: 82px; box-shadow: 0 0 0 3px #1b2336, inset 0 0 0 8px rgba(27, 35, 54, 0.12); }
+  #touch .stick i { width: 34px; height: 34px; margin: -17px 0 0 -17px; box-shadow: 0 0 0 3px #1b2336; }
+  #touch .buttons { right: 8px; bottom: 8px; gap: 8px; }
+  #touch button { box-shadow: 0 0 0 3px #1b2336, 0 4px 0 3px rgba(16, 35, 63, 0.3); }
+  #touch .use, #touch .jump { width: 46px; height: 46px; font-size: 10px; }
+  #touch .jump { margin-bottom: 20px; }
+  #touch .small { gap: 6px; }
+  #touch .small button { padding: 3px 5px 2px; font-size: 8px; }
   /* the title screen: a smaller logo, the menu below it */
   #titleLogo { top: 3vh; }
   #titleLogo .logo { font-size: 52px; }
@@ -598,8 +619,10 @@ body.riding #chatBtn, body.riding #quickchat { display: none; }
   #menu { bottom: 5vh; gap: 1px; }
   #menu button { font-size: 19px; }
   #menu button small { display: none; }
-  #press { bottom: 9vh; font-size: 18px; }
+  #press { bottom: 16vh; font-size: 16px; }
+  #corner { font-size: 9px; bottom: 6px; right: 10px; }
+  #corner span { font-size: 8px; }
 }
 body.touch #prompt kbd { font-size: 0; padding: 0 6px; }
-body.touch #prompt kbd::after { content: 'USE'; font-size: 13px; }
+body.touch #prompt kbd::after { content: 'USE'; font-size: 11px; }
 
