@@ -12,6 +12,7 @@ import { VoxelGrid, noise3, rand3 } from './voxel.mjs';
 
 export const DESERT_SAND_VOXEL = 0.4;
 export const DESERT_VOXEL = 0.125;
+export const DESERT_PEOPLE_VOXEL = 0.0625; // the people and the clay pots, twice as fine
 
 const rgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 const jit = (c, k) => c.map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
@@ -72,6 +73,7 @@ function buildSand() {
 // ------------------------------------------------ the things on the sand, at 12.5 cm
 function buildProps() {
   const g = new VoxelGrid(), P = 1 / DESERT_VOXEL;
+  const pg = new VoxelGrid(), PP = 1 / DESERT_PEOPLE_VOXEL, MP = (m) => Math.round(m * PP);
   const M = (m) => Math.round(m * P);
   // fill a box (metres), colour by voxel
   const box = (x0, y0, z0, x1, y1, z1, col) => {
@@ -117,18 +119,27 @@ function buildProps() {
   };
   for (const [x, z, f] of [[-62, 9, 1], [-55, 10, 1], [-48, 9.5, 1], [-60, -10, 0], [-52, -11, 0], [-24, 10, 1], [-18, 11, 1]]) house(x, z, f);
 
-  // ---- the Lofi x Tayaba H2O solar facility (as in the Foundation's photos)
+  // ---- the Lofi x Tayaba H2O solar facility, as in the Foundation's photos: a teal frame round a big white panel
+  // (where the Lofi x Tayaba signs hang), a teal wall below with a row of taps, a teal platform in front, clay pots
+  const TEAL = rgb(0x1f9e8c), TEAL2 = rgb(0x178a7a);
+  const tealN = (x, y, z) => jit(n(x, y, z, 1, 6) > 0.85 ? TEAL2 : TEAL, 0.95 + n(x, y, z, 1, 7) * 0.08);
+  const pot = (x, z, r = 0.34) => { // a matka (in the fine grid): a round belly, a narrow neck, a dark lip
+    const R = MP(r), cx = MP(x), cz = MP(z);
+    for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) for (let c = -R; c <= R; c++) if (a * a + b * b + c * c <= R * R) pg.set(cx + a, R + b, cz + c, jit(rgb(0xb0704a), b === 1 ? 0.84 : b < -R / 2 ? 0.88 : 1)); // one painted band round the belly
+    for (let y = 2 * R - 1; y < 2 * R + 3; y++) for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) if (a * a + c * c <= 5) pg.set(cx + a, y, cz + c, rgb(y === 2 * R + 2 ? 0x7a4428 : 0xa0603a));
+  };
   {
-    const fx = -38, fz = -7.5, TEAL = rgb(0x1f9e8c);
-    box(fx - 4, 0, fz - 0.7, fx + 4, 3.2, fz + 0.7, (x, y, z) => jit(TEAL, 0.95 + n(x, y, z, 1, 6) * 0.08));
-    box(fx - 4.1, 3.2, fz - 0.8, fx + 4.1, 3.5, fz + 0.8, rgb(0xf4f8fe));
-    box(fx - 4, 0, fz + 0.7, fx + 4, 0.5, fz + 1.8, (x, y, z) => jit(rgb(0x9fb6b0), 0.95 + n(x, y, z, 1, 7) * 0.06)); // the step and its basin
-    box(fx - 3.8, 0.5, fz + 1.1, fx + 3.8, 0.55, fz + 1.7, rgb(0x6fc8e8)); // water in the basin
-    for (let k = 0; k < 8; k++) {
-      const tx = fx - 3.4 + k * 0.97;
-      box(tx - 0.06, 1.1, fz + 0.7, tx + 0.06, 1.2, fz + 1.0, rgb(0xc8ccd4));
-      ball(tx, 0.85, fz + 1.4, 0.3, rgb(k % 2 ? 0xa0603a : 0xb4704a)); // clay pots under the taps
+    const fx = -38, fz = -7.5, W = 8;
+    box(fx - W / 2, 0, fz - 0.4, fx + W / 2, 4.6, fz + 0.4, tealN); // the frame
+    box(fx - W / 2 + 0.5, 2.1, fz + 0.4, fx + W / 2 - 0.5, 4.2, fz + 0.45, (x, y, z) => jit(rgb(0xeef2f4), 0.97 + n(x, y, z, 1, 8) * 0.04)); // the white panel
+    box(fx - W / 2, 0, fz + 0.4, fx + W / 2, 0.55, fz + 1.7, tealN); // the platform
+    box(fx - W / 2 + 0.2, 0.55, fz + 0.45, fx + W / 2 - 0.2, 0.6, fz + 0.9, rgb(0x5ac0d8)); // wet where the water falls
+    for (let k = 0; k < 6; k++) {
+      const tx = fx - 3 + k * 1.2;
+      box(tx - 0.06, 1.25, fz + 0.4, tx + 0.06, 1.35, fz + 0.72, rgb(0xc8ccd4)); // a tap
+      box(tx - 0.06, 1.15, fz + 0.62, tx + 0.06, 1.25, fz + 0.72, rgb(0xc8ccd4));
     }
+    for (const [dx, r] of [[-3.4, 0.36], [-1.5, 0.34], [-0.8, 0.3], [1.6, 0.36], [3.3, 0.33]]) pot(fx + dx, fz + 2.3, r); // pots waiting on the ground
     // solar panels on frames behind it: dark blue cells in a lighter grid
     for (let k = 0; k < 4; k++) {
       const px = fx - 4.5 + k * 3;
@@ -141,13 +152,25 @@ function buildProps() {
     cyl(fx + 5.5, 3.5, fz - 1, 1.1, 1.8, (a, b, t) => (t % 6 === 0 ? rgb(0x1f5a9a) : rgb(0x2a6ab0)));
     for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) box(fx + 5.5 + dx - 0.07, 0, fz - 1 + dz - 0.07, fx + 5.5 + dx + 0.07, 3.5, fz - 1 + dz + 0.07, rgb(0x8a8f98));
   }
-  // ---- green H2O Wheels: a drum on its side with a white cap and a handle
-  const wheel = (x, z, alongX) => {
-    cyl(x, 0, z, 0.45, 0.7, (a, b, t, R) => (a * a + b * b < (R * 0.35) ** 2 && (t === 0 || t === M(0.7) - 1) ? rgb(0xf4f6fa) : t % 3 === 0 ? rgb(0x248a40) : rgb(0x2e9e4e)), alongX ? 'x' : 'z');
-    if (alongX) box(x - 0.05, 0.85, z, x + 0.05, 0.95, z + 1.2, rgb(0x3a3e48));
-    else box(x, 0.85, z - 0.05, x + 1.2, 0.95, z + 0.05, rgb(0x3a3e48));
+  // ---- H2O Wheels, as in the photos: a big green drum on its side, a white cap on one end, and a green U-frame
+  // from its axle up to a handlebar at the hands. at: the drum's middle; face: which way its handle points
+  const GREEN = [0x2eaa58, 0x28984e].map(rgb), FRAME = rgb(0x2a8a50);
+  const wheel = (x, z, face = 0, handle = 1) => {
+    const [ux, uz] = [[0, 1], [0, -1], [1, 0], [-1, 0]][face]; // towards the handle
+    const along = ux !== 0 ? 'z' : 'x'; // the drum lies across the way it rolls
+    cyl(x, 0, z, 0.36, 0.62, (a, b, t, R) => {
+      const end = t === 0 && a * a + b * b < (R * 0.42) ** 2;
+      return end ? rgb(0xf4f6fa) : jit(GREEN[mod(t, 4) === 0 ? 1 : 0], 0.95 + n(a, b, t, 1, 13) * 0.08);
+    }, along);
+    if (!handle) return;
+    // the U-frame: two rods from the axle ends rising to a bar 0.95 m up, 0.9 m out
+    for (const side of [-1, 1]) for (let k = 0; k <= 12; k++) {
+      const f = k / 12, px = x + ux * f * 0.9 + (along === 'x' ? side * 0.36 : 0), pz = z + uz * f * 0.9 + (along === 'z' ? side * 0.36 : 0);
+      g.set(M(px), M(0.36 + f * 0.6), M(pz), FRAME);
+    }
+    for (let k = -3; k <= 3; k++) g.set(M(x + ux * 0.9 + (along === 'x' ? k * 0.12 : 0)), M(0.96), M(z + uz * 0.9 + (along === 'z' ? k * 0.12 : 0)), FRAME);
   };
-  for (const [x, z, a] of [[-33, -4.6, 1], [-35, -4.8, 1], [-44, -4.4, 0], [-50, 6, 0], [-26, 6.5, 1], [-58, -6, 0]]) wheel(x, z, a);
+  for (const [x, z, f] of [[-44, -3.4, 2], [-58, -6, 0], [-50, 5.8, 1], [-26, 6.3, 3], [-64, -6.5, 2]]) wheel(x, z, f);
   // ---- khejri trees: a crooked trunk, a flat spreading crown
   const LEAF = [0x6f8a3a, 0x5e7a30, 0x7f9a48].map(rgb);
   const tree = (cx, cz, s) => {
@@ -194,53 +217,91 @@ function buildProps() {
     box(bx - 0.4, 0.5, bz + 0.6, bx + 0.4, 0.55, bz + 1.1, rgb(0x6fc8e8));
     [0xffd25a, 0x2aa860, 0xe0283a, 0x3a78e0].forEach((c, k) => box(bx + 2 + k * 0.55, 0, bz + 0.4, bx + 2.4 + k * 0.55, 0.5, bz + 0.7, rgb(c)));
   }
-  // ---- people, going about their day: at the taps, rolling H2O Wheels home, at the pump with jerrycans
-  // a figure 1.2-1.7 m tall in 12.5 cm voxels; face: 0 +z, 1 -z, 2 +x, 3 -x
+  // ---- people, as in the Foundation's photos, in the fine grid (6.25 cm: an adult is 26 voxels tall).
+  // facing 0 +z, 1 -z, 2 +x, 3 -x. Women: a long dupatta over the head, round the face and down the back, a printed
+  // dress, white bangles banded up the forearms. Men: white shalwar kameez to the knee, an orange cloth cap, a white
+  // moustache. Boys in plain kameez, girls in printed dresses; the Tayaba volunteer in a navy shirt and yellow vest.
   const SKIN = [0x8a5a3a, 0x6e4428, 0x9a6a46, 0x5a3820].map(rgb);
+  const DARK = rgb(0x1a1210);
   const person = (x, z, face, o) => {
-    const s = o.kid ? 0.72 : 1, H = Math.round(13 * s), legs = Math.round(5 * s);
+    const s = o.kid ? 0.72 : 1, cx = MP(x), cz = MP(z);
     const put = (lx, y, lz, c) => {
-      const [dx, dz] = face === 0 ? [lx, lz] : face === 1 ? [-lx, -lz] : face === 2 ? [lz, -lx] : [-lz, lx];
-      g.set(M(x) + dx, y, M(z) + dz, c);
+      const X = Math.round(lx * s), Y = Math.round(y * s), Z = Math.round(lz * s);
+      const [dx, dz] = face === 0 ? [X, Z] : face === 1 ? [-X, -Z] : face === 2 ? [Z, -X] : [-Z, X];
+      pg.set(cx + dx, Y, cz + dz, c);
     };
-    const skin = SKIN[o.skin ?? 0], cloth = rgb(o.cloth), trim = rgb(o.trim ?? o.cloth), low = rgb(o.legs ?? o.cloth);
-    for (let y = 0; y < legs; y++) for (const lx of [-1, 0]) put(lx * 1 + (lx ? -0 : 1) - 1 + 1, y, 0, y === 0 ? rgb(0x3a2a1a) : low), put(lx, y, 0, y === 0 ? rgb(0x3a2a1a) : low);
-    const top = H - 3; // the head sits on top
-    for (let y = legs - (o.long ? 2 : 0); y < top; y++) for (let lx = -2; lx <= 1; lx++) for (const lz of [-1, 0]) put(lx, y, lz, (y === top - 1 || y === legs) ? trim : cloth);
-    // arms: at the sides, or forward (pushing a wheel's handle, carrying)
-    for (let y = top - 4; y < top; y++) for (const lx of [-3, 2]) { if (o.arms === 'forward' && y < top - 2) continue; put(lx, y, 0, cloth); }
-    if (o.arms === 'forward') for (let k = 1; k <= 3; k++) for (const lx of [-3, 2]) put(lx, top - 2, k, k === 3 ? skin : cloth);
-    else for (const lx of [-3, 2]) put(lx, top - 5, 0, skin);
-    for (let y = top; y < H; y++) for (let lx = -2; lx <= 1; lx++) for (const lz of [-1, 0]) put(lx, y, lz, skin); // head
-    put(-1, top + 1, 1, rgb(0x1a1210)); put(0, top + 1, 1, rgb(0x1a1210)); // eyes
-    if (o.scarf) { const sc = rgb(o.scarf); for (let lx = -2; lx <= 1; lx++) { put(lx, H, -1, sc); put(lx, H, 0, sc); for (let y = top - 1; y <= H; y++) put(lx, y, -2, sc); } for (let y = top - 1; y <= H; y++) { put(-3, y, -1, sc); put(2, y, -1, sc); put(-3, y, 0, sc); put(2, y, 0, sc); } }
-    else if (o.cap) { const cp = rgb(o.cap); for (let lx = -2; lx <= 1; lx++) for (const lz of [-1, 0]) put(lx, H, lz, mod(lx + lz, 2) ? cp : rgb(o.capTrim ?? o.cap)); }
-    else for (let lx = -2; lx <= 1; lx++) for (const lz of [-1, 0]) put(lx, H, lz, rgb(0x1a1210)); // hair
-    if (o.pot) for (let a = -1; a <= 0; a++) for (const lz of [-1, 0]) for (let y = H + 1; y <= H + 2; y++) put(a, y, lz, rgb(0xa0603a)); // a pot on the head
+    const fill = (x0, x1, y0, y1, z0, z1, f) => { for (let lx = x0; lx <= x1; lx++) for (let y = y0; y <= y1; y++) for (let lz = z0; lz <= z1; lz++) put(lx, y, lz, typeof f === 'function' ? f(lx, y, lz) : f); };
+    const skin = SKIN[o.skin ?? 0], cloth = rgb(o.cloth), low = rgb(o.legs ?? o.cloth);
+    const print = o.print ? rgb(o.print) : null;
+    const dress = (lx, y, lz) => (print && mod(lx * 2 + y * 3 + lz * 5, 7) === 0 ? print : print && mod(lx * 2 + y * 3 + lz * 5, 7) === 1 ? jit(print, 0.75) : jit(cloth, 0.95 + rand3(lx, y, lz, 15) * 0.08));
+    const sq = o.squat ? 4 : 0; // a squatting child sits lower
+    // feet and legs (or the long kameez / the skirt over them)
+    fill(-3, -1, 0, 0, -1, 2, DARK); fill(0, 2, 0, 0, -1, 2, DARK);
+    fill(-3, -1, 1, 9 - sq, -1, 0, low); fill(0, 2, 1, 9 - sq, -1, 0, low);
+    if (o.dress) { fill(-5, 4, 1, 3, -3, 2, dress); fill(-4, 3, 4, 9 - sq, -2, 1, dress); }
+    else if (o.kameez) fill(-4, 3, 5 - sq, 9 - sq, -2, 1, dress);
+    // the body
+    const vest = (lx, y, lz) => (y === 13 || y === 16 ? rgb(0xd8dce0) : lx === -1 || lx === 0 ? rgb(0x1f2a4a) : rgb(0xe8f02a));
+    fill(-4, 3, 10 - sq, 19 - sq, -2, 1, o.vest ? vest : dress);
+    // arms: at the sides, forward to a handle, or cupped under a tap
+    const sleeve = (y, k) => (o.bangles && (k ?? y) % 2 === 0 && (k ?? y) < 15 ? rgb(0xf4f2ea) : o.bangles && (k ?? y) < 15 ? rgb(0xc8c2b4) : o.vest ? rgb(0x1f2a4a) : dress(0, y, 0));
+    if (o.arms === 'forward') for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 19 - sq, -1, 0, sleeve(18)); for (let k = 1; k <= 6; k++) put(lx, 16 - sq, k, k >= 5 ? skin : sleeve(16, 10 + k)); }
+    else if (o.arms === 'cup') for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 17 - sq, 19 - sq, -1, 0, sleeve(18)); for (let k = 1; k <= 4; k++) put(lx + (lx < 0 ? 2 : -2) * (k > 2 ? 1 : 0), 15 - sq - (k > 2 ? 1 : 0), k, k >= 3 ? skin : sleeve(15, 10 + k)); }
+    else for (const lx of [-6, -5, 4, 5]) { fill(lx, lx, 12 - sq, 19 - sq, -1, 0, (a, y) => sleeve(y)); fill(lx, lx, 10 - sq, 11 - sq, -1, 0, skin); }
+    // the head: a face with two eyes, a mouth, and the elder's white moustache
+    const H0 = 20 - sq;
+    fill(-3, 2, H0, H0 + 5, -3, 2, skin);
+    put(-2, H0 + 3, 2, DARK); put(1, H0 + 3, 2, DARK);
+    put(-2, H0 + 4, 2, jit(skin, 0.7)); put(1, H0 + 4, 2, jit(skin, 0.7)); // brows
+    put(-1, H0 + 1, 2, jit(skin, 0.75)); put(0, H0 + 1, 2, jit(skin, 0.75));
+    if (o.moustache) { // a white moustache over a short white beard, round the jaw to the ears
+      const w = rgb(0xf2eee6), w2 = rgb(0xdedad2);
+      fill(-2, 1, H0 + 2, H0 + 2, 2, 2, w); // the moustache
+      fill(-3, 2, H0, H0 + 1, 2, 2, (lx, y) => (y === H0 + 1 && (lx === -1 || lx === 0) ? jit(skin, 0.55) : y === H0 ? w2 : w)); // the beard, a mouth in it
+      fill(-3, -3, H0, H0 + 2, 0, 2, w2); fill(2, 2, H0, H0 + 2, 0, 2, w2); fill(-2, 1, H0 - 1, H0 - 1, 1, 2, w2);
+    }
+    if (o.dupatta) {
+      const d = rgb(o.dupatta), d2 = o.dupattaDot ? rgb(o.dupattaDot) : jit(d, 0.8);
+      const dc = (lx, y, lz) => (mod(lx * 3 + y * 2 + lz, 6) === 0 ? d2 : jit(d, 0.94 + rand3(lx, y, lz, 16) * 0.08));
+      fill(-4, 3, H0 + 6, H0 + 6, -4, 2, dc); // over the head
+      fill(-4, 3, 4, H0 + 6, -4, -4, dc); // down the back to the knees
+      fill(-4, -4, 12 - sq, H0 + 6, -3, 2, dc); fill(3, 3, 12 - sq, H0 + 6, -3, 2, dc); // the sides, framing the face
+      fill(-4, 3, H0 + 5, H0 + 5, 2, 3, dc); // its edge over the brow
+    } else if (o.cap) {
+      const c = rgb(o.cap);
+      fill(-3, 2, H0 + 5, H0 + 7, -3, 2, (lx, y, lz) => (y === H0 + 6 && mod(lx + lz, 3) === 0 ? rgb(0xf4d050) : y === H0 + 5 ? jit(c, 0.8) : c));
+    } else fill(-3, 2, H0 + 5, H0 + 6, -3, 2, (lx, y, lz) => (lz === 2 && y === H0 + 5 ? skin : DARK)), fill(-3, 2, H0 + 2, H0 + 5, -3, -3, DARK); // hair
+    if (o.baby) { fill(2, 5, 13, 17, 2, 4, rgb(0xe8dcc4)); fill(2, 5, 18, 21, 2, 4, SKIN[2]); fill(2, 5, 22, 22, 2, 4, DARK); }
   };
-  // Umerkot: at the facility's taps, rolling wheels home, chatting by the houses
-  person(-39.5, -5.7, 0, { cloth: 0xd0284a, trim: 0xffd25a, legs: 0xd0284a, long: 1, scarf: 0xff8a2a, skin: 1 });
-  person(-37.2, -5.6, 0, { cloth: 0x2a8a5a, trim: 0xf4f6fa, legs: 0x2a8a5a, long: 1, scarf: 0xf4d040, skin: 0, pot: 1 });
-  person(-35.4, -5.8, 1, { kid: 1, cloth: 0x3a78e0, skin: 2 });
-  person(-41, -5.8, 0, { kid: 1, cloth: 0xffd25a, skin: 3 });
-  person(-33, -3.2, 3, { cloth: 0x8a2aa0, trim: 0xffd25a, legs: 0x8a2aa0, long: 1, scarf: 0xe0283a, arms: 'forward', skin: 1 });
-  person(-44, -3.0, 2, { cloth: 0xe06a2a, trim: 0x2a8a5a, legs: 0xe06a2a, long: 1, scarf: 0x2a6ab0, arms: 'forward', skin: 0 });
-  person(-50, 7.6, 1, { cloth: 0xf4f6fa, legs: 0xf4f6fa, long: 1, cap: 0xc0283a, capTrim: 0x1a1a3a, skin: 2 });
-  person(-52, 7.5, 0, { cloth: 0xe8e2d0, legs: 0xe8e2d0, long: 1, cap: 0x2a3a8a, capTrim: 0xc0283a, skin: 3 });
-  person(-26.5, 8.4, 1, { cloth: 0xd0284a, trim: 0xf4f6fa, legs: 0xd0284a, long: 1, scarf: 0x2aa860, arms: 'forward', skin: 0 });
-  person(-58, -7.6, 2, { kid: 1, cloth: 0x2aa860, skin: 1 });
-  person(-61, 7.2, 1, { cloth: 0x6a3aa0, trim: 0xffd25a, legs: 0x6a3aa0, long: 1, scarf: 0xff6aa0, pot: 1, skin: 2 });
+  // Umerkot: women rolling H2O Wheels home (in front of each, her wheel), children at the taps, an elder, the volunteer
+  const WOMEN = [
+    { cloth: 0xe0306a, print: 0x2aa860, dupatta: 0xf0a020, dupattaDot: 0xe0306a, skin: 1 },
+    { cloth: 0x1f6a7a, print: 0xe8d070, dupatta: 0x1a2350, dupattaDot: 0xd0d8f0, skin: 0 },
+    { cloth: 0x2a2a5a, print: 0xc0283a, dupatta: 0x22285a, dupattaDot: 0xf4f4f4, skin: 2, baby: 1 },
+  ];
+  [[-46.5, -3.2], [-30.2, 4.4], [-55, 4.2]].forEach(([x, z], i) => { person(x, z, i === 0 ? 2 : 3, { ...WOMEN[i], dress: 1, bangles: 1, arms: 'forward' }); wheel(x + (i === 0 ? 0.9 : -0.9), z, i === 0 ? 3 : 2); });
+  person(-40.2, -6.2, 2, { kid: 1, squat: 1, cloth: 0x8a7a50, legs: 0x8a7a50, kameez: 1, arms: 'cup', skin: 1 }); // boys at the taps
+  person(-37.8, -6.2, 0, { kid: 1, cloth: 0xe6d4a8, legs: 0x8a6a5a, kameez: 1, arms: 'cup', skin: 2 });
+  person(-35.6, -6.2, 3, { kid: 1, squat: 1, cloth: 0x6a7a3a, legs: 0x6a7a3a, kameez: 1, arms: 'cup', skin: 0 });
+  person(-42.6, -5.0, 0, { kid: 1, cloth: 0x3a58c0, print: 0xf0c040, dress: 1, bangles: 1, skin: 1 }); // girls waiting with pots
+  person(-41.8, -4.7, 0, { kid: 1, cloth: 0xe05a8a, print: 0x2a8a5a, dress: 1, skin: 3 });
+  person(-33.4, -5.0, 3, { kid: 1, cloth: 0x2a9a8a, print: 0xf06a40, dress: 1, bangles: 1, skin: 2 });
+  person(-49.6, -6.6, 0, { cloth: 0xf2f0e8, legs: 0xf2f0e8, kameez: 1, cap: 0xe06a2a, moustache: 1, skin: 1 }); // the elder by his wheel
+  wheel(-48.6, -6.2, 3, 1);
+  person(-33.0, -9.6, 0, { cloth: 0x1f2a4a, legs: 0x1f2a4a, vest: 1, skin: 2 }); // the Tayaba volunteer
+  person(-61, 7.3, 1, { cloth: 0xc0283a, print: 0xf0c040, dupatta: 0xf4f4f4, dupattaDot: 0xc0283a, dress: 1, bangles: 1, skin: 2 });
+  person(-52, 7.4, 0, { cloth: 0xe8e2d0, legs: 0xe8e2d0, kameez: 1, cap: 0x2a3a8a, skin: 3 });
   // the village: at the pump, carrying jerrycans, by the huts
-  person(52.9, -4.0, 3, { cloth: 0xffb02a, trim: 0x2a6ab0, legs: 0x2a6ab0, long: 1, scarf: 0x2a6ab0, arms: 'forward', skin: 3 });
+  person(52.9, -4.0, 3, { cloth: 0xffb02a, print: 0x2a6ab0, dress: 1, dupatta: 0x2a6ab0, arms: 'forward', skin: 3 });
   person(50.6, -3.8, 0, { kid: 1, cloth: 0xe0283a, skin: 3 });
-  person(55.6, -3.6, 1, { cloth: 0x2aa860, trim: 0xffd25a, legs: 0xffd25a, long: 1, scarf: 0xffd25a, pot: 1, skin: 1 });
+  person(55.6, -3.6, 1, { cloth: 0x2aa860, print: 0xffd25a, dress: 1, dupatta: 0xffd25a, skin: 1 });
   person(57.2, -3.8, 1, { cloth: 0x3a78e0, legs: 0x1a1a3a, skin: 3 });
-  person(46, 7.2, 1, { cloth: 0xe06a2a, trim: 0x2a1a6a, legs: 0x2a1a6a, long: 1, scarf: 0xe06a2a, skin: 1 });
+  person(46, 7.2, 1, { cloth: 0xe06a2a, print: 0x2a1a6a, dress: 1, dupatta: 0xe06a2a, skin: 1 });
   person(44.5, 7.4, 1, { kid: 1, cloth: 0xffd25a, skin: 3 });
-  person(60, -7.8, 0, { cloth: 0x8a2aa0, trim: 0xffd25a, legs: 0x8a2aa0, long: 1, scarf: 0xffd25a, skin: 1 });
-  return g;
+  person(60, -7.8, 0, { cloth: 0x8a2aa0, print: 0xffd25a, dress: 1, dupatta: 0xffd25a, skin: 1 });
+  return { props: g, people: pg };
 }
 
 export function buildDesert() {
-  return { sand: buildSand(), props: buildProps() };
+  return { sand: buildSand(), ...buildProps() };
 }
