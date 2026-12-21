@@ -573,6 +573,67 @@ body.riding #judge, body.riding #judgeTab { display: none; }
 #quickchat small { display: block; margin-top: 6px; color: #5a6478; font-size: 12px; }
 body.riding #chatBtn, body.riding #quickchat { display: none; }
 
+/* ---------------------------------------------------------------- the Mystic Wardrobe
+   Picking which Mystic Yeti Lofi wears (src/game/fun/wardrobe.js), laid out like a character's outfit screen:
+   the yetis on the left, Lofi turning in the middle, the yeti's own art and traits on the right. */
+#wardrobe { position: fixed; inset: 0; z-index: 19; pointer-events: none; font-family: Nunito, system-ui, sans-serif; color: #fff; }
+#wardrobe::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 75% at 50% 52%, rgba(8, 10, 24, 0) 40%, rgba(8, 10, 24, 0.72) 100%); }
+#wardrobe .wl, #wardrobe .wr, #wardrobe .wbtm { pointer-events: auto; }
+#wardrobe .wl, #wardrobe .wr { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(10, 14, 30, 0.8); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px); }
+#wardrobe .wl { left: 40px; width: 330px; padding: 20px 16px 14px; border-left: 6px solid #ffd25a; animation: wInL 0.45s cubic-bezier(0.2, 0.9, 0.2, 1); }
+#wardrobe .wr { right: 40px; width: 330px; padding: 16px 16px 14px; border-right: 6px solid #b48aff; animation: wInR 0.45s cubic-bezier(0.2, 0.9, 0.2, 1); }
+@keyframes wInL { from { opacity: 0; transform: translate(-60px, -50%); } }
+@keyframes wInR { from { opacity: 0; transform: translate(60px, -50%); } }
+#wardrobe .wh small { display: block; font: 800 11px Nunito, sans-serif; letter-spacing: 0.32em; color: #ffd25a; }
+#wardrobe .wh b { display: block; font: 400 34px 'Lilita One', sans-serif; letter-spacing: 0.02em; line-height: 1.05; text-shadow: 0 3px 0 #2c1a5a; }
+#wardrobe .wsub { display: block; margin: 4px 0 12px; font-size: 13px; font-weight: 700; color: #b8c6e6; }
+#wardrobe .wlist { max-height: 50vh; overflow-y: auto; padding-right: 4px; }
+#wardrobe .wrow { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 12px; width: 100%; margin: 6px 0; padding: 7px 10px; background: rgba(255, 255, 255, 0.05); transition: transform 0.15s, background 0.15s; }
+#wardrobe .wrow:hover { background: rgba(255, 255, 255, 0.12); }
+#wardrobe .wrow.sel { background: linear-gradient(90deg, #ffd25a, #ffb02a); color: #1b2336; transform: translateX(10px); box-shadow: -6px 0 0 #fff; }
+#wardrobe .wthumb { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; background: #22305c; }
+#wardrobe .wthumb.plain { display: grid; place-items: center; font-size: 26px; }
+#wardrobe .wtxt b { display: block; font: 400 21px 'Lilita One', sans-serif; letter-spacing: 0.02em; }
+#wardrobe .wtxt small { display: block; font-size: 12px; font-weight: 700; opacity: 0.75; }
+#wardrobe .wrow em { font: 800 10px Nunito, sans-serif; font-style: normal; letter-spacing: 0.1em; padding: 3px 7px; color: #fff; background: #2aa860; }
+#wardrobe .wart { position: relative; aspect-ratio: 1; padding: 5px; background: linear-gradient(135deg, #ffe9a0, #c4870f); box-shadow: 0 0 34px rgba(255, 210, 90, 0.45); }
+#wardrobe .wart.one { background: linear-gradient(135deg, #ff6ad5, #ffd25a, #6af0ff, #b48aff, #ff6ad5); background-size: 300% 300%; animation: wOne 3s linear infinite; box-shadow: 0 0 40px rgba(180, 138, 255, 0.6); }
+@keyframes wOne { to { background-position: 300% 0; } }
+#wardrobe .wart img { display: block; width: 100%; height: 100%; object-fit: cover; background: #10142a; }
+#wardrobe .wtier { position: absolute; top: 12px; left: 12px; padding: 4px 9px; font: 800 11px Nunito, sans-serif; font-style: normal; letter-spacing: 0.14em; color: #1b2336; background: #ffd25a; box-shadow: 0 3px 0 #8a5a06; }
+#wardrobe .wart.one .wtier { background: #fff; }
+#wardrobe .wname { margin-top: 12px; font: 400 24px 'Lilita One', sans-serif; letter-spacing: 0.02em; }
+#wardrobe .wsrc { font-size: 11px; font-weight: 700; color: #8fb8e8; }
+#wardrobe .wrare { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; font: 800 10px Nunito, sans-serif; letter-spacing: 0.16em; color: #b8c6e6; }
+#wardrobe .wbar { display: flex; gap: 4px; }
+#wardrobe .wbar i { width: 26px; height: 8px; background: rgba(255, 255, 255, 0.14); transform: skewX(-20deg); }
+#wardrobe .wbar i.on { background: #b48aff; box-shadow: 0 0 8px rgba(180, 138, 255, 0.8); }
+#wardrobe .wrare em { font-style: normal; color: #fff; letter-spacing: 0.08em; text-transform: uppercase; }
+#wardrobe .wtraits { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+#wardrobe .wtraits dt { font-weight: 800; color: #8fb8e8; }
+#wardrobe .wtraits dd { margin: 0; font-weight: 700; }
+#wardrobe .wbtm { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 10px; animation: wInB 0.45s ease-out; }
+@keyframes wInB { from { opacity: 0; transform: translate(-50%, 30px); } }
+#wardrobe .wk { all: unset; cursor: pointer; padding: 9px 14px; font: 800 13px Nunito, sans-serif; letter-spacing: 0.06em; background: rgba(10, 14, 30, 0.82); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15); }
+#wardrobe .wk kbd { font: 800 11px Nunito, sans-serif; padding: 2px 6px; margin-right: 6px; color: #1b2336; background: #fff; }
+#wardrobe .wk.wear { color: #1b2336; background: #ffd25a; box-shadow: 0 4px 0 #8a5a06; }
+#wardrobe .wk.wear kbd { background: #1b2336; color: #fff; }
+#wardrobe .wscan { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; flex-direction: column; align-items: center; gap: 8px; padding: 26px 34px; text-align: center; background: rgba(10, 14, 30, 0.9); box-shadow: 0 0 0 2px #b48aff; }
+#wardrobe .wscan b { font: 400 22px 'Lilita One', sans-serif; letter-spacing: 0.02em; }
+#wardrobe .wscan span { font-size: 12px; font-weight: 700; color: #8fb8e8; }
+#wardrobe .wspin { width: 38px; height: 38px; border: 4px solid rgba(180, 138, 255, 0.25); border-top-color: #b48aff; border-radius: 50%; animation: wSpin 0.8s linear infinite; }
+@keyframes wSpin { to { transform: rotate(360deg); } }
+#wardrobe.scanning .wscan { display: flex; }
+#wardrobe.scanning .wl, #wardrobe.scanning .wr, #wardrobe.scanning .wbtm { visibility: hidden; }
+#wardrobe .wflash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(40% 50% at 50% 55%, rgba(230, 215, 255, 0.85), rgba(230, 215, 255, 0) 70%); }
+#wardrobe .wflash.go { animation: wFlash 0.5s ease-out; }
+@keyframes wFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.pxbtn.wardrobeBtn { display: inline-block; margin: 0 0 10px; padding: 7px 14px; border: 0; cursor: pointer; font: 600 14px var(--pix); letter-spacing: 0.06em; color: #1b2336; background: #ffd25a; box-shadow: 0 0 0 3px #1b2336, 0 5px 0 3px #1b2336; }
+.pxbtn.wardrobeBtn kbd { margin-left: 6px; padding: 0 5px; font-size: 11px; color: #fff; background: #1b2336; }
+#wfade { position: fixed; inset: 0; z-index: 45; background: #07060f; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+#wfade.on { opacity: 1; }
+body.wardrobe-open #hud, body.wardrobe-open #wallet, body.wardrobe-open #quest, body.wardrobe-open #guide, body.wardrobe-open #guideArrow, body.wardrobe-open #mapWrap, body.wardrobe-open #showChip, body.wardrobe-open #sui, body.wardrobe-open #touch, body.wardrobe-open #prompt, body.wardrobe-open #banner, body.wardrobe-open #areaTag, body.wardrobe-open #music, body.wardrobe-open #chat, body.wardrobe-open #chatBtn, body.wardrobe-open #judge, body.wardrobe-open #judgeTab, body.wardrobe-open #toast, body.wardrobe-open #bubble { visibility: hidden; }
+
 /* ---------------------------------------------------------------- a phone held sideways
    Lofiland plays in landscape on a phone, where the screen is ~340-430 px tall: everything is drawn about half size
    so the park stays in view, and the NPCs' chatter and the show chip are left to bigger screens. Last in the file so it wins over the narrow-screen rules above, which are laid out
@@ -602,6 +663,9 @@ body.riding #chatBtn, body.riding #quickchat { display: none; }
   #quickchat { right: 6px; bottom: 50px; transform: scale(0.5); transform-origin: bottom right; }
   #judge, #judgeTab { top: 50px; left: 6px; transform: scale(0.5); transform-origin: top left; }
   #rideLeave, #arcLeave { transform: scale(0.6); transform-origin: top right; }
+  #wardrobe .wl { left: 10px; transform: translateY(-50%) scale(0.56); transform-origin: left center; animation: none; }
+  #wardrobe .wr { right: 10px; transform: translateY(-50%) scale(0.56); transform-origin: right center; animation: none; }
+  #wardrobe .wbtm { bottom: 8px; transform: translateX(-50%) scale(0.62); transform-origin: bottom center; animation: none; }
   /* the controls: smaller, tucked into the corners */
   #touch .stick { left: 10px; bottom: 10px; width: 82px; height: 82px; box-shadow: 0 0 0 3px #1b2336, inset 0 0 0 8px rgba(27, 35, 54, 0.12); }
   #touch .stick i { width: 34px; height: 34px; margin: -17px 0 0 -17px; box-shadow: 0 0 0 3px #1b2336; }
