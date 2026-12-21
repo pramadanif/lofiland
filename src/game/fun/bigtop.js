@@ -453,11 +453,10 @@ export function createBigTop(ctx, fun) {
       const d = Math.hypot(player.pos.x - cx, player.pos.z - cz);
       if (d < 40 && performance.now() > nextPrice) {
         nextPrice = performance.now() + 60_000;
-        fetch(`https://api.dexscreener.com/latest/dex/pairs/sui/${PAIR}`).then((r) => r.json()).then((j) => {
-          const p = j.pairs?.[0];
-          if (!p) return;
-          const change = Number(p.priceChange?.h24 ?? 0);
-          drawTablet(swap.tb.g, 256, 172, swap, { text: `$${Number(p.priceUsd).toPrecision(3)} · 24h ${change >= 0 ? '+' : ''}${change.toFixed(1)}%`, color: change >= 0 ? '#5fd08a' : '#ff8a8a' });
+        // read on chain: the Cetus pool's own price, in dollars at DeepBook's SUI/USDC (src/sui/chain.js)
+        Promise.resolve(fun.onchain?.chain?.lofiPrice()).then((p) => {
+          if (!p?.usd) return;
+          drawTablet(swap.tb.g, 256, 172, swap, { text: `$${p.usd.toPrecision(3)} · ${p.sui.toPrecision(3)} SUI`, color: '#5fd08a' });
           swap.tb.tex.needsUpdate = true;
         }).catch(() => {});
       }

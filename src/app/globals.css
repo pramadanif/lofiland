@@ -271,6 +271,10 @@ body.touch.sui-open #sui { display: block; z-index: 13; }
 #donate .amounts { display: flex; gap: 10px; justify-content: center; }
 #donate .amounts button, #donate .close { font: 600 15px var(--pix); padding: 7px 12px; border: 0; background: #2c5ea8; color: #fff; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
 #donate small { display: block; margin-top: 10px; color: #8a93a8; }
+#donate .amounts small { display: inline; margin: 0 0 0 4px; font-size: 11px; color: #cfe2ff; }
+#donate .price:empty { display: none; }
+#donate .price { color: #2c7be0; }
+#pass .suins { color: #2c7be0; font-weight: 400; }
 #donate .close { margin-top: 10px; background: #8a93a8; }
 #gameBar { position: fixed; left: 50%; top: 26px; transform: translateX(-50%); min-width: 380px; padding: 8px 18px 6px; text-align: center; font-family: 'VT323', monospace; pointer-events: none; transition: opacity 0.3s; }
 #gameBar .top { display: flex; align-items: baseline; justify-content: center; gap: 18px; }

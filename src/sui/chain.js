@@ -23,6 +23,9 @@ const KIOSK_CAP = '0x2::kiosk::KioskOwnerCap';
 // most Mystic Yetis sit in personal kiosks (Tradeport's), whose cap is wrapped in this
 const PERSONAL_KIOSK_CAP = '0x0cb4bcc0560340eb1a1b929cabe56b33fc6449820ec8c1980d69bb98b649b802::personal_kiosk::PersonalKioskCap';
 const MAINNET_GRAPHQL = 'https://graphql.mainnet.sui.io/graphql';
+const DEEPBOOK = 'https://deepbook-indexer.mainnet.mystenlabs.com/ticker'; // DeepBook v3's public indexer (mainnet)
+const priceCache = { at: 0, sui: 0 }, nameCache = new Map();
+const LOFI_POOL = '0xd6918afa64d432b84b48088d165b0dda0b7459463a7d66365f7ff890cae22d2d'; // the LOFI/SUI pool on Cetus
 const URLS = { testnet: 'https://fullnode.testnet.sui.io:443', mainnet: 'https://fullnode.mainnet.sui.io:443' };
 const MIST = 1_000_000_000n;
 
@@ -118,6 +121,38 @@ export function createChain() {
     async mainnetSui(who = address()) {
       if (!who) return 0;
       try { return Number((await mainnet.getBalance({ owner: who, coinType: '0x2::sui::SUI' })).balance.balance) / 1e9; } catch { return 0; }
+    },
+    // SUI in US dollars: the last trade on DeepBook's SUI/USDC pool (cached a minute)
+    async suiPrice() {
+      if (Date.now() - priceCache.at < 60_000) return priceCache.sui;
+      try {
+        const j = await (await fetch(DEEPBOOK)).json();
+        const p = Number(j?.SUI_USDC?.last_price);
+        if (p > 0) Object.assign(priceCache, { at: Date.now(), sui: p });
+      } catch {}
+      return priceCache.sui;
+    },
+    // $LOFI's price, read on chain: LOFI/SUI from the Cetus pool's own state (its sqrt price; both coins have 9
+    // decimals), times SUI/USDC from DeepBook. DeepBook has no LOFI pool, so this is the honest way to price it there.
+    async lofiPrice() {
+      const r = await fetch(MAINNET_GRAPHQL, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query: `{ object(address: "${LOFI_POOL}") { asMoveObject { contents { json } } } }` }) });
+      const sqrt = Number((await r.json()).data?.object?.asMoveObject?.contents?.json?.current_sqrt_price || 0) / 2 ** 64;
+      const inSui = sqrt * sqrt, usd = await this.suiPrice();
+      return { sui: inSui, usd: inSui * usd };
+    },
+    // the .sui names (SuiNS, mainnet; the same addresses as on testnet) of a list of addresses, where they have one
+    async suinsNames(addrs) {
+      const todo = [...new Set(addrs)].filter((a) => !nameCache.has(a));
+      if (todo.length) {
+        try {
+          const r = await fetch(MAINNET_GRAPHQL, { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ query: `{ ${todo.map((a, i) => `a${i}: address(address: ${JSON.stringify(a)}) { defaultNameRecord { domain } }`).join(' ')} }` }) });
+          const d = (await r.json()).data || {};
+          todo.forEach((a, i) => nameCache.set(a, d[`a${i}`]?.defaultNameRecord?.domain || null));
+        } catch {}
+      }
+      return Object.fromEntries(addrs.map((a) => [a, nameCache.get(a) || null]));
     },
     async board(slug) {
       const id = D.arenas[slug];

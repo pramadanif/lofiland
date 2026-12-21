@@ -26,7 +26,9 @@ export async function startGame() {
   // no MSAA on the canvas: every frame is drawn through the post chain, whose scene target
   // is multisampled instead (see "post" below)
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(1.25, devicePixelRatio)); // with 4x MSAA in the post chain, 1.25 looks as clean as 1.75 did without it
+  // a phone or tablet starts light (1x pixels, 2x MSAA, a 1024 shadow map) and adapts from there; see "Adaptive resolution"
+  const COARSE = matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(COARSE ? 1 : Math.min(1.25, devicePixelRatio)); // with 4x MSAA in the post chain, 1.25 looks as clean as 1.75 did without it
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
@@ -200,7 +202,7 @@ export async function startGame() {
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.6);
   sun.position.set(6, 9, 8); // low morning sun, front-right of Lofi
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 90 });
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.02;
@@ -999,7 +1001,7 @@ export async function startGame() {
       } },
       { bg: ['#3a1f6a', '#6a3ab0'], draw: () => {
         icon('gift', 16, 26, 4);
-        text('MYSTIC GAMES', 132, 14, 14, '#ffffff');
+        text('CAVE RIDES', 132, 14, 14, '#ffffff');
         text('6 rides in the caves', 132, 36, 11, '#e8dcff');
         text('press G →', 132, 58, 11, '#ffd84a');
       } },
@@ -1017,7 +1019,7 @@ export async function startGame() {
       } },
     ];
     // the ticker is rendered once into a long strip of crisp pixels, then slid
-    const TICKER = '   *  WELCOME TO LOFILAND  *  RIDE THE MYSTIC GAMES  -  LIGHT THE WELL OF LIGHT  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
+    const TICKER = '   *  WELCOME TO LOFILAND  *  RIDE THE SIX CAVE RIDES  -  LIGHT THE WELL OF LIGHT  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
     const tickerStrip = (() => {
       const tc = document.createElement('canvas');
       const tg = tc.getContext('2d');
@@ -2253,7 +2255,7 @@ export async function startGame() {
   // the scene is drawn into a 4x multisampled target, so thin things (fences, rails, sleepers,
   // poles, string lights) don't crawl and blink as the camera moves, and bloom has no flickering
   // sub-pixel highlights to flare up. The rides draw through the same composer.
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: COARSE ? 2 : 4 }));
   composer.setPixelRatio(renderer.getPixelRatio());
   composer.setSize(innerWidth, innerHeight);
   const renderPass = new RenderPass(scene, camera);
@@ -2437,7 +2439,7 @@ export async function startGame() {
 
     let toastTimer = 0;
     // on a phone the E key is the USE button
-    const touchWords = matchMedia('(pointer: coarse)').matches ? (s) => s.replace(/\bpress E\b/g, 'tap USE').replace(/\bPress E\b/g, 'Tap USE') : (s) => s;
+    const touchWords = COARSE ? (s) => s.replace(/\bpress E\b/g, 'tap USE').replace(/\bPress E\b/g, 'Tap USE') : (s) => s;
     const toast = (who, html, secs = 4) => {
       toastEl.querySelector('.who').textContent = who;
       toastEl.querySelector('.body').innerHTML = touchWords(html);
@@ -2777,8 +2779,8 @@ export async function startGame() {
   // (never below 80% of a CSS pixel) until the frame rate holds near 60, and
   // creeps back up when there's room. Models, shadows and effects stay the
   // same; only the pixel count changes, and only as much as needed.
-  const PR_MAX = Math.min(1.25, devicePixelRatio), PR_MIN = Math.min(PR_MAX, 0.8);
-  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, lightShadows = false, drops = 0;
+  const PR_MAX = COARSE ? 1 : Math.min(1.25, devicePixelRatio), PR_MIN = Math.min(PR_MAX, COARSE ? 0.7 : 0.8);
+  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, lightShadows = COARSE, drops = 0;
   const warmUntil = performance.now() + 8000; // the first seconds compile shaders and stream models: they say nothing about speed
   const setPR = (v) => {
     pr = v;
@@ -2855,7 +2857,7 @@ export async function startGame() {
   const startEl = document.getElementById('start'), hudEl = document.getElementById('hud');
   const pressEl = document.getElementById('press'), menuEl = document.getElementById('menu');
   const dialogEl = document.getElementById('dialog');
-  if (matchMedia('(pointer: coarse)').matches) pressEl.textContent = 'TAP TO START'; // no Enter key on a phone
+  if (COARSE) pressEl.textContent = 'TAP TO START'; // no Enter key on a phone
   const items = [...menuEl.querySelectorAll('button')];
   const sfx = (name) => { const a = new Audio(`/audio/${name}.mp3`); a.volume = 0.6; a.play().catch(() => {}); };
   let menuOpen = false, sel = 0;
@@ -2871,7 +2873,7 @@ export async function startGame() {
     how: ['HOW TO PLAY', false, `<div class="how">
       <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot.</div>
       <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
-      <div><h5>3 · Ride the Mystic Games</h5>Six caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
+      <div><h5>3 · Ride the six cave rides</h5>Six caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
       <div><h5>4 · The Arena District</h5>Past the stage: the <b>Lofi Arcade</b> (sit at a cabinet with <kbd>E</kbd>), the <b>Giant Claw</b>, community arenas and the <b>Lofi Big Top</b> with all of Lofi's world inside.</div>
       <div><h5>5 · The park</h5>Ride the Devil's Drop coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>.</div>
       <div><h5>6 · Snowflakes ❄</h5>Earn them in every game and on the paths. Spend them on hats at the <b>Gift Shop</b>; open the daily gift by its door.</div>
@@ -2912,7 +2914,7 @@ export async function startGame() {
     hudEl.classList.remove('hidden');
     document.body.classList.add('playing'); // the touch controls come up now, not over the title screen
     // on a phone, go full screen and hold landscape where the browser allows it (Android; iOS asks with the #rotate card)
-    if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement)
+    if (COARSE && !document.fullscreenElement)
       document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
     hud.show(true);
     fun.show(true);
