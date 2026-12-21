@@ -100,6 +100,10 @@ URL options:
 
 `pnpm assets` regenerates our own GLBs and copies the vendor props and audio. It needs ffmpeg and the packs listed in CREDITS.md, placed in `assets/vendor/`. `pnpm assets:habitat` rebuilds only the hills, the ice mountain and `world.json`.
 
+## For judges
+
+Open the game with **`?judge`** (for example `https://<host>/?judge`): it skips the prologue and the menu and opens straight into the Den with a card of one-click stops: a 2-minute camera tour, a ride (SUI Surfers), the on-chain leaderboards, the Lofi Foundation videotron and a demo of the Mystic Yeti look. No wallet is needed for any of it.
+
 ## Host it
 
 It's a Next.js 15 app: `pnpm build`, then `pnpm start`.

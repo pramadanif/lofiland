@@ -31,6 +31,7 @@ import { sealSeed } from '../../../sui/seal';
 import { fromBase58 } from '@mysten/sui/utils';
 
 export const runtime = 'nodejs';
+export const maxDuration = 30; // a replayed round, or a look at mainnet for a gift
 
 const SCORE_DOMAIN = Buffer.from('LOFIGLOW_SCORE_V1', 'ascii');
 const PLUSH_DOMAIN = Buffer.from('LOFIGLOW_PLUSH_V1', 'ascii');

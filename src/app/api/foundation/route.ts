@@ -6,6 +6,7 @@
 // transactions, newest page first); after that only what's new since the
 // last look, at most once a minute.
 export const runtime = 'nodejs';
+export const maxDuration = 60; // the very first read walks the address's whole history (about 10 s)
 
 // published on donate.lofifoundation.com
 const FOUNDATION = '0xb1a99b2135e594ed62506352a79362a146dda11398cacb187cb42533b66ce69c';

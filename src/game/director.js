@@ -8,6 +8,8 @@
 //      footage is smooth; autopilot runs can't be posted to Sui
 // While the tour plays it holds the camera (fun.camHold) and moves the sun's
 // shadow box with the shot (fun.camFocus), so far shots keep their shadows.
+// The judges' guide (?judge, src/game/judge.js) plays the same tour from a
+// button, with the HUD left on; Esc stops it there.
 
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 
@@ -32,10 +34,12 @@ const SHOTS = [
 const TOUR_FOG = 0.0045;
 
 export function createDirector({ camera, fun, THREE, scene }) {
-  if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('director')) return null;
+  if (typeof location === 'undefined') return null;
+  const params = new URLSearchParams(location.search), DIRECTOR = params.has('director');
+  if (!DIRECTOR && !params.has('judge')) return null;
   const pos = new THREE.Vector3(), look = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   const focus = new THREE.Vector3();
-  let playing = false, shot = 0, t = 0, fog = 0;
+  let playing = false, shot = 0, t = 0, fog = 0, onDone = null;
 
   const toast = (text) => {
     const el = document.createElement('div');
@@ -50,6 +54,9 @@ export function createDirector({ camera, fun, THREE, scene }) {
     fun.camHold = null;
     fun.camFocus = null;
     if (scene.fog && fog) scene.fog.density = fog;
+    const done = onDone;
+    onDone = null;
+    done?.();
   };
   const start = () => {
     playing = true;
@@ -60,17 +67,24 @@ export function createDirector({ camera, fun, THREE, scene }) {
     fun.camHold = (cam) => { cam.position.copy(pos); cam.lookAt(look); };
   };
 
-  addEventListener('keydown', (e) => {
-    if (e.repeat || fun.rideRuntime?.active) return;
-    if (e.code === 'KeyH') { document.body.classList.toggle('director'); e.stopImmediatePropagation(); }
-    if (e.code === 'KeyB') {
-      e.stopImmediatePropagation();
-      if (playing) { stop(); toast('tour stopped'); } else { document.body.classList.add('director'); start(); }
-    }
-  }, true);
-  toast('director: H hides the HUD · B tour · N autopilot in a ride');
+  if (DIRECTOR) {
+    addEventListener('keydown', (e) => {
+      if (e.repeat || fun.rideRuntime?.active) return;
+      if (e.code === 'KeyH') { document.body.classList.toggle('director'); e.stopImmediatePropagation(); }
+      if (e.code === 'KeyB') {
+        e.stopImmediatePropagation();
+        if (playing) { stop(); toast('tour stopped'); } else { document.body.classList.add('director'); start(); }
+      }
+    }, true);
+    toast('director: H hides the HUD · B tour · N autopilot in a ride');
+  } else {
+    addEventListener('keydown', (e) => { if (playing && e.code === 'Escape') { e.stopImmediatePropagation(); stop(); } }, true);
+  }
 
   return {
+    get playing() { return playing; },
+    tour(done) { onDone = done || null; start(); }, // from the judges' guide
+    stop: () => playing && stop(),
     update(dt) {
       if (!playing) return;
       t += dt;

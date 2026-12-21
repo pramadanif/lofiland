@@ -17,6 +17,8 @@ import { playPrologue } from './prologue.js';
 import { createCinematic } from './cinematic.js';
 import { setupTouch } from './touch.js';
 import { createDirector } from './director.js';
+import { createJudge } from './judge.js';
+import DEPLOYMENT from '../sui/deployment.json';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
@@ -2656,6 +2658,11 @@ export async function startGame() {
     if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); act(sel); }
   });
   window.__loading?.done();
+  // ?judge skips the prologue and the menu: the Den, and a card of one-click stops (src/game/judge.js)
+  if (!started && new URLSearchParams(location.search).has('judge')) {
+    begin();
+    createJudge({ ctx: { player, world, toast: hud.toast, cameraBehind }, fun, director, deployment: DEPLOYMENT });
+  }
   if (started) {
     startEl.remove();
     bubbleEl.remove();
