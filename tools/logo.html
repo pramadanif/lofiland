@@ -1,0 +1,110 @@
+<!-- The Lofiland logo (public/lofiland-logo.png, src/app/icon.png, apple-icon.png): Lofi from public/models/lofi.glb
+     peeking over a voxel wordmark. Serve this folder with lofi.glb beside it (python3 -m http.server) and screenshot
+     the 1024 x 1024 canvas #out. Query params tune the framing: cz, ty, ly, cell, wy, ow. -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head><body>
+<canvas id="out" width="1024" height="1024"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const P = new URLSearchParams(location.search);
+const S = 1024, out = document.getElementById('out'), g = out.getContext('2d');
+
+// ---- Lofi, rendered from the game's own model: head and shoulders, lit like a toy
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(S, S); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(+(P.get('fov') || 26), 1, 0.1, 50);
+cam.position.set(0, +(P.get('cy') || 1.62), +(P.get('cz') || 3.6)); cam.lookAt(0, +(P.get('ty') || 1.36), 0);
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x3a4a7a, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(-2, 3, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7fc4ff, 2.2); rim.position.set(2.5, 2, -3); scene.add(rim);
+const gltf = await new GLTFLoader().loadAsync('./lofi.glb');
+gltf.scene.traverse((o) => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 }); } });
+scene.add(gltf.scene);
+r.render(scene, cam);
+const lofi = r.domElement;
+
+// ---- background: deep winter-night blue, a soft glow behind Lofi, a few big square snow pixels
+const bg = g.createLinearGradient(0, 0, 0, S); bg.addColorStop(0, '#1E2A5A'); bg.addColorStop(1, '#3B5BA9');
+g.fillStyle = bg; g.fillRect(0, 0, S, S);
+const glow = g.createRadialGradient(512, 360, 40, 512, 360, 430); glow.addColorStop(0, 'rgba(120,180,255,0.42)'); glow.addColorStop(1, 'rgba(120,180,255,0)');
+g.fillStyle = glow; g.fillRect(0, 0, S, S);
+g.fillStyle = 'rgba(255,255,255,0.78)';
+for (const [x, y, s] of [[88, 120, 22], [190, 290, 14], [96, 470, 16], [880, 150, 20], [930, 330, 14], [820, 520, 18], [150, 610, 12], [900, 640, 12], [470, 70, 12]]) g.fillRect(x, y, s, s);
+
+// ---- Lofi over it, his shoulders behind the word
+g.drawImage(lofi, 0, +(P.get('ly') || -20));
+// ---- a snow bank in front of him, its top stepped like voxels, outlined once, for the word to sit on
+{
+  const pts = [];
+  for (let x = 0; x <= S; x += 32) { const y = 812 - Math.round(((1 - ((x - 512) / 600) ** 2) * 96) / 16) * 16 + (Math.floor(x / 96) % 2 ? 0 : 8); pts.push([x, y], [x + 32, y]); }
+  const path = () => { g.beginPath(); g.moveTo(0, S); for (const [x, y] of pts) g.lineTo(x, y); g.lineTo(S, S); g.closePath(); };
+  path(); g.lineWidth = 16; g.strokeStyle = '#0F1838'; g.lineJoin = 'miter'; g.stroke();
+  const grad = g.createLinearGradient(0, 720, 0, S); grad.addColorStop(0, '#FFFFFF'); grad.addColorStop(0.3, '#EAF4FF'); grad.addColorStop(1, '#AECBEB');
+  path(); g.fillStyle = grad; g.fill();
+}
+// ---- the wordmark, block by block: chunky two-cell strokes, an arc, a dark outline, a three-tone extrusion
+// down-right, snow caps on top, chunky icicles, and the O as a snowball
+const L = {
+  L: ['XX...', 'XX...', 'XX...', 'XX...', 'XX...', 'XX...', 'XXXXX', 'XXXXX'],
+  O: ['.XXXX.', 'XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX', '.XXXX.'],
+  F: ['XXXXX', 'XXXXX', 'XX...', 'XXXX.', 'XXXX.', 'XX...', 'XX...', 'XX...'],
+  I: ['XX', 'XX', 'XX', 'XX', 'XX', 'XX', 'XX', 'XX'],
+  A: ['.XXXX.', 'XXXXXX', 'XX..XX', 'XX..XX', 'XXXXXX', 'XXXXXX', 'XX..XX', 'XX..XX'],
+  N: ['XX..XX', 'XXX.XX', 'XXXXXX', 'XXXXXX', 'XX.XXX', 'XX..XX', 'XX..XX', 'XX..XX'],
+  D: ['XXXXX.', 'XXXXXX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XXXXXX', 'XXXXX.'],
+};
+const WORD = 'LOFILAND', C = +(P.get('cell') || 17), GAP = 1;
+const width = [...WORD].reduce((w, ch) => w + L[ch][0].length, 0) + GAP * (WORD.length - 1);
+const x0 = Math.round((S - width * C) / 2), y0 = +(P.get('wy') || 706);
+const ICE = { face: '#BFE6FF', hi: '#EAF7FF', lo: '#9CCFF2', ext: ['#5A9BD8', '#4A86C4', '#3A70AE', '#2E5E9E'] };
+const GOLD = { face: '#FFC63A', hi: '#FFE08A', lo: '#F2A11F', ext: ['#D98A1A', '#C27414', '#A86010', '#8A4E10'] };
+const SNOW = { face: '#FFFFFF', hi: '#FFFFFF', lo: '#D6EAFB', ext: ['#9CC4E8', '#86B2DC', '#709FCF', '#5A8CC0'] };
+const cells = []; // [x, y, palette, row, rowsInLetter, isTopOfColumn, isBottomOfColumn]
+let cx = 0;
+[...WORD].forEach((ch, li) => {
+  const rows = L[ch], w = rows[0].length, pal = ch === 'O' ? SNOW : li < 4 ? ICE : GOLD;
+  const mid = x0 + (cx + w / 2) * C, arc = -Math.round((1 - ((mid - 512) / 470) ** 2) * 16); // a gentle arch
+  rows.forEach((row, ry) => [...row].forEach((c, rx) => {
+    if (c !== 'X') return;
+    const top = ry === 0 || rows[ry - 1][rx] !== 'X', bot = ry === rows.length - 1 || rows[ry + 1][rx] !== 'X';
+    cells.push({ x: x0 + (cx + rx) * C, y: y0 + ry * C + arc, pal, ry, top, bot, snowball: ch === 'O', li, rx, w });
+  }));
+  cx += w + GAP;
+});
+const E = 5, ES = 3; // extrusion steps and their offset (down-right)
+// snow caps (over each column's top cell, a little over the edge) and icicles (under a few bottom cells)
+const caps = cells.filter((c) => c.top && c.ry <= 1 && !c.snowball).map((c) => { const t = (c.rx + c.li * 2) % 3 === 0 ? 0.95 : 0.6; return { x: c.x - 3, y: c.y - Math.round(C * t), w: C + 6, h: Math.round(C * (t + 0.08)) }; });
+const drips = [];
+const icicles = [];
+for (const [li, rx, len] of [[0, 2, 2.4], [7, 4, 2.0]]) { const c = cells.find((k) => k.li === li && k.rx === rx && k.bot && k.ry === 7); if (c) icicles.push({ x: c.x, y: c.y + C, len }); }
+const OW = +(P.get('ow') || 11), DARK = '#0F1838';
+// 1. the outline: every block, its extrusion, the caps and icicles, grown by OW
+g.fillStyle = DARK;
+for (const c of cells) for (let k = 0; k <= E; k++) g.fillRect(c.x + k * ES - OW, c.y + k * ES - OW, C + OW * 2, C + OW * 2);
+for (const cp of caps) g.fillRect(cp.x - OW, cp.y - OW, cp.w + OW * 2, cp.h + OW * 2);
+for (const ic of icicles) { g.fillRect(ic.x - OW, ic.y - OW, C + OW * 2, C * ic.len * 0.55 + OW * 2); g.fillRect(ic.x + C * 0.25 - OW, ic.y, C * 0.5 + OW * 2, C * ic.len + OW); }
+// 2. the extrusion, darker the deeper
+for (let k = E; k >= 1; k--) for (const c of cells) { g.fillStyle = c.pal.ext[Math.min(3, Math.floor(((k - 1) / E) * 4))]; g.fillRect(c.x + k * ES, c.y + k * ES, C, C); }
+// 3. the faces: a lit top row, a shaded bottom row
+for (const c of cells) {
+  g.fillStyle = c.top ? c.pal.hi : c.bot ? c.pal.lo : c.pal.face;
+  if (c.snowball) { const dx = c.rx - 2.5, dy = c.ry - 3.5; g.fillStyle = dx + dy > 2.5 ? '#C6DDF4' : dx + dy < -3.5 ? '#FFFFFF' : '#F2F8FF'; }
+  g.fillRect(c.x, c.y, C, C);
+}
+// the snowball's highlight
+const ob = cells.filter((c) => c.snowball); if (ob.length) { const ox = Math.min(...ob.map((c) => c.x)), oy = Math.min(...ob.map((c) => c.y)); g.fillStyle = '#FFFFFF'; g.fillRect(ox + C * 1.2, oy + C * 1.2, C * 1.1, C * 1.1); g.fillStyle = 'rgba(15,24,56,0.12)'; g.fillRect(ox + C * 3.5, oy + C * 5.4, C * 1.6, C * 1.6); }
+// 4. snow on top, a few drips, and the icicles
+for (const cp of caps) { g.fillStyle = '#FFFFFF'; g.fillRect(cp.x, cp.y, cp.w, cp.h); g.fillStyle = '#DDEFFF'; g.fillRect(cp.x, cp.y + cp.h - 4, cp.w, 4); }
+g.fillStyle = '#FFFFFF'; for (const d of drips) g.fillRect(d.x, d.y, d.w, d.h);
+for (const ic of icicles) { g.fillStyle = '#E4F4FF'; g.fillRect(ic.x - 2, ic.y, C + 4, C * ic.len * 0.55); g.fillStyle = '#BFE6FF'; g.fillRect(ic.x + C * 0.2, ic.y + C * ic.len * 0.55, C * 0.6, C * ic.len * 0.45); }
+
+// ---- a soft vignette to hold the eye in the middle
+const v = g.createRadialGradient(512, 520, 380, 512, 520, 760); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(6,10,30,0.45)');
+g.fillStyle = v; g.fillRect(0, 0, S, S);
+window.__done = true;
+</script></body></html>
