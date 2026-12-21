@@ -45,6 +45,16 @@ export function createOnchain(ctx, fun) {
   const refreshLights = () => chain.lights().then((n) => (lightsEl.textContent = n)).catch(() => {});
   refreshLights();
   setInterval(refreshLights, 30_000);
+  // Lofiland's own numbers on Sui (src/app/api/stats): wallets that have played on chain, scores posted, gifts made
+  // from inside the park
+  const refreshStats = () => fetch('/api/stats').then((r) => (r.ok ? r.json() : null)).then((s) => {
+    if (!s) return;
+    $('suiPlayers').textContent = s.players;
+    $('suiScores').textContent = s.scores;
+    $('suiGiven').textContent = s.gifts ? `${s.giftSui} SUI` : 'be the first';
+  }).catch(() => {});
+  refreshStats();
+  setInterval(refreshStats, 60_000);
 
   const hint = () => {
     if (st.hinted) return;

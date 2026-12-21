@@ -60,12 +60,51 @@ function buildSand() {
         } else {
           // ripples across the dunes, a little speckle
           const ripple = Math.floor((i * 0.9 + k * 0.35 + noise3(i * 0.08, 0, k * 0.08, 6) * 3) / 2) & 3;
-          col = jit(SAND[ripple], 0.95 + rand3(i, y, k, 3) * 0.08 - (y < h - 1 ? 0.06 : 0));
+          col = y < h - 1 ? jit(SAND[ripple], 0.9) : SAND[ripple]; // ripples, not speckle: the mesher merges them, a third of the bytes
         }
         g.set(i, y, k, col);
       }
       // the tunnels' dark insides
       if (mesa && Math.abs(z) < 2.3 && Math.abs(Math.abs(x) - 75) < V) for (let y = 0; y < 13; y++) g.set(i, y, k, [8, 8, 12]);
+    }
+  return g;
+}
+
+// ------------------------------------------------ Indonesia: the next well, built with Komodo Water
+// A second stop beyond the desert, INDO_Z metres along z in the same group: an island kampung near Komodo National
+// Park (where Lofi Foundation and Komodo Water built the well, by the founder's own posts), as such villages look: a
+// dry, level yard round the line, a beach of pale and pink sand, the sea (a plane added in the game), and savanna
+// islands across the strait, golden-green in the first rains, with rock on their tops. Coordinates are relative to
+// (0, 0, INDO_Z); ground below 0 north of the beach is sea.
+export const INDO_Z = 200;
+const SHORE = -16.5; // where the beach meets the sea
+const ISLES = [[-26, -46, 17, 6], [12, -56, 24, 7.5], [38, -44, 13, 4.5]]; // [x, z, r, h]: long, low, rugged islands across the strait
+const indoHeight = (x, z) => {
+  const ends = Math.round(smooth((Math.abs(x) - 38) / 5) * 6) * (z > SHORE && z < 6 ? 1 : 0); // savanna hills at both ends, in terraces
+  if (z > SHORE) return Math.max(0, ends); // (south of the line is behind the camera: kept level and cheap)
+  let h = -1;
+  for (const [cx, cz, r, hh] of ISLES) { const d = Math.hypot(x - cx, (z - cz) * 2.2); if (d < r) h = Math.max(h, hh * smooth(1 - d / r) * (0.4 + 0.9 * (noise3(x * 0.13, 0, z * 0.13, 33) * 0.5 + 0.5)) + Math.max(0, noise3(x * 0.3, 0, z * 0.3, 34)) * 1.2 * smooth(1 - d / r)); } // ridged, several summits, rocky knuckles
+  return h;
+};
+function buildIndoGround() {
+  const g = new VoxelGrid(), V = DESERT_SAND_VOXEL, Z0 = Math.round(INDO_Z / V);
+  const H = (i, k) => Math.round(indoHeight(i * V, k * V) / V);
+  for (let i = Math.round(-44 / V); i <= Math.round(44 / V); i++)
+    for (let k = Math.round(-64 / V); k <= Math.round(8 / V); k++) {
+      const h = H(i, k), x = i * V, z = k * V;
+      if (h <= 0 && z < SHORE) continue; // sea
+      const low = Math.min(h, H(i + 1, k), H(i - 1, k), H(i, k + 1), H(i, k - 1)) - 1;
+      for (let y = Math.min(low, h - 1); y < h || y === -1; y++) {
+        // colours in bands and patches, not per-voxel speckle, so the mesher merges them (light to download)
+        let col;
+        const top = y === h - 1, patch = noise3(i * 0.07, 0, k * 0.07, 36);
+        if (z < SHORE || Math.abs(x) > 37 || z > 5) col = !top ? rgb(0x7a6a4a) : y * V > 6.5 ? rgb(0x8a7a68) : y * V > 3 ? rgb(0x8a9a44) : rgb(0xa8a050); // savanna by height: gold low, green in the first rains, rock on top
+        else if (z < SHORE + 3.2) col = rgb(patch > 0.3 ? 0xf2d0c8 : 0xf2e6c8); // the beach: pale sand with pink in it
+        else if (Math.abs(z) < 3.4) col = rgb(mod(i, 5) ? 0x9a7a52 : 0x8a6c48); // the line's bed
+        else if (Math.abs(x - 2) < 1.1 || (Math.abs(z + 6.4) < 0.8 && Math.abs(x) < 34)) col = rgb(0xc4a678); // lanes
+        else col = top ? (patch > 0.3 ? rgb(0x8aa84a) : rgb(0xc4a876)) : rgb(0x8a7452); // the dry yard, a little grass
+        g.set(i, y, k + Z0, col);
+      }
     }
   return g;
 }
@@ -256,7 +295,7 @@ function buildProps() {
     else if (o.dress) fill(-4, 3, 5, 7, -2, 6, dress); // a wrapper over the knees
     else if (o.kameez) fill(-4, 3, 5 - sq, 9 - sq, -2, 1, dress);
     // the body
-    const vest = (lx, y, lz) => (y === 13 || y === 16 ? rgb(0xd8dce0) : lx === -1 || lx === 0 ? rgb(0x1f2a4a) : rgb(0xe8f02a));
+    const vest = (lx, y, lz) => (y === 13 || y === 16 ? rgb(0xd8dce0) : lx === -1 || lx === 0 ? rgb(o.cloth) : rgb(o.vestColor ?? 0xe8f02a));
     fill(-4, 3, 10 - sq, 19 - sq, -2, 1, o.vest ? vest : dress);
     if (o.trim) fill(-2, 1, 16 - sq, 19 - sq, 2, 2, (lx, y) => (mod(lx + y, 2) ? rgb(o.trim) : jit(rgb(o.trim), 0.7))); // a dashiki's embroidered neck
     // arms: at the sides, forward to a handle, or cupped under a tap
@@ -295,6 +334,17 @@ function buildProps() {
       fill(-4, 3, 4, H0 + 6, -4, -4, dc); // down the back to the knees
       fill(-4, -4, 12 - sq, H0 + 6, -3, 2, dc); fill(3, 3, 12 - sq, H0 + 6, -3, 2, dc); // the sides, framing the face
       fill(-4, 3, H0 + 5, H0 + 5, 2, 3, dc); // its edge over the brow
+    } else if (o.hijab) { // a hijab: snug over the head, round the face, over the shoulders and the chest
+      const c = rgb(o.hijab), c2 = jit(c, 0.82);
+      const hc = (lx, y, lz) => (mod(lx + y + lz, 4) === 0 ? c2 : jit(c, 0.95 + rand3(lx, y, lz, 18) * 0.07));
+      fill(-4, 3, H0 + 5, H0 + 6, -4, 2, hc); fill(-4, 3, H0 + 5, H0 + 5, 3, 3, hc);
+      fill(-4, -4, 15 - sq, H0 + 6, -4, 2, hc); fill(3, 3, 15 - sq, H0 + 6, -4, 2, hc); fill(-4, 3, 13 - sq, H0 + 6, -4, -4, hc);
+      fill(-4, 3, 15 - sq, 19 - sq, 2, 2, hc);
+    } else if (o.caping) { // a caping: the wide woven cone of a rice farmer
+      for (let t = 0; t <= 4; t++) { const r = 8 - t * 2; for (let lx = -r - 1; lx <= r; lx++) for (let lz = -r - 1; lz <= r; lz++) { const d = Math.hypot(lx + 0.5, lz + 0.5); if (d <= r + 0.5 && d > r - 1.6) put(lx, H0 + 5 + t, lz, jit(rgb(t % 2 ? 0xc8a868 : 0xd8bc80), 0.95 + rand3(lx, t, lz, 19) * 0.08)); } }
+    } else if (o.hardhat) { // a site hard hat with a brim
+      const c = rgb(o.hardhat);
+      fill(-4, 3, H0 + 5, H0 + 7, -4, 3, (lx, y) => (y === H0 + 7 && (lx === -4 || lx === 3) ? jit(c, 0.85) : c)); fill(-4, 3, H0 + 5, H0 + 5, 4, 4, jit(c, 0.85));
     } else if (o.wrap) { // a gele: the head tie, wound high and fanned at the top, knotted
       const w = rgb(o.wrap), w2 = o.wrapDot ? rgb(o.wrapDot) : jit(w, 0.75);
       const wc = (lx, y, lz) => (mod(lx * 2 + y + lz * 3, 5) === 0 ? w2 : jit(w, 0.94 + rand3(lx, y, lz, 17) * 0.08));
@@ -317,7 +367,8 @@ function buildProps() {
     }
     if (o.carry) { // a load on the head: a yellow jerrycan, or a basin of water
       const top = H0 + (o.wrap ? 10 : 7) + 1;
-      if (o.carry === 'can') { fill(-2, 2, top, top + 5, -2, 1, (lx, y) => jit(rgb(0xf2c230), y === top + 5 ? 0.85 : 1)); fill(1, 1, top + 6, top + 6, -1, -1, rgb(0xe0402a)); fill(-2, -1, top + 6, top + 6, -1, 0, rgb(0xd8a820)); }
+      if (o.carry === 'panel') { fill(-8, 7, top - 2, top - 1, -4, 6, (lx, y, lz) => (lx === -8 || lx === 7 || lz === -4 || lz === 6 ? rgb(0xc8ccd4) : mod(lx, 4) === 0 || mod(lz, 4) === 0 ? rgb(0x3a5a9a) : rgb(0x1a2a5a))); } // a solar panel overhead
+      else if (o.carry === 'can') { fill(-2, 2, top, top + 5, -2, 1, (lx, y) => jit(rgb(0xf2c230), y === top + 5 ? 0.85 : 1)); fill(1, 1, top + 6, top + 6, -1, -1, rgb(0xe0402a)); fill(-2, -1, top + 6, top + 6, -1, 0, rgb(0xd8a820)); }
       else { fill(-5, 4, top, top + 1, -4, 3, rgb(0xc8ccd4)); fill(-6, 5, top + 2, top + 2, -5, 4, rgb(0xb4b8c2)); fill(-5, 4, top + 2, top + 2, -4, 3, rgb(0x6fc8e8)); }
     }
     if (o.baby) { fill(2, 5, 13, 17, 2, 4, rgb(0xe8dcc4)); fill(2, 5, 18, 21, 2, 4, SKIN[2]); fill(2, 5, 22, 22, 2, 4, DARK); }
@@ -412,9 +463,144 @@ function buildProps() {
   box(55.2, 1.84, 6.54, 59.0, 1.87, 6.58, rgb(0xe8e8e8));
   [[55.5, 0xe0283a, 0xffd25a], [56.3, 0x1a3a9a, 0xf07a1a], [57.2, 0x2aa860, 0xf4f4f4], [58.1, 0x8a2aa0, 0xffd25a]].forEach(([lx, a, b2]) =>
     box(lx, 1.1, 6.54, lx + 0.7, 1.84, 6.6, (x, y) => (mod(x + y, 4) < 2 ? rgb(a) : rgb(b2))));
+  // ---- Indonesia (z offset INDO_Z): an island fishing kampung near Komodo National Park. Pastel plank houses on stilts
+  // under tin roofs, the well site (pump, tap stand, a solar frame half-panelled, an orange tank on legs), the public
+  // bathrooms Komodo Water built beside it, a kiosk, the red and white, a small mosque, fish drying on racks, outrigger
+  // boats on the beach and at a wooden jetty, lontar and coconut palms, bougainvillea, and a komodo at the gate
+  {
+    const IZ = INDO_Z;
+    const coco = (x, z, h, lean) => { // a coconut palm: a curving ringed trunk, a drooping crown, coconuts
+      const n = Math.round(h / 0.25);
+      let px = x;
+      for (let k = 0; k < n; k++) { const f = k / n; px = x + lean * f * f * 1.8; box(px - 0.15, k * 0.25, z - 0.15, px + 0.15, k * 0.25 + 0.25, z + 0.15, rgb(k % 3 ? 0x8a6a44 : 0x6e5236)); }
+      const top = n * 0.25;
+      for (let a = 0; a < 6; a++) { // six broad fronds, two voxels wide, drooping (lone diagonal voxels cost the most to mesh)
+        const ang = (a / 6) * Math.PI * 2 + lean;
+        for (let t = 1; t <= 15; t++) {
+          const r = t * 0.18, y = top + 0.25 - t * t * 0.007, cx = px + Math.cos(ang) * r, cz = z + Math.sin(ang) * r, c = rgb(t > 11 ? 0x6a9a2a : 0x3e8a2a);
+          box(cx - 0.12, y - 0.06, cz - 0.12, cx + 0.12, y + 0.06, cz + 0.12, c);
+        }
+      }
+      for (const [dx, dz] of [[0.2, 0], [-0.16, 0.14], [0, -0.2]]) ball(px + dx, top - 0.12, z + dz, 0.14, rgb(0x6a5a24));
+    };
+    const lontar = (x, z, h) => { // a lontar (palmyra) palm: a straight grey trunk, a round head of fan leaves
+      box(x - 0.17, 0, z - 0.17, x + 0.17, h, z + 0.17, (xx, y) => rgb(y % 4 ? 0x7a7268 : 0x6a6258));
+      for (let a = -8; a <= 8; a++) for (let b = -3; b <= 3; b++) for (let c = -8; c <= 8; c++) { const d = (a * a + c * c) / 64 + (b * b) / 9; if (d <= 1 && (d < 0.7 || mod(Math.round(Math.atan2(c, a) * 4), 2))) g.set(M(x) + a, M(h) + b + 2, M(z) + c, rgb(b > 0 ? 0x6a9a44 : 0x5a8a3a)); } // a flat fan head, jagged at its edge
+      for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) if (a * a + c * c <= 9 && a * a + c * c > 3) for (let b = -6; b <= -3; b++) g.set(M(x) + a, M(h) + b + 2, M(z) + c, rgb(0x8a6a3a)); // the skirt of dead leaves
+    };
+    const bougainvillea = (x, z) => { for (let a = -4; a <= 4; a++) for (let b = 0; b <= 6; b++) for (let c = -4; c <= 4; c++) { const d = a * a + c * c + (b - 3) * (b - 3) * 1.4; if (d < 17) g.set(M(x) + a, b, M(z) + c, b > 1 ? rgb(0xe0408a) : rgb(0x4a8a2e)); } };
+    const house = (cx, cz, wall, trim) => { // a kampung house on stilts: plank walls, shutters, a porch with steps, a tin roof
+      const w = 4.2, d = 3.2, x0 = cx - w / 2, z0 = cz - d / 2;
+      for (const [px, pz] of [[x0, z0], [x0 + w - 0.2, z0], [x0, z0 + d + 0.6], [x0 + w - 0.2, z0 + d + 0.6], [cx - 0.1, z0], [cx - 0.1, z0 + d - 0.2]]) box(px, 0, pz, px + 0.2, 1.4, pz + 0.2, rgb(0x4a3020));
+      box(x0 - 0.1, 1.3, z0 - 0.1, x0 + w + 0.1, 1.45, z0 + d + 0.9, rgb(0x7a5432));
+      for (let k = 0; k <= 8; k++) box(x0 + k * (w / 8) - 0.04, 1.45, z0 + d + 0.78, x0 + k * (w / 8) + 0.04, 2.0, z0 + d + 0.86, rgb(trim));
+      box(x0, 1.95, z0 + d + 0.78, x0 + w, 2.03, z0 + d + 0.86, rgb(trim));
+      box(x0, 1.45, z0, x0 + w, 3.4, z0 + d, (x, y) => (mod(y, 3) ? rgb(wall) : jit(rgb(wall), 0.86)));
+      box(cx - 0.45, 1.45, z0 + d - 0.05, cx + 0.45, 3.0, z0 + d + 0.02, rgb(trim));
+      for (const wx of [x0 + 0.45, x0 + w - 1.25]) { box(wx, 2.2, z0 + d - 0.05, wx + 0.8, 2.9, z0 + d + 0.02, rgb(0x2a2220)); box(wx - 0.3, 2.2, z0 + d, wx, 2.9, z0 + d + 0.06, rgb(trim)); box(wx + 0.8, 2.2, z0 + d, wx + 1.1, 2.9, z0 + d + 0.06, rgb(trim)); }
+      for (let k = 0; k < 7; k++) box(cx - 0.45, 0.15 + k * 0.18, z0 + d + 1.0 + (6 - k) * 0.12, cx + 0.45, 0.22 + k * 0.18, z0 + d + 1.15 + (6 - k) * 0.12, rgb(0x6a4a2a));
+      for (let t = 0; t < 12; t++) { const y = 3.4 + t * 0.125, inset = t * 0.16; box(x0 - 0.5, y, z0 - 0.4 + inset, x0 + w + 0.5, y + 0.125, z0 + d + 1.0 - inset, rgb(t % 2 ? 0xb8bec6 : 0xa4aab2)); } // tin, sheet by sheet
+    };
+    const boat = (x, z, hull, stripe, afloat) => { // an outrigger fishing boat: a long hull with raised ends, a stripe, a cabin, outriggers
+      const y0 = afloat ? -0.25 : 0;
+      for (let k = -24; k <= 24; k++) { const f = Math.abs(k) / 24, half = Math.round((1 - f * f) * 5), lift = Math.round(f * f * f * 6); for (let a = -half; a <= half; a++) for (let b = 0; b <= 4 + lift; b++) { if (b > 0 && Math.abs(a) < half && b < 4 + lift) continue; g.set(M(x) + k, M(y0) + b, M(z) + a, b === 3 + lift ? rgb(stripe) : b > 1 ? rgb(hull) : rgb(0x3a3a3a)); } }
+      box(x - 0.5, y0 + 0.55, z - 0.4, x + 0.6, y0 + 1.3, z + 0.4, rgb(0xf2f0e8)); box(x - 0.6, y0 + 1.3, z - 0.5, x + 0.7, y0 + 1.38, z + 0.5, rgb(stripe));
+      for (const sx of [-1.2, 1.2]) box(x + sx - 0.05, y0 + 0.5, z - 2.2, x + sx + 0.05, y0 + 0.58, z + 2.2, rgb(0x8a6a44));
+      for (const sz of [-2.2, 2.2]) box(x - 1.8, y0 + 0.1, z + sz - 0.06, x + 1.8, y0 + 0.22, z + sz + 0.06, rgb(0xd8d0c0));
+    };
+    const komodo = (x, z, ang, onPlinth) => { // a Komodo dragon, as the island villages greet you with
+      const y0 = onPlinth ? 0.6 : 0, ca = Math.cos(ang), sa = Math.sin(ang);
+      if (onPlinth) box(x - 1.6, 0, z - 0.7, x + 1.6, 0.6, z + 0.7, rgb(0xb8bec6));
+      const at = (u, v, y, c) => g.set(M(x + u * ca - v * sa), M(y0 + y), M(z + u * sa + v * ca), c);
+      for (let u = -1.6; u <= 1.6; u += 0.1) {
+        const body = u > -0.7 && u < 0.9, r = body ? 0.32 - Math.abs(u - 0.1) * 0.08 : u >= 0.9 ? Math.max(0.1, 0.22 - (u - 0.9) * 0.2) : Math.max(0.05, 0.2 + (u + 0.7) * 0.18);
+        const yc = body ? 0.36 : u >= 0.9 ? 0.36 : 0.2 + (u + 1.6) * 0.18;
+        for (let v = -r; v <= r + 1e-6; v += 0.1) for (let y = yc - r * 0.8; y <= yc + r * 0.8 + 1e-6; y += 0.1) if ((v * v) / (r * r) + ((y - yc) * (y - yc)) / (r * r * 0.64) <= 1.05) at(u, v, y, y > yc ? rgb(0x6a6252) : rgb(0x5a5244));
+      }
+      for (const [u, v] of [[0.6, -0.36], [0.6, 0.36], [-0.4, -0.36], [-0.4, 0.36]]) for (let y = 0; y <= 0.3; y += 0.1) { at(u, v, y, rgb(0x5a5244)); at(u, v * 1.3, 0, rgb(0x4a4236)); }
+      at(1.62, 0, 0.32, rgb(0xe8c040)); at(1.72, -0.05, 0.3, rgb(0xd03a2a)); at(1.72, 0.05, 0.3, rgb(0xd03a2a)); // the forked tongue
+      at(1.3, -0.13, 0.45, rgb(0x1a1a1a)); at(1.3, 0.13, 0.45, rgb(0x1a1a1a));
+    };
+    // the well site: a swept apron, the pump head and its control box, a tap stand with jerrycans, the solar frame (the
+    // left half panelled, the right half bare rails), panels waiting in their crate, a ladder, the tank on legs
+    const wx = -4, wz = IZ - 8;
+    box(wx - 2.2, 0, wz - 2.2, wx + 2.2, 0.2, wz + 2.2, rgb(0xc0c6ce));
+    box(wx - 0.12, 0.2, wz - 0.12, wx + 0.12, 1.0, wz + 0.12, rgb(0x2a6ab0)); box(wx - 0.3, 0.85, wz - 0.06, wx + 0.3, 0.97, wz + 0.06, rgb(0xd02a2a));
+    box(wx + 0.8, 0.2, wz - 0.5, wx + 1.3, 1.3, wz - 0.2, rgb(0x9aa0a8));
+    box(wx - 1.6, 0.2, wz + 1.4, wx + 1.6, 0.9, wz + 1.7, rgb(0x8a9098)); for (let k = 0; k < 4; k++) box(wx - 1.3 + k * 0.85, 0.7, wz + 1.7, wx - 1.2 + k * 0.85, 0.82, wz + 2.0, rgb(0xd0d4dc));
+    for (const [k, c] of [[0, 0xf2c230], [1, 0x2a7ab8], [2, 0xf2c230], [3, 0xe0283a]]) box(wx - 1.5 + k * 0.85, 0.2, wz + 2.15, wx - 1.15 + k * 0.85, 0.6, wz + 2.5, rgb(c));
+    const fx = wx + 5.5, fz = wz - 1;
+    for (const [dx, h] of [[-2.4, 1.6], [2.4, 1.6], [-2.4, 2.8], [2.4, 2.8]]) box(fx + dx - 0.07, 0, fz + (h > 2 ? -1.1 : 1.1) - 0.07, fx + dx + 0.07, h, fz + (h > 2 ? -1.1 : 1.1) + 0.07, rgb(0x9aa0a8));
+    for (let a = 0; a < M(5); a++) for (let b = 0; b < M(2.4); b++) {
+      const y = M(1.6) + Math.round(b * 0.5), z = M(fz + 1.2) - b, x = M(fx - 2.5) + a;
+      if (a < M(2.6)) g.set(x, y, z, mod(a, 6) === 0 || mod(b, 5) === 0 ? rgb(0xb8c0cc) : rgb(0x1a2f66));
+      else if (mod(b, 5) === 0 || mod(a, 10) === 0) g.set(x, y, z, rgb(0x9aa0a8));
+    }
+    box(fx + 2.8, 0, fz + 1.6, fx + 4.2, 0.6, fz + 2.6, rgb(0xa8845a));
+    for (let k = 0; k < 3; k++) box(fx + 2.85, 0.6 + k * 0.08, fz + 1.65, fx + 4.15, 0.66 + k * 0.08, fz + 2.55, rgb(0x1a2f66));
+    for (let k = 0; k < 10; k++) box(fx + 0.4, k * 0.3, fz + 1.9 + k * 0.05, fx + 0.9, k * 0.3 + 0.06, fz + 1.96 + k * 0.05, rgb(0xb8b0a0));
+    for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) box(wx - 5 + dx - 0.07, 0, wz - 1 + dz - 0.07, wx - 5 + dx + 0.07, 3.2, wz - 1 + dz + 0.07, rgb(0x8a9098));
+    box(wx - 5.8, 3.2, wz - 1.8, wx - 4.2, 3.35, wz - 0.2, rgb(0x8a9098));
+    cyl(wx - 5, 3.35, wz - 1, 0.75, 1.3, (a, b, t) => rgb(t % 4 ? 0xe07a1a : 0xc86a14));
+    // the public bathrooms (MCK) Komodo Water built beside the well
+    const mx = 6.5, mz = IZ - 10;
+    box(mx - 2.4, 0, mz - 1.4, mx + 2.4, 2.5, mz + 1.4, (x, y) => (y < M(1.1) ? (mod(y, 2) ? rgb(0xd8ecf4) : rgb(0xc8e0ec)) : rgb(0xf2f4f6)));
+    for (let k = 0; k < 3; k++) box(mx - 1.9 + k * 1.45, 0.1, mz + 1.4, mx - 1.0 + k * 1.45, 2.0, mz + 1.46, rgb(0x2a7ab8));
+    box(mx - 2.7, 2.5, mz - 1.8, mx + 2.7, 2.62, mz + 1.8, (x) => (mod(x, 3) ? rgb(0xb8bec8) : rgb(0x9aa0a8)));
+    cyl(mx + 1.4, 2.62, mz - 0.6, 0.5, 0.8, rgb(0xe07a1a));
+    // a kiosk under a striped awning
+    {
+      const x = -15, z = IZ - 7;
+      box(x - 1.6, 0, z - 1.2, x + 1.6, 2.3, z + 1.0, (xx, y) => rgb(mod(y, 3) ? 0x8ad0c8 : 0x7ac0b8));
+      box(x - 1.5, 0.9, z + 1.0, x + 1.5, 1.0, z + 1.5, rgb(0x7a5432));
+      for (let k = 0; k < 6; k++) box(x - 1.35 + k * 0.48, 1.0, z + 1.1, x - 1.05 + k * 0.48, 1.25, z + 1.4, rgb([0xe0283a, 0xf2c230, 0x2aa860, 0x2a7ab8, 0xf07a1a, 0xe04a8a][k]));
+      for (let t = 0; t < 6; t++) box(x - 1.9, 2.3 - t * 0.06, z + 0.9 + t * 0.2, x + 1.9, 2.36 - t * 0.06, z + 1.1 + t * 0.2, (xx) => (mod(xx, 4) < 2 ? rgb(0x2a7ab8) : rgb(0xf4f4f4)));
+      for (const sx of [-1.8, 1.8]) box(x + sx - 0.05, 0, z + 2.0, x + sx + 0.05, 2.0, z + 2.1, rgb(0x6a4a2a));
+    }
+    // the red and white on its pole, and a small mosque with a green dome
+    box(1.2, 0, IZ - 5.4, 1.32, 6.5, IZ - 5.28, rgb(0xd8dce0));
+    box(1.32, 5.4, IZ - 5.4, 3.2, 5.95, IZ - 5.3, rgb(0xe0102a)); box(1.32, 4.85, IZ - 5.4, 3.2, 5.4, IZ - 5.3, rgb(0xf8f8f8));
+    {
+      const x = 30, z = IZ - 9.5;
+      box(x - 2, 0, z - 2, x + 2, 2.6, z + 2, (xx, y) => (y < M(0.5) ? rgb(0x9aa0a8) : rgb(0xf2f4ec)));
+      box(x - 2.3, 2.6, z - 2.3, x + 2.3, 2.85, z + 2.3, rgb(0x2a8a4a));
+      ball(x, 3.6, z, 1.3, rgb(0x2a9a54));
+      box(x - 0.05, 4.8, z - 0.05, x + 0.05, 5.4, z + 0.05, rgb(0xf2c230));
+      box(x - 0.5, 0.1, z + 2.0, x + 0.5, 2.0, z + 2.06, rgb(0x5a3a22));
+    }
+    // fish drying on racks, and a wooden jetty out into the sea
+    for (const rx of [-24, 14]) {
+      for (const dx of [-1.2, 1.2]) for (const dz of [-0.5, 0.5]) box(rx + dx - 0.05, 0, IZ - 14 + dz - 0.05, rx + dx + 0.05, 0.9, IZ - 14 + dz + 0.05, rgb(0x6a4a2a));
+      box(rx - 1.3, 0.9, IZ - 14.6, rx + 1.3, 0.95, IZ - 13.4, rgb(0xa8845a));
+      for (let k = 0; k < 8; k++) box(rx - 1.1 + k * 0.3, 0.95, IZ - 14.3, rx - 0.95 + k * 0.3, 1.0, IZ - 13.7, rgb(k % 2 ? 0xc8c0b0 : 0xb0a898));
+    }
+    for (let z = -16; z > -30; z -= 0.6) box(19, 0.4, IZ + z - 0.25, 21, 0.5, IZ + z + 0.25, rgb(mod(Math.round(z * 2), 2) ? 0x8a6a44 : 0x7a5a38));
+    for (let z = -17; z > -30; z -= 3) for (const x of [19, 20.9]) box(x, -1, IZ + z - 0.1, x + 0.12, 0.45, IZ + z + 0.1, rgb(0x5a3a22));
+    // boats: two drawn up on the beach, two moored by the jetty, one out on the water
+    boat(-30, IZ - 15.4, 0x2a7ab8, 0xf2c230, false); boat(-6, IZ - 15.2, 0xf4f4f4, 0xe0283a, false);
+    boat(17.2, IZ - 22, 0xe0283a, 0xf4f4f4, true); boat(23, IZ - 26, 0x2aa860, 0xf2c230, true); boat(-16, IZ - 30, 0xf2c230, 0x2a7ab8, true);
+    // the kampung's houses, palms and flowers, and the komodo at its gate
+    for (const [x, z, wall, trim] of [[-32, -9.5, 0x8ac8e8, 0x2a5a8a], [-23.5, -10.5, 0xf0c8d0, 0x8a3a4a], [16, -9.5, 0x9ad8a8, 0x2a6a3a], [23.5, -10.5, 0xf2e08a, 0x8a6a2a]]) house(x, IZ + z, wall, trim);
+    for (const [x, z, h, l] of [[-36, -13, 7.5, 0.7], [-27, -14.5, 8.5, -0.6], [-11, -14, 8, 0.5], [9, -14.5, 8.4, -0.5], [27, -14, 7.6, 0.6], [34, -15, 8.6, -0.4]]) coco(x, IZ + z, h, l);
+    for (const [x, z, h] of [[-19, -13.5, 7], [-2, -14, 7.5], [4, -13, 6.6], [31, -14, 6.8], [-37, -12.5, 6.5]]) lontar(x, IZ + z, h); // along the beach, clear of the camera's line
+    for (const [x, z] of [[-27.5, -5], [-12, -4.8], [20, -5.2], [4.5, -5.2]]) bougainvillea(x, IZ + z);
+    komodo(-35, IZ - 4.6, 0.4, true); // the gate
+    komodo(33.5, IZ - 13, -2.2, false); // and a real one, ambling past the beach
+    // its people: workers putting up the panels, Komodo Water's engineer at the pump, women in hijab at the taps with
+    // jerrycans, children in school red and white, a fisherman up from the jetty with his catch, an elder in a peci
+    fig(fx - 1.2, fz + 2.2, 1, { cloth: 0x2a4a8a, legs: 0x2a2a3a, vest: 1, vestColor: 0xf07a1a, hardhat: 0xf2c230, arms: 'high', skin: 4 }, { pumpDown: 1 }, { rate: 1.1 });
+    walker([[fx + 3.6, fz + 3.4], [fx - 0.8, fz + 3.4]], { cloth: 0x2a4a8a, legs: 0x2a2a3a, vest: 1, vestColor: 0xf07a1a, hardhat: 0xf4f4f4, arms: 'head', carry: 'panel', skin: 3 }, { speed: 0.4 });
+    fig(wx + 1.9, wz + 0.6, 3, { cloth: 0x1a6ab0, legs: 0x2a2a3a, cap: 0x1a6ab0, arms: 'forward', skin: 3 }, { arms: 'high' }, { rate: 0.4 });
+    fig(wx - 0.8, wz + 2.9, 1, { cloth: 0x3a8a6a, print: 0xf0e0a0, dress: 1, hijab: 0xf4f0e6, arms: 'cup', skin: 4 }, { arms: 'forward' }, { rate: 0.6 });
+    fig(wx + 0.9, wz + 3.0, 1, { cloth: 0x8a3a5a, print: 0xe8c070, dress: 1, hijab: 0x2a3a6a, arms: 'cup', skin: 3 }, { arms: 'forward' }, { rate: 0.5, phase: 0.7 });
+    walker([[-16, IZ - 6.4], [-5, IZ - 6.4]], { kid: 1, cloth: 0xf4f4f4, legs: 0xd02a2a, shorts: 1, skin: 4 }, { speed: 1.1 });
+    walker([[-17.2, IZ - 7.0], [-6.2, IZ - 7.0]], { kid: 1, cloth: 0xf4f4f4, legs: 0xd02a2a, dress: 1, hijab: 0xf4f4f4, skin: 3 }, { speed: 1.1 });
+    walker([[18, IZ - 15.4], [9, IZ - 7.2]], { cloth: 0x3a5a8a, legs: 0x5a3a2a, cap: 0xe0e0d8, arms: 'head', carry: 'basin', skin: 4 }, { speed: 0.5 });
+    fig(-12.6, IZ - 5.2, 0, { cloth: 0x8a4a2a, print: 0x3a2a1a, legs: 0x3a2a2a, kameez: 1, cap: 0x1a1a1a, moustache: 1, skin: 3 }, { arms: 'forward' }, { rate: 0.35 });
+  }
   return { props: g, people: pg, figs };
 }
 
 export function buildDesert() {
-  return { sand: buildSand(), ...buildProps() };
+  return { sand: buildSand(), indoGround: buildIndoGround(), ...buildProps() };
 }
