@@ -542,7 +542,7 @@ for (const s of [-1, 1]) {
     place(i === Math.floor(n / 2) ? 'kn:station-gate' : 'kn:station', x, z + 0.6 + tileD / 2, { scale: KIT });
     place('kn:station-fence', x, z + 0.6 + tileD * 1.5, { scale: KIT, rot: Math.PI });
   }
-  place('kn:ride-entrance', x1 + 0.6, z - 1.4, { scale: KIT, rot: Math.PI });
+  // (the Devil's Drop's own ticket booth and gate, by the boulevard, are built in src/game/engine.js)
   place('candy_cane_yard', x0 - 0.4, z - 1.4, { scale: 1.6 });
   for (const x of [x0 + 1, (x0 + x1) / 2]) place('lantern_post', x, z - 1.6, { scale: 0.55 });
   // under the track: a few decorated trees and snowmen so the coaster land isn't bare
@@ -556,7 +556,7 @@ place('kn:stall-drinks', 4.2, 33.6, { scale: KIT, rot: -Math.PI / 2 });
 place('tv:market_stall_pottery', 3.9, 50.6, { rot: -Math.PI / 2 });
 place('market_cart', 3.6, 48.2, { rot: -Math.PI / 2, scale: 1.3 });
 for (const zz of [34, 43, 51]) place('kn:bench', -2.3, zz, { scale: KIT, rot: Math.PI / 2 });
-for (const [x, zz] of [[-2.3, 31.6], [2.4, 36.4], [-2.3, 48.6]]) place('kn:trash', x, zz, { scale: KIT });
+for (const [x, zz] of [[-2.3, 39.6], [2.4, 36.4], [-2.3, 48.6]]) place('kn:trash', x, zz, { scale: KIT }); // (the corner at the station path is the ticket booth's)
 for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp', sd * 2.05, zz, { scale: 0.8, rot: sd * Math.PI / 2 });
 
 // ---------------------------------------------------------------- the promenade
@@ -729,7 +729,7 @@ export const SIGNS = [
   sign('Merry Christmas, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
   sign('Festival Grounds', 1.9, 27.8, { rot: 0 }),
   sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
-  sign('Devil\'s Drop', -5.4, 28.2, { rot: 0, w: 2.2 }),
+  // (the Devil's Drop's name is on its own gate over the station path: src/game/engine.js)
   sign('Lofiland', 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
 ];
 
