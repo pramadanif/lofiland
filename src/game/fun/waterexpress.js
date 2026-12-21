@@ -350,20 +350,24 @@ export function createWaterExpress(ctx, fun) {
       const draw = (gg, W, H) => {
         gg.fillStyle = '#06080e'; gg.fillRect(0, 0, W, H);
         gg.textAlign = 'center'; gg.textBaseline = 'middle';
-        const k = slide % 4;
-        if (k === 1 && imgs[photo].complete && imgs[photo].naturalWidth) { // a photo, filling the screen, with its caption
+        const k = slide % 7; // numbers, a photo, people, Indonesia, a photo, RWI, what's next
+        if ((k === 1 || k === 4) && imgs[photo].complete && imgs[photo].naturalWidth) { // a photo, filling the screen, with its caption
           const im = imgs[photo], r = Math.max(W / im.naturalWidth, H / im.naturalHeight);
           gg.drawImage(im, (W - im.naturalWidth * r) / 2, (H - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r);
           gg.fillStyle = 'rgba(6, 8, 14, 0.78)'; gg.fillRect(0, H - 130, W, 130);
           gg.fillStyle = '#ffd25a'; fit(gg, PHOTOS[photo][1], 60, '400 #px "Lilita One", sans-serif', W - 80); gg.fillText(PHOTOS[photo][1], W / 2, H - 82);
           gg.fillStyle = '#bfe6ff'; fit(gg, PHOTOS[photo][2], 36, '800 #px Nunito, sans-serif', W - 80); gg.fillText(PHOTOS[photo][2], W / 2, H - 32);
         } else {
+          // the founder's own words and news (@eyezenhour, Nov-Dec 2026)
           const lines = [
             [['LOFI FOUNDATION', '#5fc0f0', 70], ['~$250K raised', '#ffd25a', 150], ['12 wells built · 2 more nearly done', '#ffffff', 58]],
             null,
             [['CLEAN WATER', '#5fc0f0', 70], ['25,000+ people', '#ffd25a', 150], ['in Pakistan, Ghana, Nigeria and Niger', '#ffffff', 54]],
-            [['NEXT STOP', '#5fc0f0', 70], ['the next well', '#ffd25a', 140], ['A gift from Lofiland goes straight to the Foundation', '#ffffff', 50]],
-          ][k];
+            [['NEXT WELL: INDONESIA', '#5fc0f0', 64], ['almost ready', '#ffd25a', 140], ['Built with Komodo Water: pump tested, solar going up', '#ffffff', 46]],
+            null,
+            [['RWAs WERE 2026', '#5fc0f0', 64], ['2027: RWI', '#ffd25a', 150], ['Real World Impact · @eyezenhour', '#ffffff', 50]],
+            [['AFTER INDONESIA', '#5fc0f0', 64], ['Benin Republic', '#ffd25a', 130], ['A gift from Lofiland goes straight to the Foundation', '#ffffff', 50]],
+          ][k] || [['LOFI FOUNDATION', '#5fc0f0', 70], ['clean water for everyone', '#ffd25a', 100], ['', '#ffffff', 40]];
           lines.forEach(([t, c, px], i) => { gg.fillStyle = c; fit(gg, t, px, i === 1 ? '400 #px "Lilita One", sans-serif' : '800 #px Nunito, sans-serif', W - 100); gg.fillText(t, W / 2, [150, 360, 560][i]); });
         }
         gg.fillStyle = 'rgba(0, 0, 0, 0.28)'; // the LED grid
@@ -379,7 +383,7 @@ export function createWaterExpress(ctx, fun) {
         if (t < next) return;
         next = t + 4;
         slide++;
-        if (slide % 4 === 1) photo = (photo + 1) % imgs.length;
+        if (slide % 7 === 1 || slide % 7 === 4) photo = (photo + 1) % imgs.length;
         const c = tex.image, gg = c.getContext('2d');
         draw(gg, c.width, c.height);
         tex.needsUpdate = true;
@@ -596,7 +600,7 @@ export function createWaterExpress(ctx, fun) {
     await fade(false);
     chime();
     fun.onchain?.donate?.();
-    ctx.toast('WATER EXPRESS', 'That was Umerkot and the village wells. A gift goes straight to Lofi Foundation, for the next ones.', 6);
+    ctx.toast('WATER EXPRESS', 'That was Umerkot and the village wells. Next: Lofi\'s well in Indonesia with Komodo Water, then Benin. A gift goes straight to Lofi Foundation.', 7);
   };
 
   ctx.interact({

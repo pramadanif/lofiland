@@ -1,7 +1,8 @@
 // The judges' guide (?judge): the game opens straight into the Den, no
 // prologue and no menu, with a card of one-click stops that show what
 // Lofiland is in a few minutes: the fly-over tour, a ride, scores on Sui,
-// Lofi Foundation's live gifts and the Mystic Yeti look. Nothing here needs
+// Lofi Foundation's live gifts, the Water Express to its wells, the Big Top
+// and the Mystic Yeti look. Nothing here needs
 // a wallet. The card folds away to a small tab and comes back from it.
 
 const REPO = 'https://github.com/pramadanif/lofiglow';
@@ -16,6 +17,8 @@ export function createJudge({ ctx, fun, director, deployment }) {
     ['ride', '🏂', 'Ride SUI Surfers', 'One of six cave rides; every run is replayed on our server before its score can go on chain.', 'Play'],
     ['boards', '⛓️', 'Scores on Sui', 'The on-chain leaderboards (testnet). Connect a wallet, or Google through Slush, to post yours: gas is on us.', 'Open'],
     ['well', '💧', 'Lofi Foundation, live', 'The videotron by the Well of Light reads every gift to the Foundation on mainnet. In-game gifts are real SUI on mainnet.', 'Go there'],
+    ['train', '🚂', 'Ride the Water Express', 'A steam train through the cliff to the wells Lofi Foundation builds, from its own photos: Umerkot, then the village wells. About 2 minutes.', 'Board'],
+    ['bigtop', '🎪', 'The Lofi Big Top', 'All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi.', 'Go there'],
     ['yeti', '🐾', 'Mystic Yeti holders', 'Lofi wears the Mystic Yeti you hold, read on mainnet. Open the wardrobe with a demo wallet of five real yetis.', 'Try it'],
   ];
 
@@ -64,6 +67,25 @@ export function createJudge({ ctx, fun, director, deployment }) {
       const hold = (cam) => { cam.position.set(wx - 2, 4.6, wz - 19); cam.lookAt(wx + 4.5, 4, wz + 3); };
       fun.camHold = hold;
       setTimeout(() => { if (fun.camHold === hold) { fun.camHold = null; ctx.cameraBehind?.(); } }, 5000);
+    },
+    train() {
+      // onto the platform, then aboard (the desert loads behind a progress bar if it isn't in yet)
+      const P = world.rail?.platform;
+      if (!P) return;
+      player.pos.x = P.x0 + 2.5;
+      player.pos.z = (P.z0 + P.z1) / 2;
+      fold(true);
+      setTimeout(() => fun.waterExpress?.board(), 300);
+    },
+    bigtop() {
+      // just inside its door, facing the posters
+      const B = world.district?.bigTop;
+      if (!B) return;
+      player.pos.x = B.center[0];
+      player.pos.z = B.center[1] - B.r + 3;
+      player.yaw = 0;
+      ctx.cameraBehind?.();
+      fold(true);
     },
     yeti() {
       fold(true);

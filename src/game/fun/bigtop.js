@@ -19,7 +19,10 @@ export const SHOWS = [
     label: 'Swap SUI → $LOFI on Aftermath ↗', url: 'https://aftermath.finance/trade?from=SUI&to=LOFI' },
   { key: 'chart', title: 'THE CHART', line: 'LOFI / SUI, live', tag: 'Price, volume and holders of the Lofi pool on Cetus.', color: '#5fc0f0', host: 'geckoterminal.com',
     label: 'See $LOFI on GeckoTerminal ↗', url: `https://www.geckoterminal.com/sui-network/pools/${PAIR}` },
-  { key: 'foundation', title: 'LOFI FOUNDATION', line: 'Clean water for everyone', tag: '12 water wells and counting. Give straight from your wallet.', color: '#2c9be0', host: 'lofifoundation.com',
+  // FrostFi: what the Yeti has been cooking (teased by @lofitheyeti, Dec 2026); no link until its site is up
+  { key: 'frostfi', title: 'FROSTFI', line: 'Coming soon, from the Lofi team', tag: 'The Yeti has been cooking on Sui. Audited, nearly here.', color: '#7fd6ff', host: 'frostfi.io',
+    label: 'FrostFi: coming soon 🥶', soon: true, say: 'The Yeti has been cooking behind the scenes: FrostFi, built by the Lofi team on Sui, is finishing its security audit. Keep an eye on @lofitheyeti.' },
+  { key: 'foundation', title: 'LOFI FOUNDATION', line: 'Clean water for everyone', tag: '12 wells and counting; Indonesia\'s is almost ready.', color: '#2c9be0', host: 'lofifoundation.com',
     label: 'Give to Lofi Foundation (on chain)', donate: true, say: 'Your gift goes straight to Lofi Foundation\'s address in the same transaction.' },
   { key: 'yetis', title: 'MYSTIC YETIS', line: 'The Lofi NFT collection', tag: 'Hand-drawn yetis from every corner of the world, on Sui.', color: '#9a5ce0', host: 'mysticyetissui.lofitheyeti.com',
     label: 'See the Mystic Yetis ↗', url: 'https://mysticyetissui.lofitheyeti.com' },
@@ -134,7 +137,7 @@ export function drawTablet(g, w, h, s, extra) {
   g.fillRect(24, h - 50, w - 48, 34);
   g.fillStyle = '#ffffff';
   g.font = `700 17px ${FONT}`;
-  g.fillText(s.donate ? 'E · GIVE ON SUI' : 'E · OPEN ↗', w / 2, h - 27);
+  g.fillText(s.donate ? 'E · GIVE ON SUI' : s.soon ? 'E · COMING SOON' : 'E · OPEN ↗', w / 2, h - 27);
 }
 
 export function createBigTop(ctx, fun) {
@@ -392,7 +395,7 @@ export function createBigTop(ctx, fun) {
         if (s.donate) {
           if (fun.onchain) fun.onchain.donate();
           else window.open('https://donate.lofifoundation.com/', '_blank', 'noopener');
-        } else window.open(s.url, '_blank', 'noopener');
+        } else if (s.url) window.open(s.url, '_blank', 'noopener');
         if (s.say) ctx.toast(s.title, s.say, 4);
       },
     });
