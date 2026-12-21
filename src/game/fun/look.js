@@ -20,9 +20,9 @@ const FUR = {
   'Super Saiyan 4': [0xd23a4c, 0xff8a6a, P.sheen], 'BAYC Gold': [0xf2b530, 0xfff0a0, P.sheen], Water: [0x2f8ee6, 0x9ee4ff, P.waves],
   'Cosmic Outline': [0x241a52, 0xbfd8ff, P.cosmic],
   // for the one-of-ones
-  Silver: [0xc8ced8, 0xffffff, P.sheen], Marble: [0xeeeae4, 0x9a968e, P.spots], Night: [0x2a2a36, 0x5a6aa0, P.sheen], Fire: [0xff4a1a, 0xffd23a, P.waves], Rainbow: [0xffffff, 0, P.rainbow],
+  Silver: [0xc8ced8, 0xffffff, P.sheen], Marble: [0xeeeae4, 0x9a968e, P.spots], Night: [0x2a2a36, 0x5a6aa0, P.sheen], Fire: [0xff4a1a, 0xffd23a, P.waves], Rainbow: [0xffffff, 0, P.rainbow], Mummy: [0xe6c88a, 0x7a5a30, P.stripes],
 };
-const FACE = { Purple: 0x9a6ae6, Blue: 0x4a8fe0, Pink: 0xf07ab8, Sage: 0x9ab8a6 }; // (Sage: the surfer mascot's face, as in its art)
+const FACE = { Purple: 0x9a6ae6, Blue: 0x4a8fe0, Pink: 0xf07ab8, Sage: 0x9ab8a6, Bone: 0xd8d4c8 }; // (Sage: the surfer mascot's face, as in its art)
 // outfits: [body colour, second colour, pattern, covers the legs too, prop]
 const OUTFIT = {
   'Fanny PacK': [0, 0, 0, false, 'fanny'], 'Lofi Hoodie': [0x3a78e0, 0x2a5ab0, P.solid, false, 'hood'],
@@ -60,6 +60,7 @@ const ONE_OF_ONE = {
   'Chimera Yeti': { fur: 'Tie Dye', eyes: 'Cosmic' },
   'Bubble Yeti': { fur: 'Pink', gear: 'Fishbowl' },
   'Batman Yeti': { fur: 'Night', eyes: 'Blank White', acc: 'Monkey Suit' },
+  'Mummy Yeti': { fur: 'Mummy', face: 'Bone', eyes: 'Blank White', mouth: 'Bone Mouth' },
 };
 const GEAR = ['None', 'Red Yin And Yang Bandana', 'Blue Headband (SUI OG)', 'Gray Yin And Yang Bandana', 'Lofi Plushie Hat', 'Lofi Bucket Hat', 'Viking Helmet', 'Halo', 'Tie Dye Bandana', 'Snakeskin Bucket Hat', 'Russian Toboggan', 'Cheetah Bucket Hat', 'Fishbowl', 'Cowboy Hat', 'Crown', 'Storm Cloud', 'Make Crypto Great Again Hat', 'Satallite Dish', 'Spinner Hat', 'Arrow Head', 'Mushrooms', 'Headphones', 'MF Doom Mask', 'Obito Mask', 'Hanya Mask'];
 const EYES = ['Normal', 'Squinting', 'Money Signs', 'Green Laser', 'Ice Laser', 'Blank White', 'Bloodshot', 'Eye Patch', 'Crossed', 'Snow Goggles', 'Clout Goggles', 'Lofi Snow Goggles', 'Cyclops Glasses', 'Cosmic', 'Matrix Code', 'SMPTE Color Bar', 'Sharingan', 'Mandala', 'Third eye', 'DBZ Scouter'];

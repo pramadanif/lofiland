@@ -122,7 +122,7 @@ export function createCaves(ctx, fun, pass) {
   const bulbs = [], bulbCols = [];
   const portalMats = [];
   const icons = [];
-  const walrusTops = [], surferTops = [];
+  const walrusTops = [], surferTops = [], nftTops = [];
   const root = new THREE.Group();
   scene.add(root);
 
@@ -253,6 +253,129 @@ export function createCaves(ctx, fun, pass) {
       }
       top.add(sparks);
       surferTops.push({ top, board, sparks });
+    } else if (ride.id === 'mystic-dungeon' || ride.id === 'jeet-escape' || ride.id === 'cave-tycoon') {
+      // over three more caves, a Mystic Yeti that fits the ride, dressed from its own traits (src/game/fun/look.js):
+      //   Mystic Dungeon: the one-of-one Mummy Yeti #4197, on a stone dais between torches, by a treasure chest
+      //   Jeet Escape: #2873 in the orange jumpsuit, bandana and cigar, slipping past a broken wall and bent bars,
+      //     a ball and chain at his foot and a guard's searchlight sweeping
+      //   Cave Tycoon: no Mystic Yeti wears a miner's helmet, so it's Lofi himself in the hard hat and headlamp he
+      //     wears in the ride, swinging a pickaxe by a pile of crystals and a mine cart full of gold
+      const NFT = {
+        'mystic-dungeon': [4197, { 'Mystic  Yeti': 'Mummy Yeti' }],
+        'jeet-escape': [2873, { Fur: 'Gray', 'Face Pads': 'Blue', 'Head Gear': 'Tie Dye Bandana', Eyes: 'Squinting', Mouth: 'Purple Cigar', Accessories: 'Prison Jumpsuit' }],
+        'cave-tycoon': null, // Lofi as he is
+      }[ride.id];
+      const top = new THREE.Group();
+      top.userData.dynamic = true;
+      top.position.set(0, 7.85, 0.35);
+      grp.add(top);
+      const fig = new THREE.Group();
+      top.add(fig);
+      ctx.loadGLB('lofi.glb').then((g) => {
+        const l = g.scene.clone(true);
+        if (NFT) dressFigure(THREE, l, lookOf({ name: `Mystic Yeti #${NFT[0]}`, traits: NFT[1] }), `cave-${ride.id}`);
+        l.scale.setScalar(1.35);
+        fig.add(l);
+      }).catch(() => {});
+      const box = (w, h, d, c, x, y, z, o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(c, o)); m.position.set(x, y, z); top.add(m); return m; };
+      const lit = (c, k = 1.8) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
+      const flames = [];
+      const torch = (x, z, col) => {
+        box(0.12, 1.1, 0.12, 0x3a3440, x, 0.55, z);
+        box(0.26, 0.14, 0.26, 0x5a5060, x, 1.12, z);
+        for (const [r, h, k] of [[0.16, 0.5, 1], [0.09, 0.32, 1.6]]) {
+          const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k * 1.3), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+          f.position.set(x, 1.2 + h / 2, z);
+          flames.push(f);
+          top.add(f);
+        }
+      };
+      const t = { kind: ride.id, top, fig, flames };
+      if (ride.id === 'mystic-dungeon') {
+        box(2.8, 0.3, 2.0, 0x5a5468, 0, -0.15, 0);
+        box(2.2, 0.16, 1.6, 0x6e6880, 0, 0.08, 0);
+        const rune = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 6).rotateX(-Math.PI / 2), lit(0xb48aff, 1.4));
+        rune.position.y = 0.17;
+        top.add(rune);
+        torch(-1.45, -0.4, 0xff9a2a); torch(1.45, -0.4, 0xff9a2a);
+        // the treasure chest, its lid open a crack on gold
+        box(0.7, 0.42, 0.46, 0x7a4a26, 1.05, 0.37, 0.55);
+        for (const x of [0.8, 1.3]) box(0.06, 0.44, 0.48, 0xd8a030, x, 0.37, 0.55);
+        const lid = box(0.72, 0.12, 0.48, 0x8a5a30, 1.05, 0.62, 0.48);
+        lid.rotation.x = -0.45;
+        const gold = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.36), lit(0xffd25a, 1.5));
+        gold.position.set(1.05, 0.6, 0.58);
+        top.add(gold);
+        t.rune = rune;
+      } else if (ride.id === 'jeet-escape') {
+        // the broken prison wall behind, grey blocks with a hole knocked through
+        for (const [x, y, w, h] of [[-1.55, 0.45, 0.7, 0.9], [-1.55, 1.2, 0.6, 0.6], [-0.9, 0.3, 0.6, 0.6], [1.6, 0.45, 0.7, 0.9], [1.65, 1.15, 0.5, 0.5]]) box(w, h, 0.4, 0x8a8f98, x, y, -0.7);
+        // bent bars
+        for (let k = 0; k < 4; k++) { const bar = box(0.06, 1.6, 0.06, 0x3a3e48, 1.0 + k * 0.18, 0.8, -0.45); bar.rotation.z = k === 1 ? 0.35 : k === 2 ? -0.3 : 0; }
+        // ball and chain
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), flat(0x2a2a30, { metalness: 0.4, roughness: 0.5 }));
+        ball.position.set(0.75, 0.2, 0.7);
+        top.add(ball);
+        for (let k = 0; k < 4; k++) box(0.07, 0.07, 0.07, 0x5a5e68, 0.55 - k * 0.12, 0.12, 0.6 - k * 0.06);
+        // the guard's searchlight, sweeping
+        box(0.3, 0.3, 0.3, 0x2a2e38, -1.6, 1.75, -0.7);
+        const beam = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+        beam.geometry.translate(0, -1.6, 0);
+        const pivot = new THREE.Group();
+        pivot.position.set(-1.6, 1.75, -0.7);
+        pivot.add(beam);
+        top.add(pivot);
+        t.beam = pivot;
+      } else {
+        // crystals and gold
+        for (const [x, z, s, c] of [[-1.2, 0.2, 0.34, 0x5fe0ff], [-1.5, -0.2, 0.26, 0xb48aff], [-0.95, -0.25, 0.22, 0x5fe0ff], [-1.35, 0.55, 0.2, 0xffd25a]]) {
+          const cr = new THREE.Mesh(new THREE.OctahedronGeometry(s), lit(c, 1.3));
+          cr.position.set(x, s * 0.9, z);
+          cr.scale.y = 1.5;
+          top.add(cr);
+        }
+        // the mine cart, full of gold nuggets
+        box(0.9, 0.45, 0.6, 0x6a4a2a, 1.3, 0.38, 0.1);
+        for (const [x, z] of [[1.0, -0.2], [1.6, -0.2], [1.0, 0.4], [1.6, 0.4]]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 10), flat(0x2a2a30)); wh.rotation.x = Math.PI / 2; wh.position.set(x, 0.14, z); top.add(wh); }
+        for (let k = 0; k < 6; k++) { const n = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.16), lit(0xffc83a, 1.2)); n.position.set(1.08 + (k % 3) * 0.22, 0.64, -0.08 + Math.floor(k / 3) * 0.3); top.add(n); }
+        // his miner's hard hat, as in the ride (there sized for a 0.4-scale Lofi, so ×3.375 here): a yellow dome with
+        // a ridge and a brim, and a headlamp with its beam
+        const helmet = new THREE.Group();
+        helmet.position.set(0, 2.16, 0.034);
+        helmet.scale.setScalar(3.375);
+        const hatM = flat(0xffc21a, { roughness: 0.45 }), hatDark = flat(0xd89a10, { roughness: 0.5 });
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2), hatM);
+        dome.scale.set(1, 0.82, 1.04);
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.44), hatDark);
+        ridge.position.y = 0.185;
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.3, 0.035, 14), hatM);
+        brim.scale.set(1, 1, 1.08);
+        brim.position.set(0, 0.005, 0.02);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.05, 14, 1, true), flat(0x3a2a1a));
+        band.position.y = 0.04;
+        const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.075, 0.09, 10), flat(0x9aa3b0, { metalness: 0.5, roughness: 0.4 }));
+        housing.rotation.x = Math.PI / 2;
+        housing.position.set(0, 0.11, 0.235);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.058, 12), lit(0xfff4c0, 2));
+        lens.position.set(0, 0.11, 0.282);
+        const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.4, 1.2, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+        ray.geometry.translate(0, -0.6, 0);
+        ray.rotation.x = -Math.PI / 2 + 0.35;
+        ray.position.set(0, 0.11, 0.29);
+        helmet.add(dome, ridge, brim, band, housing, lens, ray);
+        fig.add(helmet);
+        // the pickaxe in his paw, swinging
+        const pick = new THREE.Group();
+        pick.position.set(0.45, 1.35, 0.25);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.0, 0.07), flat(0x7a4a26));
+        handle.position.y = 0.4;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.1), flat(0x9aa3b0, { metalness: 0.5, roughness: 0.4 }));
+        head.position.y = 0.88;
+        pick.add(handle, head);
+        top.add(pick);
+        t.pick = pick;
+      }
+      nftTops.push(t);
     } else {
     // the big voxel icon on the rock above, with a glow behind it
     const rows = ride.icon, ih = rows.length, iw = Math.max(...rows.map((r) => r.length)), V = 0.22, DEPTH = 3;
@@ -422,6 +545,21 @@ export function createCaves(ctx, fun, pass) {
         a[0] = tip.x; a[1] = tip.y; a[2] = tip.z;
         a[3] = w.fish.position.x; a[4] = w.fish.position.y; a[5] = w.fish.position.z;
         w.lineGeo.attributes.position.needsUpdate = true;
+      }
+      for (const w of nftTops) {
+        w.flames.forEach((f, i) => { f.scale.set(1, 1 + Math.sin(t * 7 + i) * 0.12, 1); f.rotation.y = t + i; });
+        if (w.kind === 'mystic-dungeon') {
+          w.fig.rotation.y = Math.sin(t * 0.5) * 0.35; // the mummy turns his head to the path, and away
+          w.fig.position.y = Math.sin(t * 1.1) * 0.03;
+          w.rune.rotation.y = t * 0.4;
+        } else if (w.kind === 'jeet-escape') {
+          w.fig.position.y = Math.abs(Math.sin(t * 1.4)) * 0.06; // tiptoeing
+          w.fig.rotation.y = 0.3 + Math.sin(t * 0.7) * 0.25; // looking over his shoulder
+          w.beam.rotation.set(0.9, 0, Math.sin(t * 0.6) * 0.7); // the searchlight sweeps the yard
+        } else {
+          w.pick.rotation.z = 0.6 - Math.abs(Math.sin(t * 2.2)) * 1.6; // swinging down onto the rock
+          w.fig.position.y = Math.abs(Math.sin(t * 2.2)) * 0.03;
+        }
       }
       for (const w of surferTops) {
         // sliding to and fro along the rail, rocking on the board, sparks flying off the back
