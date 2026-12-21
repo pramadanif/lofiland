@@ -1,6 +1,8 @@
 // The game side of Lofiglow on Sui (src/sui/chain.js): the Sui panel, the
 // Well of Light on chain, posting scores after a round, claiming Giant Claw
-// plushies, and donating at the well. Nothing here is needed to play: a
+// plushies, and donating at the well. Everything is on testnet (free to play)
+// except a gift, which is real SUI sent to Lofi Foundation on mainnet and
+// then recorded, with a PatronLantern, on testnet. Nothing here is needed to play: a
 // player without a wallet never sees more than the panel and a hint.
 import { createChain, explorer } from '../../sui/chain.js';
 import { goldChime, buzz } from './audio.js';
@@ -9,6 +11,7 @@ import { lookOf } from './look.js';
 
 const SLUG = { smash: 'snowball-smash', catch: 'gift-catch' }; // the Den's own games
 const CLAIMS = 'lofiglow.plush.claims.v1';
+const GIFTS = 'lofiglow.gifts.pending.v1'; // mainnet gift digests whose PatronLantern isn't lit yet
 const WEAR = 'lofiglow.mystic.wear.v1'; // { [address]: yeti id, or 'none' for plain Lofi }
 
 export function createOnchain(ctx, fun) {
@@ -23,6 +26,10 @@ export function createOnchain(ctx, fun) {
   let claims = [];
   try { claims = JSON.parse(localStorage.getItem(CLAIMS) || '[]'); } catch {}
   const saveClaims = () => { try { localStorage.setItem(CLAIMS, JSON.stringify(claims)); } catch {} };
+  let gifts = [];
+  try { gifts = JSON.parse(localStorage.getItem(GIFTS) || '[]'); } catch {}
+  const saveGifts = () => { try { localStorage.setItem(GIFTS, JSON.stringify(gifts)); } catch {} };
+  const lightGift = (digest) => chain.recordGift(digest).then((d) => { gifts = gifts.filter((g) => g !== digest); saveGifts(); return d; });
   const st = { holder: false, lit: false, offer: null, busy: false, hinted: false, yetis: [], wearing: null };
   const wearPrefs = () => { try { return JSON.parse(localStorage.getItem(WEAR) || '{}'); } catch { return {}; } };
   // put a Mystic Yeti on Lofi (null: plain Lofi), and remember it for this wallet
@@ -47,7 +54,9 @@ export function createOnchain(ctx, fun) {
 
   // what P does right now: the latest offer, else the oldest unclaimed plush
   const claimNext = () => chain.claimPlush(claims[0]).then((d) => { claims.shift(); saveClaims(); return d; });
-  const current = () => st.offer || (chain.address() && claims.length ? { label: `claim ${claims.length === 1 ? 'your plush' : `${claims.length} plushies`} on Sui`, run: claimNext, done: 'The plush is in your wallet: a Sui object you own.' } : null);
+  const current = () => st.offer
+    || (chain.address() && gifts.length ? { label: 'light the Patron Lantern for your gift', run: () => lightGift(gifts[0]), done: 'Your gift is recorded and your Patron Lantern is in your wallet. Thank you!' } : null)
+    || (chain.address() && claims.length ? { label: `claim ${claims.length === 1 ? 'your plush' : `${claims.length} plushies`} on Sui`, run: claimNext, done: 'The plush is in your wallet: a Sui object you own.' } : null);
   const render = () => {
     const o = current();
     nextEl.classList.toggle('hidden', !o);
@@ -61,7 +70,7 @@ export function createOnchain(ctx, fun) {
     try {
       const digest = await o.run();
       if (st.offer === o) st.offer = null;
-      lastEl.href = explorer(digest);
+      lastEl.href = explorer(digest, o.network);
       lastEl.classList.remove('hidden');
       goldChime();
       ctx.toast('ON SUI', o.done, 4);
@@ -124,8 +133,32 @@ export function createOnchain(ctx, fun) {
       const sui = Number(b.dataset.sui);
       donateEl.classList.add('hidden');
       if (!chain.address()) { ctx.toast('WELL OF LIGHT', 'Connect a wallet in the Sui panel first.', 4); return; }
-      runAction({ run: () => chain.donate(sui), done: `Thank you! ${sui} SUI went straight to Lofi Foundation. Your Patron Lantern is in your wallet.` });
+      give(sui);
     });
+  // A real gift: checked against the wallet's mainnet SUI first, sent on mainnet (the wallet asks),
+  // then recorded on testnet with a PatronLantern. If that last step fails, the gift is safe with
+  // the Foundation and P lights the lantern later.
+  const give = async (sui) => {
+    const have = await chain.mainnetSui();
+    if (have < sui + 0.01) {
+      buzz();
+      ctx.toast('REAL SUI ON MAINNET', `A gift is real SUI on Sui mainnet. This wallet has ${have.toFixed(2)} SUI there; ${sui} SUI plus a little gas is needed. Playing stays free on testnet.`, 7);
+      return;
+    }
+    runAction({
+      network: 'mainnet',
+      run: async () => {
+        const digest = await chain.giveOnMainnet(sui);
+        gifts.push(digest);
+        saveGifts();
+        ctx.toast('WELL OF LIGHT', `${sui} SUI reached Lofi Foundation on mainnet. Lighting your Patron Lantern…`, 4);
+        fun.foundation?.refresh?.();
+        await lightGift(digest);
+        return digest;
+      },
+      done: `Thank you! ${sui} SUI went straight to Lofi Foundation on mainnet, and your Patron Lantern is in your wallet.`,
+    });
+  };
 
   return {
     get holder() { return st.holder; },
@@ -139,7 +172,7 @@ export function createOnchain(ctx, fun) {
     run: (o) => runAction(o), // a transaction with the usual wallet prompts, toasts and sounds
     donate: () => openDonate(), // the donation card, from anywhere (the Lofi Big Top's Foundation tablet)
     lights: () => chain.lights(),
-    donations: () => chain.donations(),
+    donations: () => chain.mainnetGifts(), // real gifts made through the game: { gifts, sui }
     address: () => chain.address(),
     // do what P would (the arcade's result screen has its own button): true if it went through
     post: async () => { const o = current(); if (!o) return false; await runAction(o); return !st.offer || st.offer !== o; },

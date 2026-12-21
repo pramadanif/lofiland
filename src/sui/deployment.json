@@ -43,6 +43,8 @@
   "walrusRepointTx": "DhwuYi8Fb4eCPMwDbfT8jkPFFd7nQzPzJ8tfe2uBApKy",
   "arcadeTx": "61BjPRtQ5M4DtAtvG4W4GMVFgrW7RU6mL23XLTYkpQh3",
   "tycoonPackage": "0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766",
+  "giftPackage": "0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270",
+  "mainnetGifts": "0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce",
   "tycoon": "0xfc1cd509c1c818d1b9b9711488a8cd82d956b0a4519a05e3abc47cd6f9a632d4",
   "upgradeTx": "8hZu1rcH2BfMgV2Pf58XrMMY3kQosEEm6U579RFD9jUK"
 }

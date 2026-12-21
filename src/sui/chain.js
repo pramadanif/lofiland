@@ -3,7 +3,9 @@
 // gas paid by the game for its own moments (src/app/api/sponsor), and the
 // four things the game writes: lighting the Well of Light, posting
 // an arena score, claiming a Giant Claw plush and donating to Lofi
-// Foundation. Scores and plushies are signed by our attestor first
+// Foundation. The game lives on testnet, so playing is free; gifts alone go
+// on mainnet, as real SUI straight to the Foundation, and are then recorded
+// (with a PatronLantern) on testnet. Scores and plushies are signed by our attestor first
 // (src/app/api/attest). Holding $LOFI on mainnet is read too: holders get a
 // cheaper go on the Giant Claw. So are the wallet's Mystic Yetis (owned
 // outright or kept in a kiosk), which Lofi can wear (src/game/fun/look.js).
@@ -34,14 +36,15 @@ const Arena = bcs.struct('Arena', {
   players: bcs.struct('Table', { id: bcs.Address, size: bcs.u64() }),
 });
 
-export const explorer = (digest) => `https://suiscan.xyz/${D.network}/tx/${digest}`;
+export const explorer = (digest, network = D.network) => `https://suiscan.xyz/${network}/tx/${digest}`;
 export const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export function createChain() {
   const client = new SuiGrpcClient({ network: D.network, baseUrl: URLS[D.network] });
   const mainnet = new SuiGrpcClient({ network: 'mainnet', baseUrl: URLS.mainnet });
   const kit = createDAppKit({
-    networks: [D.network],
+    networks: [D.network, 'mainnet'], // the game on testnet; gifts to Lofi Foundation on mainnet
+    defaultNetwork: D.network,
     enableBurnerWallet: typeof location !== 'undefined' && new URLSearchParams(location.search).has('burner'), // ?burner: a throwaway wallet for testing
     createClient: (network) => (network === D.network ? client : new SuiGrpcClient({ network, baseUrl: URLS[network] })),
   });
@@ -104,6 +107,17 @@ export function createChain() {
     async donations() {
       const { object } = await client.getObject({ objectId: D.stats, include: { json: true } });
       return Number(object.json.donations);
+    },
+    // real gifts made through the game on mainnet, as recorded on testnet: { gifts, sui }
+    async mainnetGifts() {
+      if (!D.mainnetGifts) return { gifts: 0, sui: 0 };
+      const { object } = await client.getObject({ objectId: D.mainnetGifts, include: { json: true } });
+      return { gifts: Number(object.json.gifts), sui: Number(object.json.total_mist) / 1e9 };
+    },
+    // the player's real SUI on mainnet (what a gift can come from)
+    async mainnetSui(who = address()) {
+      if (!who) return 0;
+      try { return Number((await mainnet.getBalance({ owner: who, coinType: '0x2::sui::SUI' })).balance.balance) / 1e9; } catch { return 0; }
     },
     async board(slug) {
       const id = D.arenas[slug];
@@ -187,11 +201,34 @@ export function createChain() {
 
     gasFree: () => fetch('/api/sponsor').then((r) => r.json()).then((j) => !!j.enabled).catch(() => false),
 
-    // the whole coin goes to Lofi Foundation's address in the same call; you get a Patron Lantern.
-    // Never sponsored: it's the player's own SUI.
-    donate: (sui) => run((tx) => {
+    // A real gift, on mainnet: `sui` SUI from the player's own wallet straight to Lofi Foundation's
+    // address, a plain transfer (no contract in between, nothing for the game to hold). Never
+    // sponsored. Returns the mainnet transaction digest.
+    async giveOnMainnet(sui) {
+      const tx = new Transaction();
       const [coin] = tx.splitCoins(tx.gas, [tx.pure.u64(BigInt(Math.round(sui * 1000)) * (MIST / 1000n))]);
-      tx.moveCall({ target: `${D.packageId}::donate::donate`, typeArguments: ['0x2::sui::SUI'], arguments: [tx.object(D.stats), coin, tx.object.clock()] });
-    }, { sponsor: false }),
+      tx.transferObjects([coin], tx.pure.address(D.foundation));
+      const res = await kit.signAndExecuteTransaction({ transaction: tx, network: 'mainnet' });
+      if (res.FailedTransaction) throw new Error(res.FailedTransaction.status.error?.message || 'the gift did not go through');
+      const digest = res.Transaction.digest;
+      await mainnet.waitForTransaction({ digest }).catch(() => {});
+      return digest;
+    },
+    // Record a mainnet gift on testnet: the server finds it on mainnet and signs it, the contract
+    // checks that and gives the donor a PatronLantern (gas on us). The indexer can lag a few
+    // seconds behind a fresh transaction, so a "not found" is asked again.
+    async recordGift(digest) {
+      let a;
+      for (let k = 0; ; k++) {
+        try { a = await attest({ kind: 'gift', digest }); break; } catch (e) {
+          if (k >= 5 || !/not on mainnet yet/.test(String(e?.message))) throw e;
+          await new Promise((r) => setTimeout(r, 2500));
+        }
+      }
+      return run((tx) => tx.moveCall({
+        target: `${D.giftPackage}::donate::record_mainnet_gift`,
+        arguments: [tx.object(D.mainnetGifts), tx.object(D.registry), tx.pure.u64(a.amount), tx.pure.vector('u8', sigBytes(a.digest)), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', sigBytes(a.signature)), tx.object.clock()],
+      }));
+    },
   };
 }

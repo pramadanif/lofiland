@@ -164,3 +164,15 @@ After an upgrade:
 
 Publishing cost about 1.17 SUI on testnet (mostly computation), so keep a
 little more than that around for an upgrade.
+
+## Upgrade 2: mainnet gifts (2026-12-21)
+
+Version 3 at `0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270`
+(tx [`9N8iVa…trHS`](https://suiscan.xyz/testnet/tx/9N8iVa4B6jbqs1bDt8DMmgqsZpc23DbxytTfA4PQtrHS)) adds
+`donate::record_mainnet_gift`: gifts are real SUI sent to Lofi Foundation on **mainnet**, then the
+game server signs (donor, amount, digest) and this records the gift once and mints a PatronLantern on
+testnet. The shared tally `MainnetGifts` is
+[`0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce`](https://suiscan.xyz/testnet/object/0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce)
+(opened by `open_mainnet_gifts` with the AdminCap, tx `MoYsncJRGiqxEeKFZKTtgofbp8NAW8zourMyHNWVeRu`).
+It uses the ArenaRegistry's attestor key. 50 Move tests.
+

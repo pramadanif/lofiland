@@ -50,3 +50,22 @@ public fun plush_sig(nonce: u64): vector<u8> {
     else if (nonce == 4) x"414ea0eb4e2be4618f46d80da7cbe2771702870d3a62f8475e37314c2521469a3c3b55c1ef2a9fa421024f07b3aae9c84b05b0f338b30e8bcc2eec44375b6203"
     else abort 0
 }
+
+/// The mainnet gift message node built for gift case 1.
+public fun gift_message_1(): vector<u8> {
+    x"4c4f4649474c4f575f474946545f563100000000000000000000000000000000000000000000000000000000000a11ce00f2052a0100000064201d67fa4f5bfaeb38a3ef2ee9fd68be75d8f48fb62ce769e97de6aa7b010040420f0000000000"
+}
+
+/// The (made-up) mainnet transaction digest of gift case n.
+public fun gift_digest(n: u64): vector<u8> {
+    if (n == 1) x"64201d67fa4f5bfaeb38a3ef2ee9fd68be75d8f48fb62ce769e97de6aa7b0100"
+    else if (n == 2) x"c894a7d393395ffc579db708fcb26b749d38400c97acbb032de0b57585f33884"
+    else abort 0
+}
+
+/// Gift signature for case n.
+public fun gift_sig(n: u64): vector<u8> {
+    if (n == 1) x"0e70ddcc0731462716854ba0bbd85851a0df6167a6e5d93de09ea9d9826fd0c5753138159bd1182f208a7318995539300f9dd953c2484a6d4d142ce8bc1cf00f"
+    else if (n == 2) x"22c2d87a4a3ddf9d86549610c710c787e810ebfd1d1021b873fb63c18644cc7edb63967619eb66127ef929799195977d979c5b702dce4fe1060ba9f4fbd7bf0d"
+    else abort 0
+}

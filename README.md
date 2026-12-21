@@ -111,13 +111,13 @@ It's a Next.js 15 app: `pnpm build`, then `pnpm start`.
 
 ## On Sui
 
-The Move package [`move/lofiglow`](move/lofiglow) is live on **testnet** at [`0xe8b5…b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892), with `tycoon` added in an upgrade. It has 44 Move tests.
+The Move package [`move/lofiglow`](move/lofiglow) is live on **testnet** at [`0xe8b5…b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892), with `tycoon` added in an upgrade. It has 50 Move tests.
 
 | Module | What it does |
 |---|---|
 | `den` | The shared Well of Light. Each address can light it once, which mints a soulbound **Glow Lantern**. |
 | `arena` | The community arena registry. Anyone can propose an arena, and maintainers approve it. Each arena keeps a top-10 leaderboard of ed25519-attested scores, and a player's first score mints a soulbound **Arena Badge**. |
-| `donate` | `donate<T>` forwards the whole coin to Lofi Foundation's address in the same call (the contract never holds funds) and mints a **Patron Lantern** receipt. |
+| `donate` | Gifts are **real SUI on mainnet**: the player's wallet sends it straight to Lofi Foundation's address (a plain transfer; the game never holds funds). The server reads that mainnet transaction and signs it, and `record_mainnet_gift` records it once (by digest) and mints a **Patron Lantern** receipt on testnet, gas-free. (`donate<T>` forwards a coin in the same call, for testnet.) |
 | `plush` | Giant Claw prizes as transferable `Plush` objects, from Common to a Legendary Golden Lofi. |
 | `gallery` | Display V2 metadata, so all of these show properly in wallets. |
 | `tycoon` | Cave Tycoon: one non-transferable `Mine` per player whose crystals add up from the network clock, even while they're away, spent on upgrades; a shared top-10 of crystals dug. No signatures or game server involved. |

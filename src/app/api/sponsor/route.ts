@@ -4,8 +4,9 @@
 // (no gas data); we check that every command is one of those three calls
 // on our package, wrap it with one of the sponsor's gas coins and sign as
 // the gas owner. The player's wallet signs too, and the game executes it
-// with both signatures. Donations are never sponsored: the player's own
-// SUI goes to Lofi Foundation.
+// with both signatures. Donations themselves are never sponsored: the
+// player's own SUI goes to Lofi Foundation on mainnet; only recording that
+// gift (and its PatronLantern) on testnet is.
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Transaction } from '@mysten/sui/transactions';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
@@ -14,9 +15,10 @@ import deployment from '../../../sui/deployment.json';
 
 export const runtime = 'nodejs';
 
-const ALLOWED = new Set(['den::light_well', 'arena::submit_score', 'plush::claim_plush', 'tycoon::open_mine', 'tycoon::claim', 'tycoon::upgrade']);
-// the first package and its upgrade (which added Cave Tycoon's mines)
-const PACKAGES = new Set([deployment.packageId, (deployment as { tycoonPackage?: string }).tycoonPackage].filter(Boolean));
+const ALLOWED = new Set(['den::light_well', 'arena::submit_score', 'plush::claim_plush', 'tycoon::open_mine', 'tycoon::claim', 'tycoon::upgrade', 'donate::record_mainnet_gift']);
+// the first package and its upgrades (Cave Tycoon's mines; then mainnet gifts)
+const D = deployment as { packageId: string; tycoonPackage?: string; giftPackage?: string };
+const PACKAGES = new Set([D.packageId, D.tycoonPackage, D.giftPackage].filter(Boolean));
 const PER_DAY = 25; // sponsored transactions per address per day
 const PER_IP_DAY = 80; // and per IP, so fresh addresses can't drain the station
 const BUDGET = 30_000_000; // 0.03 SUI, far more than any of the three needs

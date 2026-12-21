@@ -167,6 +167,8 @@ export function createFoundation(ctx, fun) {
 
   return {
     get data() { return data; },
+    // a gift just went out from this game: look again in a few seconds instead of up to a minute
+    refresh() { last = performance.now() - POLL_MS + 6_000; },
     update() {
       const now = performance.now();
       if (!busy && now - last > POLL_MS && document.visibilityState === 'visible') { last = now; poll(); }

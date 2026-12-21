@@ -96,7 +96,7 @@ export function createPass(ctx, fun) {
     <ul class="steps">${steps}</ul>
     <div class="grid2">
       <div><h4>LIGHTS ON CHAIN</h4><p class="big">${lights ?? '–'}</p><p class="dim">players who lit the Well of Light on Sui, each holding a Glow Lantern</p></div>
-      <div><h4>DONATIONS FROM LOFILAND</h4><p class="big">${donations ?? '–'}</p><p class="dim">sent straight to Lofi Foundation's address in the same transaction; the game never holds them</p></div>
+      <div><h4>REAL GIFTS FROM LOFILAND</h4><p class="big num">${donations ? `${donations.sui.toLocaleString('en-US', { maximumFractionDigits: 2 })} SUI` : '–'}</p><p class="dim">${donations ? `${donations.gifts} gift${donations.gifts === 1 ? '' : 's'} · ` : ''}real SUI on Sui mainnet, straight from the player's wallet to Lofi Foundation; the game never holds it. Playing stays free on testnet.</p></div>
     </div>
     ${FOUNDATION()}
     <p>Lofi Foundation builds clean-water wells with Tayaba in Sindh and Balochistan. Light the Well of Light, then press E there again to give.</p>
