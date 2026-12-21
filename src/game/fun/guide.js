@@ -18,7 +18,7 @@ export function createGuide(ctx, fun) {
 
   const STEPS = [
     { title: 'Light the Well of Light', where: () => world.well, done: () => ctx.progress().well,
-      say: 'The Well of Light is right here in front of my cave. Walk up to it and press E to light it! 💧' },
+      say: 'The Well of Light is the big glowing monument up the boulevard, in front of the Big Top. Follow the arrow, walk up to it and press E to light it! 💧' },
     { title: 'Collect 10 snowflakes ❄', where: () => [0, 9], done: () => fun.pickups.collected - flakesAtStart() >= 10,
       count: () => `${Math.min(10, fun.pickups.collected - flakesAtStart())}/10`,
       say: 'See the snowflakes along the paths? Run through them to collect ❄. Golden ones are worth 5!' },
@@ -26,12 +26,12 @@ export function createGuide(ctx, fun) {
       say: 'Now a game! Follow the arrow to the Christmas Market and press E in the gold ring.' },
     { title: 'Buy a hat at the Gift Shop', where: () => [gift.pos[0] + 3.1, gift.pos[1] + 1.1], done: () => st.hats.length > 0,
       say: "You've got snowflakes now. Spend them at the Gift Shop on Main Street: hats! 🎅" },
-    { title: 'Ride the Avalanche or the Glow Wheel', where: () => world.games.coaster.pos, done: () => st.played.includes('coaster') || st.played.includes('wheel'),
+    { title: 'Ride the Devil\'s Drop or the Glow Wheel', where: () => world.games.coaster.pos, done: () => st.played.includes('coaster') || st.played.includes('wheel'),
       say: 'Looking good! Now take a ride. The coaster is past the gate, the Glow Wheel by the stage.' },
     { title: 'Win a plush at the Giant Claw', where: () => [world.district.claw.center[0], world.district.claw.center[1] - 2.4], done: () => st.played.includes('giant-claw'),
       say: "Last one! Round the stage is the Arena District, where friends build new games. The Giant Claw's in the middle: 15 ❄ a go! 🧸" },
   ];
-  const FREE = { title: 'Find the Glow Drops ✦', say: "That's the Den! Now find all 12 Glow Drops. I'll point you to the nearest one. The parade comes round every few minutes too 🎉" };
+  const FREE = { title: 'Find the Glow Drops ✦', say: "That's Lofiland! Now find all 12 Glow Drops. I'll point you to the nearest one. The parade comes round every few minutes too 🎉" };
 
   // the marker over the target: a bobbing gold arrow and a ring on the ground
   const marker = new THREE.Group();

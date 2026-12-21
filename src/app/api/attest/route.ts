@@ -10,10 +10,16 @@
 // replay.js, src/game/arcade/kit.js). The score is signed only if the
 // replay reaches exactly the same number.
 //
+// Gifts: the player sends real SUI to Lofi Foundation on mainnet; here we read
+// that transaction on mainnet, and if it succeeded, came from this player and
+// paid the Foundation, we sign (player, amount, digest) so
+// `donate::record_mainnet_gift` can give them a PatronLantern on testnet. The
+// contract records the digest, so one gift lights one lantern.
+//
 // What this does not prove: that a human, rather than a bot, pressed the
 // keys. Scores above an arena's maxScore are refused, every address is
 // rate-limited, and the rarest plushies are capped per day.
-import { createPrivateKey, randomBytes, sign, timingSafeEqual } from 'node:crypto';
+import { createHash, createPrivateKey, randomBytes, sign, timingSafeEqual } from 'node:crypto';
 import * as THREE from 'three';
 import deployment from '../../../sui/deployment.json';
 import arenas from '../../../game/arenas/registry.js';
@@ -22,11 +28,16 @@ import cabinets from '../../../game/arcade/registry.js';
 import rides from '../../../game/rides/games.js';
 import { replay as replayCabinet } from '../../../game/arcade/kit.js';
 import { sealSeed } from '../../../sui/seal';
+import { fromBase58 } from '@mysten/sui/utils';
 
 export const runtime = 'nodejs';
+export const maxDuration = 30; // a replayed round, or a look at mainnet for a gift
 
 const SCORE_DOMAIN = Buffer.from('LOFIGLOW_SCORE_V1', 'ascii');
 const PLUSH_DOMAIN = Buffer.from('LOFIGLOW_PLUSH_V1', 'ascii');
+const GIFT_DOMAIN = Buffer.from('LOFIGLOW_GIFT_V1', 'ascii');
+const MAINNET_GRAPHQL = 'https://graphql.mainnet.sui.io/graphql';
+const SUI_TYPE = '0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI';
 const PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
 const TTL_MS = 5 * 60_000;
 
@@ -59,16 +70,28 @@ function signer() {
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 
+// a transaction on mainnet: who sent it, whether it worked, and the SUI it paid Lofi Foundation
+async function mainnetGift(digest: string) {
+  const query = `{ transaction(digest: ${JSON.stringify(digest)}) { sender { address } effects { status balanceChanges { nodes { owner { address } amount coinType { repr } } } } } }`;
+  const r = await fetch(MAINNET_GRAPHQL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }), cache: 'no-store' });
+  const t = (await r.json())?.data?.transaction;
+  if (!t?.effects) return null;
+  let mist = 0n;
+  for (const c of t.effects.balanceChanges.nodes)
+    if (c.owner?.address === deployment.foundation && c.coinType?.repr === SUI_TYPE) mist += BigInt(c.amount);
+  return { sender: String(t.sender?.address || '').toLowerCase(), status: t.effects.status as string, mist };
+}
+
 export async function POST(req: Request) {
   const signMsg = signer();
   if (!signMsg) return fail('the attestor key is not configured on this server', 503);
   type Run = { seed: number; expires: number; token: string; ticks: number; presses: [number, string | null][]; held: [number, string][] | [number, number][] };
-  let body: { kind?: string; player?: unknown; arena?: unknown; score?: unknown; plush?: unknown; round?: Run };
+  let body: { kind?: string; player?: unknown; arena?: unknown; score?: unknown; plush?: unknown; round?: Run; digest?: unknown };
   try { body = await req.json(); } catch { return fail('bad JSON'); }
   const { player } = body;
   if (!isAddress(player)) return fail('player must be a Sui address');
   const who = player.toLowerCase();
-  const nonce = randomBytes(8).readBigUInt64LE();
+  let nonce = randomBytes(8).readBigUInt64LE();
   const expiresMs = Date.now() + TTL_MS;
 
   if (body.kind === 'score') {
@@ -103,6 +126,9 @@ export async function POST(req: Request) {
       }
       if (replayed !== score) return fail(`that score doesn't match its replay (${replayed})`);
       usedRounds.add(run.token);
+      // the nonce comes from the round itself, so the chain's used-nonce table refuses a second
+      // post of the same round even if another server instance (with its own usedRounds) signs it
+      nonce = createHash('sha256').update(run.token).digest().readBigUInt64LE();
     }
     lastScore.set(who, Date.now());
     const msg = Buffer.concat([SCORE_DOMAIN, u64(arenaId), address(who), u64(score), u64(nonce), u64(expiresMs)]);
@@ -122,5 +148,20 @@ export async function POST(req: Request) {
     return Response.json({ plush: kind, nonce: nonce.toString(), expiresMs, signature: signMsg(msg) });
   }
 
-  return fail('kind must be "score" or "plush"');
+  if (body.kind === 'gift') {
+    const digest = String(body.digest || '');
+    let raw: Uint8Array;
+    try { raw = fromBase58(digest); } catch { return fail('digest must be a Sui transaction digest'); }
+    if (raw.length !== 32) return fail('digest must be a Sui transaction digest');
+    const gift = await mainnetGift(digest);
+    if (!gift) return fail('that transaction is not on mainnet yet, try again in a moment', 404);
+    if (gift.status !== 'SUCCESS') return fail('that transaction failed on mainnet');
+    if (gift.sender !== who) return fail('that gift was sent from another address', 403);
+    if (gift.mist <= 0n) return fail('that transaction did not send SUI to Lofi Foundation');
+    const expiresMs = Date.now() + TTL_MS;
+    const msg = Buffer.concat([GIFT_DOMAIN, address(who), u64(gift.mist), Buffer.from(raw), u64(expiresMs)]);
+    return Response.json({ amount: gift.mist.toString(), digest: Buffer.from(raw).toString('base64'), expiresMs, signature: signMsg(msg) });
+  }
+
+  return fail('kind must be "score", "plush" or "gift"');
 }

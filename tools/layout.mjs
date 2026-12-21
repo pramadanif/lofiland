@@ -1,4 +1,4 @@
-// Static world layout for Lofi's Winter Den, laid out like a theme park:
+// Static world layout for Lofiland, laid out like a theme park:
 // a hub (Santa Plaza) with the statue and the community tree, a wide ring
 // promenade round it (the Flurry Loop), and six lands outside the ring, each
 // gathered round one landmark you can see from the loop. Main Street runs
@@ -29,13 +29,14 @@ const SPUR_HALF = 1; // ring -> land paths
 // Lofi Foundation's Well of Light: the point of the festival, so it sits on
 // the main axis (gate -> Santa statue -> well -> Lofi's cave, LOFI above),
 // where the north spoke meets the loop
-export const WELL = [0, -15];
-export const WELL_PLAZA = 3.8;
+export const WELL = [0, 61]; // the Well of Light: the round plaza where the boulevard meets the Arena District
+export const WELL_PLAZA = 5.4; // the paved disc the monument stands on
+export const WELL_RING = 8.6; // the walk that goes round it, past the snow and the cheering crowd
 export const BILLBOARD = { pos: [-7.5, -19], w: 4.4, h: 2.4, y: 1.6 };
 
 // ---------------------------------------------------------------- festival grounds
 // South of the gate, laid out like a fairground midway: a straight boulevard
-// from the gate to the Festival Stage, the Avalanche coaster in its own land
+// from the gate to the Festival Stage, the Devil's Drop coaster in its own land
 // to the west, the sleigh-race stadium to the east with its grandstand
 // facing the track, so nothing crosses over anything else.
 // Stadium centreline: two straights of 2*half joined by half circles of radius r.
@@ -48,7 +49,7 @@ export const STAGE = [0, 61]; // the plaza at the end of the boulevard
 // the Glow Wheel (tools/wheel.mjs), east of the stage, its boarding steps
 // facing north up the boulevard; rot turns the model (built facing +z)
 export const WHEEL = { pos: [19, 61.5], rot: Math.PI };
-// Avalanche coaster: closed Catmull-Rom loop through these points (x, y, z):
+// Devil's Drop coaster: closed Catmull-Rom loop through these points (x, y, z):
 // out of the station, up the lift hill along the west edge, a big drop along
 // the south, a camel hump, an S-bend through the middle and home
 export const COASTER = [
@@ -169,7 +170,7 @@ export const ZONES = {
 // viewer picks the smallest circle the player stands in
 export const LANDS = [
   { id: 'plaza', name: 'Santa Plaza', center: [0, 0], r: PLAZA.radius, color: '#e0283a' },
-  { id: 'well', name: 'Well of Light', center: WELL, r: WELL_PLAZA + 0.6, color: '#5fc0f0' },
+  { id: 'well', name: 'Well of Light', center: WELL, r: WELL_RING + 1.4, color: '#5fc0f0' },
   { id: 'cave', name: "Lofi's Cave", center: [0, CLIFF_Z - 3], r: 4, color: '#9fd0f0' },
   { id: 'snowball', name: 'Snowball Yard', center: [-21.5, 0], r: 5.6, color: '#ffffff' },
   { id: 'rink', name: 'Ice Rink', center: [21.5, 2], r: 6.5, color: '#8fe0ff' },
@@ -179,9 +180,8 @@ export const LANDS = [
   { id: 'campfire', name: 'Campfire Hill', center: [-18.5, 19.5], r: 5.8, color: '#ff8a2a' },
   { id: 'main', name: 'Main Street', center: [0, 21.5], r: 5.6, color: '#2aa860' },
   { id: 'festival', name: 'Festival Grounds', center: [0, 46], r: 22, color: '#9a4ae0' },
-  { id: 'coaster', name: 'Avalanche Coaster', center: [-15, 44], r: 10, color: '#e0a050' },
+  { id: 'coaster', name: 'Devil\'s Drop', center: [-15, 44], r: 10, color: '#e0a050' },
   { id: 'race', name: 'Sleigh Race', center: RACE.center, r: 11, color: '#9a4ae0' },
-  { id: 'stage', name: 'Festival Stage', center: STAGE, r: 5.5, color: '#f2b632' },
   { id: 'wheel', name: 'Glow Wheel', center: WHEEL.pos, r: 6, color: '#ff8fc8' },
 ];
 const land = (id) => LANDS.find((l) => l.id === id).center;
@@ -207,20 +207,18 @@ export const PATHS = [
   { name: 'west', pts: [[-PLAZA.radius + 0.5, 0], [ZONES.snowball[2], 0]], w: PATH_HALF },
   { name: 'east', pts: [[PLAZA.radius - 0.5, 0], [ZONES.rink[0], 0]], w: PATH_HALF },
   { name: 'wellPlaza', pts: [WELL, WELL], w: WELL_PLAZA },
+  { name: 'wellRing', pts: Array.from({ length: 41 }, (_, k) => [+(WELL[0] + Math.sin((k / 40) * Math.PI * 2) * WELL_RING).toFixed(3), +(WELL[1] + Math.cos((k / 40) * Math.PI * 2) * WELL_RING).toFixed(3)]), w: 1.1 },
   spur('stable', PEN_GATE),
   spur('candy', CANDY_GATE),
   spur('market', land('market'), 2.4),
   spur('campfire', land('campfire'), 3.6),
   // through the gate: the festival boulevard, the stage plaza, the coaster station
   { name: 'festival', pts: [[0, 26], STAGE], w: PATH_HALF },
-  { name: 'stagePlaza', pts: [STAGE, STAGE], w: 4 },
   { name: 'station', pts: [[0, 29.2], [-18.5, 29.2]], w: 0.8 },
   { name: 'grandstand', pts: [[0, 40.2], [GRANDSTAND.x1, 40.2]], w: 0.7 },
-  { name: 'wheel', pts: [[1.3, 58.7], [WHEEL.pos[0], 58.7]], w: 0.9 },
-  // round the stage on both sides to the Arena District gate, then its avenue and cross streets
-  { name: 'districtWest', pts: [[-4.2, 59.5], [-9.5, 60.5], [-9.5, 70], [0, 70]], w: 1.1 },
-  { name: 'districtEast', pts: [[4.2, 59.5], [9.5, 60.5], [9.5, 70], [0, 70]], w: 1.1 },
-  { name: 'avenue', pts: [[0, 70], [0, BIG_TOP_RING_Z0]], w: PATH_HALF + 0.4 }, // ends on the ring round the Lofi Big Top, at its door
+  { name: 'wheel', pts: [[+(WELL[0] + Math.sqrt(WELL_RING ** 2 - (WELL[1] - 58.7) ** 2)).toFixed(3), 58.7], [WHEEL.pos[0], 58.7]], w: 0.9 }, // off the well's ring walk
+  // out of the well's plaza straight through the Arena District gate, then its avenue and cross streets
+  { name: 'avenue', pts: [[0, WELL[1] + WELL_PLAZA - 0.5], [0, BIG_TOP_RING_Z0]], w: PATH_HALF + 0.4 }, // ends on the ring round the Lofi Big Top, at its door
   // the cross streets stop where they meet that ring
   ...[[91.5, 9.2], [110.5, 6.8]].flatMap(([z, x0], i) => [-1, 1].map((sd) => ({ name: `street${i + 1}${sd < 0 ? 'W' : 'E'}`, pts: [[sd * (DISTRICT_HALF - 3.5), z], [sd * x0, z]], w: 0.9 }))),
   { name: 'bigTopRing', pts: Array.from({ length: 33 }, (_, k) => [Math.sin((k / 32) * Math.PI * 2) * BIG_TOP_RING, 100 + Math.cos((k / 32) * Math.PI * 2) * BIG_TOP_RING]), w: 1.1 },
@@ -555,27 +553,15 @@ for (const s of [-1, 1]) {
 // the midway: food and drink stalls, benches, lamps and bins along the boulevard
 place('kn:stall-food', 4.2, 30.6, { scale: KIT, rot: -Math.PI / 2 });
 place('kn:stall-drinks', 4.2, 33.6, { scale: KIT, rot: -Math.PI / 2 });
-place('tv:market_stall_pottery', 3.9, 56.4, { rot: -Math.PI / 2 });
-place('market_cart', 3.6, 54, { rot: -Math.PI / 2, scale: 1.3 });
+place('tv:market_stall_pottery', 3.9, 50.6, { rot: -Math.PI / 2 });
+place('market_cart', 3.6, 48.2, { rot: -Math.PI / 2, scale: 1.3 });
 for (const zz of [34, 43, 51]) place('kn:bench', -2.3, zz, { scale: KIT, rot: Math.PI / 2 });
 for (const [x, zz] of [[-2.3, 31.6], [2.4, 36.4], [-2.3, 48.6]]) place('kn:trash', x, zz, { scale: KIT });
 for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp', sd * 2.05, zz, { scale: 0.8, rot: sd * Math.PI / 2 });
 
-// ---------------------------------------------------------------- festival stage
-// the boulevard's end: an arch into a round plaza and the stage facing it,
-// flanked by two big trees
-{
-  const [sx, sz] = STAGE;
-  place('tv:festival_arch', sx, sz - 4.6, { scale: 1.15 });
-  place('tv:festival_stage', sx, sz + 4.4, { rot: Math.PI, scale: 1.3 });
-  for (const sd of [-1, 1]) {
-    place('xmas_tree_medium', sx + sd * 6, sz + 2.6, { scale: 1.5 });
-    place('presents_pile_small', sx + sd * 4.6, sz + 3.6, { rot: sd, scale: 1.3 });
-    place('lantern_post', sx + sd * 3.3, sz - 3, { rot: sd, scale: 0.6 });
-  }
-  place('snowman_earmuffs', sx - 4.4, sz - 1, { rot: Math.PI / 2, scale: 0.75 });
-  place('snowman_small_beanie', sx + 4.4, sz - 1, { rot: -Math.PI / 2, scale: 0.75 });
-}
+// ---------------------------------------------------------------- the promenade
+// the boulevard's end is left open: nothing stands between it and the Arena
+// District gate, so the Big Top shows the whole way up
 
 // ---------------------------------------------------------------- Arena District
 // lamps down the avenue and round the Big Top's promenade, lanterns at the
@@ -688,7 +674,7 @@ export const DROPS = [
 export const GAMES = {
   smash: { name: 'Snowball Smash', pos: [-17.4, -2.6], stand: [-17.6, 0], area: ZONES.snowball },
   catch: { name: 'Gift Catch', pos: [14.4, 14.2], center: [15.9, 16.3], r: 3.3 },
-  coaster: { name: 'Avalanche Ride', pos: [-11.6, 29.2] },
+  coaster: { name: 'Devil\'s Drop', pos: [-11.6, 29.2] },
   wheel: { name: 'Glow Wheel', pos: [WHEEL.pos[0] - 1.6, 58.4] },
 };
 
@@ -739,13 +725,12 @@ export const SIGNS = [
   sign('Cocoa Lodge', 2.4, 18.6, { rot: -Math.PI / 2 }),
   sign("Lofi's Cave", 2.9, CLIFF_Z + 1.4, { rot: 0 }),
   // the name plaque sits right on the front of the well's stone ring
-  sign('Well of Light', WELL[0], WELL[1] + 1.02, { rot: 0, w: 1.7, y: 0.42, post: false }),
+  sign('Well of Light', WELL[0], WELL[1] - 1.02, { rot: Math.PI, w: 1.7, y: 0.42, post: false }),
   sign('Merry Christmas, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
   sign('Festival Grounds', 1.9, 27.8, { rot: 0 }),
   sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
-  sign('Festival Stage', 2.4, 55.6, { rot: Math.PI / 2 }),
-  sign('Avalanche Coaster', -5.4, 28.2, { rot: 0, w: 2.2 }),
-  sign("Lofi's Winter Den", 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
+  sign('Devil\'s Drop', -5.4, 28.2, { rot: 0, w: 2.2 }),
+  sign('Lofiland', 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
 ];
 
 // ---------------------------------------------------------------- bunting
@@ -803,7 +788,7 @@ export const NPCS = [
   npc('npc_hat', 'ash', 'sky', 'orange', 0.78, { type: 'idle', pos: [1.2, CLIFF_Z - 5.9], look: [0, CLIFF_Z - 5.9] }), // warming up by Lofi's fire
   npc('npc', 'honey', 'rose', 'purple', 0.8, { type: 'idle', pos: [16.4, -11.4], look: [15, -15] }),
   npc('npc_hat', 'lilac', 'blue', 'green', 0.6, { type: 'idle', pos: [-15.8, -10.2], look: [-17, -15] }),
-  npc('npc_hat', 'pink', 'sky', 'gold', 0.8, { type: 'idle', pos: [WELL[0] - 2.4, WELL[1] - 1.6], look: WELL }),
+  npc('npc_hat', 'pink', 'sky', 'gold', 0.8, { type: 'idle', pos: [WELL[0] - 2.2, WELL[1] - 5.6], look: WELL }),
   npc('npc', 'mint', 'amber', 'orange', 0.66, { type: 'idle', pos: [fx + 1.6, fz - 1.2], look: [fx, fz] }),
   npc('npc_hat', 'cream', 'navy', 'red', 0.8, { type: 'idle', pos: [fx - 1.7, fz + 1.1], look: [fx, fz], cheer: true }),
   npc('npc', 'pink', 'teal', 'gold', 0.76, { type: 'idle', pos: [mx - 1.2, mz - 2.2], look: [mx + 1, mz - 3.5] }),
@@ -821,7 +806,7 @@ export const NPCS = [
   }),
   // waiting for the coaster
   npc('npc_hat', 'mint', 'navy', 'gold', 0.5, { type: 'idle', pos: [STATION.x1 - 1.6, STATION.z + 1.6], y: STATION.deck, look: [STATION.x0, STATION.z], cheer: true }),
-  // the queue for the Avalanche, along the station path
+  // the queue for the Devil's Drop, along the station path
   ...[['pink', 'rose', 'red'], ['honey', 'teal', 'blue'], ['lilac', 'amber', 'green'], ['frost', 'violet', 'orange'], ['cream', 'sky', 'purple']].map(([f, c, a], i) =>
     npc(i % 2 ? 'npc' : 'npc_hat', f, c, a, 0.62 + (i % 3) * 0.1, { type: 'idle', pos: [-6.2 - i * 0.95, 29.55 + (i % 2) * 0.25], look: [-20, 29.4], cheer: i === 0 })),
   // strolling the festival boulevard and Main Street
@@ -835,7 +820,7 @@ export const NPCS = [
   npc('npc_hat', 'honey', 'violet', 'green', 0.58, { type: 'idle', pos: [4.6, 3.8], look: SANTA.pos, cheer: true }),
   npc('npc', 'frost', 'amber', 'red', 0.8, { type: 'idle', pos: [-1.2, 7], look: SANTA.pos }),
   ...[-2.2, -0.7, 0.8, 2.3].map((x, i) => npc(i % 2 ? 'npc' : 'npc_hat', ['pink', 'mint', 'lilac', 'honey'][i], ['teal', 'rose', 'navy', 'violet'][i], ['gold', 'red', 'green', 'blue'][i],
-    0.55 + (i % 2) * 0.2, { type: 'idle', pos: [x, STAGE[1] + 1.2 + (i % 2) * 0.5], look: [x * 0.6, STAGE[1] + 5], cheer: true })),
+    0.55 + (i % 2) * 0.2, { type: 'idle', pos: [Math.sin(2.3 + i * 0.55) * 6.1, WELL[1] + Math.cos(2.3 + i * 0.55) * 6.1], look: WELL, cheer: true })), // round the Well, cheering at the drop
   // two more on the loop and skating
   npc('npc_hat', 'pink', 'teal', 'purple', 0.74, loop(lap(0.55, -1, 1.2), 1.05)),
   npc('npc', 'cream', 'navy', 'gold', 0.58, loop(lap(-0.5, 1, 5.3), 1.2)),
@@ -874,8 +859,8 @@ export const PENGUINS = [
   { act: 'idle', pos: [IGLOO[0] + 2.2, IGLOO[1] + 1.4], look: [-15, -3], scale: 0.4 },
   { act: 'idle', pos: [IGLOO[0] + 1.3, IGLOO[1] + 2.2], look: [-15, -3], scale: 0.26 },
   // and two watching the well
-  { act: 'idle', pos: [WELL[0] + 2.7, WELL[1] - 1.5], look: WELL, scale: 0.34 },
-  { act: 'idle', pos: [WELL[0] + 3.3, WELL[1] - 0.8], look: WELL, scale: 0.24 },
+  { act: 'idle', pos: [WELL[0] + 2.4, WELL[1] - 5.8], look: WELL, scale: 0.34 },
+  { act: 'idle', pos: [WELL[0] + 3.1, WELL[1] - 5.2], look: WELL, scale: 0.24 },
   // the penguin troupe in the Flurry Parade
   ...Array.from({ length: 8 }, (_, i) => ({ act: 'parade', slot: i, scale: i % 3 ? 0.3 : 0.42 })),
 ];

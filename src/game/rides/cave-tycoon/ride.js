@@ -300,7 +300,7 @@ export function mount(ctx, { el, sfx, fun }) {
   const lofiG = new THREE.Group();
   scene.add(lofiG);
   let lofi = null;
-  ctx.loadGLB('lofi.glb').then((g) => { lofi = g.scene.clone(true); lofi.scale.setScalar(0.4); lofiG.add(lofi); }).catch(() => {});
+  ctx.loadGLB('lofi.glb').then((g) => { lofi = g.scene.clone(true); lofi.scale.setScalar(0.4); lofiG.add(lofi); ctx.dressLofi?.(lofi); }).catch(() => {});
   const pick = new THREE.Group();
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.05), wood);
   handle.position.y = 0.27;

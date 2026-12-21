@@ -93,7 +93,7 @@ export function createGames(ctx, economy, fireworks, fun) {
     fanfare();
     if (record || (!g.duration && custom?.fireworks !== false)) fireworks.show([ctx.player.pos.x, ctx.player.pos.z - 10], 3);
     if (g.duration && score > 0) fun.onScore?.({ id, name: g.name, score, record });
-    if (record) fun.share?.remember(`New best: ${score} at ${g.name}`, `New best of ${score} at ${g.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())} in Lofi's Winter Den`);
+    if (record) fun.share?.remember(`New best: ${score} at ${g.name}`, `New best of ${score} at ${g.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())} in Lofiland`);
     cur.phase = 'result';
     cur.t = 0;
   };

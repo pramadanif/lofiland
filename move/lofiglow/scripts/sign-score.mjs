@@ -40,6 +40,7 @@ import { fileURLToPath } from 'node:url';
 
 const DOMAIN = Buffer.from('LOFIGLOW_SCORE_V1', 'ascii');
 const PLUSH_DOMAIN = Buffer.from('LOFIGLOW_PLUSH_V1', 'ascii');
+const GIFT_DOMAIN = Buffer.from('LOFIGLOW_GIFT_V1', 'ascii');
 const PLUSH_KINDS = 5;
 
 // DER headers that wrap a raw 32-byte ed25519 key so node's crypto accepts it.
@@ -105,6 +106,22 @@ export function signScore({ secretB64, arenaId, player, score, nonce, expiresMs 
   const key = privateKeyFromSeed(Buffer.from(secretB64, 'base64'));
   const msg = scoreMessage({ arenaId, player, score, nonce, expiresMs });
   return new Uint8Array(sign(null, msg, key));
+}
+
+/**
+ * The bytes `donate::record_mainnet_gift` rebuilds: "LOFIGLOW_GIFT_V1" ++ donor (32)
+ * ++ u64le(amount in MIST) ++ the mainnet transaction digest (32 raw bytes) ++ u64le(expiresMs).
+ */
+export function giftMessage({ donor, amount, digest, expiresMs }) {
+  const d = Buffer.from(digest);
+  if (d.length !== 32) throw new RangeError('a transaction digest is 32 bytes');
+  return Buffer.concat([GIFT_DOMAIN, addressBytes(donor), u64le(amount, 'amount'), d, u64le(expiresMs, 'expiresMs')]);
+}
+
+/** Returns the 64-byte ed25519 signature for a mainnet gift. */
+export function signGift({ secretB64, donor, amount, digest, expiresMs }) {
+  const key = privateKeyFromSeed(Buffer.from(secretB64, 'base64'));
+  return new Uint8Array(sign(null, giftMessage({ donor, amount, digest, expiresMs }), key));
 }
 
 /** Returns the 64-byte ed25519 signature for a plush claim. */

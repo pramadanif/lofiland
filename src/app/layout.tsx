@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Lofiglow',
-  description: "Lofi's Winter Den: a voxel Christmas park starring Lofi the Yeti. Light the Well of Light for Lofi Foundation.",
+  title: 'Lofiland',
+  description: "Lofiland: a voxel Christmas theme park starring Lofi the Yeti. Light the Well of Light for Lofi Foundation.",
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };

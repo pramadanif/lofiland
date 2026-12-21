@@ -1,6 +1,6 @@
-# Contributing to Lofiglow
+# Contributing to Lofiland
 
-Thanks for wanting to help light up the Den.
+Thanks for wanting to help light up Lofiland.
 
 ## The easiest way in: build an arena
 

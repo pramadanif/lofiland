@@ -1,4 +1,4 @@
-// The 3D game: Lofi's Winter Den in three.js. startGame() builds the scene
+// The 3D game: Lofiland in three.js. startGame() builds the scene
 // from public/models (world.json + GLBs made by tools/), then runs the loop.
 // The loading screen, title screen and HUD are React components
 // (src/components); this module drives them through their element ids.
@@ -16,13 +16,17 @@ import { createFun } from './fun/index.js';
 import { playPrologue } from './prologue.js';
 import { createCinematic } from './cinematic.js';
 import { setupTouch } from './touch.js';
+import { createDirector } from './director.js';
+import { createJudge } from './judge.js';
+import { dressFigure, lookOf } from './fun/look.js';
+import DEPLOYMENT from '../sui/deployment.json';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
-  // no MSAA on the canvas: every frame is drawn through the bloom chain's own targets,
-  // so canvas antialiasing would only cost memory and bandwidth without changing a pixel
+  // no MSAA on the canvas: every frame is drawn through the post chain, whose scene target
+  // is multisampled instead (see "post" below)
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
+  renderer.setPixelRatio(Math.min(1.25, devicePixelRatio)); // with 4x MSAA in the post chain, 1.25 looks as clean as 1.75 did without it
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
@@ -33,7 +37,7 @@ export async function startGame() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xd6e8f7, 0.008);
 
-  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 400);
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.25, 400); // a near plane this far out keeps the depth precise across the valley (no z-fighting flicker)
   camera.position.set(0, 6.2, 19);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 3.6, -4);
@@ -202,10 +206,23 @@ export async function startGame() {
   sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
   const SUN_OFFSET = new THREE.Vector3(6, 9, 8).multiplyScalar(2.2);
+  // the shadow box follows the camera, moved in whole shadow-map texels as the light sees
+  // them: moved any other way its edges crawl and shimmer as you walk
+  const SUN_F = SUN_OFFSET.clone().normalize().negate();
+  const SUN_R = new THREE.Vector3().crossVectors(SUN_F, new THREE.Vector3(0, 1, 0)).normalize();
+  const SUN_U = new THREE.Vector3().crossVectors(SUN_R, SUN_F).normalize();
+  const _sunAt = new THREE.Vector3();
+  const aimSun = (x, z) => {
+    const cam = sun.shadow.camera, texel = (cam.right - cam.left) / sun.shadow.mapSize.x;
+    _sunAt.set(x, 0, z);
+    const a = Math.round(_sunAt.dot(SUN_R) / texel) * texel, b = Math.round(_sunAt.dot(SUN_U) / texel) * texel, c = _sunAt.dot(SUN_F);
+    sun.target.position.copy(SUN_R).multiplyScalar(a).addScaledVector(SUN_U, b).addScaledVector(SUN_F, c);
+    sun.position.copy(sun.target.position).add(SUN_OFFSET);
+  };
 
   // ---------------------------------------------------------------- assets
   const manager = new THREE.LoadingManager();
-  const STEPS = [['habitat', 'Raising the ice cliff…'], ['lofi', 'Waking Lofi up…'], ['npc', 'Calling the Flurry…'], ['props', 'Decorating the Den…'], ['kenney', 'Building the Avalanche coaster…'], ['audio', 'Tuning the lofi radio…']];
+  const STEPS = [['habitat', 'Raising the ice cliff…'], ['lofi', 'Waking Lofi up…'], ['npc', 'Calling the Flurry…'], ['props', 'Decorating Lofiland…'], ['kenney', 'Heating up the Devil\'s Drop coaster…'], ['audio', 'Tuning the lofi radio…']];
   manager.onProgress = (url, loaded, total) => {
     const label = STEPS.find(([k]) => url.includes(k));
     window.__loading?.progress(loaded / Math.max(total, 24), label && label[1]);
@@ -274,6 +291,12 @@ export async function startGame() {
     for (const { pts, w } of world.paths) {
       mg.lineWidth = w * 2 * PX;
       mg.beginPath();
+      if (pts.every(([x, z]) => x === pts[0][0] && z === pts[0][1])) {
+        // a round plaza (one point twice): browsers draw nothing for a zero-length stroke, so fill the disc
+        mg.arc(...toPx(...pts[0]), w * PX, 0, Math.PI * 2);
+        mg.fill();
+        continue;
+      }
       pts.forEach(([x, z], i) => mg[i ? 'lineTo' : 'moveTo'](...toPx(x, z)));
       mg.stroke();
     }
@@ -562,7 +585,7 @@ export async function startGame() {
   const crowd = [];
   // world matrices of sleighs and coaster cars, written each frame by the
   // festival grounds and read by the friends riding them
-  const rideState = { racers: [], cars: [] };
+  const rideState = { racers: [], cars: [], mine: -1 }; // mine: the car you're riding in (its friend steps off)
   const _rideM = new THREE.Matrix4(), _seatM = new THREE.Matrix4();
   for (const [key, gltf] of [['npc', npcGltf], ['npc_hat', npcHatGltf]]) {
     const list = world.npcs.filter((n) => n.mesh === key);
@@ -705,6 +728,7 @@ export async function startGame() {
         pose(n, s.x, Math.abs(sw) * 0.06 * n.scale, s.z, s.yaw, 0.04, sw * 0.05, breathe, sw * 0.55, beat * 0.55, 0.2, 0.25);
       } else if (a.type === 'racer' || a.type === 'coaster') {
         // ride along: the vehicle's matrix, then the seat offset and scale
+        if (a.type === 'coaster' && a.car === rideState.mine) { n.wx = 1e9; continue; }
         const M = a.type === 'racer' ? rideState.racers[a.index] : rideState.cars[a.car];
         if (!M) continue;
         const sk = n.scale * n.unit;
@@ -768,28 +792,6 @@ export async function startGame() {
       flagMesh.setMatrixAt(i, _m.compose(_p.set(...f.pos), _q.setFromEuler(_e), _s.set(1, 1, 1)));
     });
     flagMesh.instanceMatrix.needsUpdate = true;
-  }
-
-  // ---------------------------------------------------------------- birds
-  // two little flocks of robins circling the valley
-  const birdBody = new THREE.BoxGeometry(0.11, 0.09, 0.18);
-  const birdWing = new THREE.BoxGeometry(0.3, 0.015, 0.08);
-  const FLOCKS = [{ c: [-6, -6], r: 11, h: 9, n: 6 }, { c: [10, 6], r: 8, h: 7.5, n: 5 }];
-  const birdCount = FLOCKS.reduce((s, f) => s + f.n, 0);
-  const bodies = new THREE.InstancedMesh(birdBody, new THREE.MeshLambertMaterial({ color: 0xc8402a }), birdCount);
-  const wings = new THREE.InstancedMesh(birdWing, new THREE.MeshLambertMaterial({ color: 0x5a4636 }), birdCount);
-  for (const m of [bodies, wings]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; scene.add(m); }
-  function animateBirds(t) {
-    let i = 0;
-    for (const f of FLOCKS)
-      for (let k = 0; k < f.n; k++, i++) {
-        const th = t * 0.35 + (k / f.n) * Math.PI * 2 + Math.sin(t * 0.7 + k) * 0.15;
-        _p.set(f.c[0] + Math.cos(th) * f.r, f.h + Math.sin(t * 1.3 + k * 2) * 0.6, f.c[1] + Math.sin(th) * f.r);
-        _e.set(0, -th, 0);
-        bodies.setMatrixAt(i, _m.compose(_p, _q.setFromEuler(_e), _s.set(1, 1, 1)));
-        wings.setMatrixAt(i, _m.compose(_p, _q, _s.set(1, 0.4 + Math.abs(Math.sin(t * 14 + k)) * 2, 1)));
-      }
-    bodies.instanceMatrix.needsUpdate = wings.instanceMatrix.needsUpdate = true;
   }
 
   // ---------------------------------------------------------------- smoke
@@ -936,8 +938,7 @@ export async function startGame() {
       }));
     };
 
-    // the 12 Days of Flurry run Dec 13-24; one mini-game a day (PLAN.md §5.2)
-    const GAMES = ['SNOWBALL TOSS', 'GIFT CATCH', 'SLED DASH', 'TREE TRIMMER', 'ICE GLIDE', 'LANTERN MEMORY'];
+    // the 12 Days of Flurry run Dec 13-24
     const now = new Date();
     const start = new Date(now.getFullYear(), 11, 13);
     const dayIndex = Math.floor((now - start) / 864e5); // 0..11 during the event
@@ -945,8 +946,8 @@ export async function startGame() {
     const SLIDES = [
       { bg: ['#1d3f7a', '#2f6fc0'], draw: () => {
         icon('lofi', 14, 22, 3);
-        text("LOFI'S", 128, 16, 18, '#ffffff');
-        text('WINTER DEN', 128, 38, 18, '#ffd84a');
+        text('WELCOME TO', 128, 16, 14, '#ffffff');
+        text('LOFILAND', 128, 36, 22, '#ffd84a');
         text('welcome, Flurry!', 128, 64, 11, '#cfe6ff');
       } },
       { bg: ['#6a1d2a', '#b8323f'], draw: () => {
@@ -961,17 +962,17 @@ export async function startGame() {
         const sub = dayIndex < 0 ? 'DEC 13 – DEC 24' : dayIndex < 12 ? `DAY ${dayIndex + 1} · DEC ${13 + dayIndex}` : 'THANK YOU, FLURRY!';
         text(sub, SW / 2, 58, 12, '#ffd84a');
       } },
-      { bg: ['#1f5a3a', '#2f8a55'], draw: () => {
-        icon(dayIndex >= 0 && GAMES[dayIndex % 6] === 'GIFT CATCH' ? 'gift' : 'snowball', 16, 26, 4);
-        text("TODAY'S GAME", 132, 14, 12, '#cfffe0');
-        text(dayIndex >= 0 && dayIndex < 12 ? GAMES[dayIndex % 6] : 'SNOWBALL TOSS', 132, 34, 14, '#ffffff');
-        text(dayIndex >= 0 ? 'play now →' : 'opens dec 13', 132, 58, 11, '#ffd84a');
+      { bg: ['#3a1f6a', '#6a3ab0'], draw: () => {
+        icon('gift', 16, 26, 4);
+        text('MYSTIC GAMES', 132, 14, 14, '#ffffff');
+        text('6 rides in the caves', 132, 36, 11, '#e8dcff');
+        text('press G →', 132, 58, 11, '#ffd84a');
       } },
-      { bg: ['#0f4a3a', '#167a5a'], draw: () => {
+      { bg: ['#6a1d2a', '#c8283a'], draw: () => {
         icon('tree', 14, 14, 5);
-        text('HANG YOUR', 134, 14, 14, '#ffffff');
-        text('ORNAMENT', 134, 32, 14, '#ffd84a');
-        text('light up the tree', 134, 56, 11, '#cfffe0');
+        text('ARENA DISTRICT', 134, 14, 13, '#ffffff');
+        text('arcade · claw · big top', 134, 36, 10, '#ffe0e4');
+        text('past the stage →', 134, 58, 11, '#ffd84a');
       } },
       { bg: ['#0d4f7a', '#1c86c2'], draw: () => {
         icon('drop', 16, 18, 5);
@@ -981,7 +982,7 @@ export async function startGame() {
       } },
     ];
     // the ticker is rendered once into a long strip of crisp pixels, then slid
-    const TICKER = '   *  MERRY CHRISTMAS, FLURRY  *  PLAY  -  HANG AN ORNAMENT  -  LIGHT A WELL  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
+    const TICKER = '   *  WELCOME TO LOFILAND  *  RIDE THE MYSTIC GAMES  -  LIGHT THE WELL OF LIGHT  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
     const tickerStrip = (() => {
       const tc = document.createElement('canvas');
       const tg = tc.getContext('2d');
@@ -1146,7 +1147,7 @@ export async function startGame() {
     .map(async (n) => [n, (await loadGLB(`kenney/${n}.glb`)).scene])));
 
   // ---------------------------------------------------------------- festival grounds
-  // Sleigh race round the stadium and the Avalanche coaster. Everything that
+  // Sleigh race round the stadium and the Devil's Drop coaster. Everything that
   // repeats is instanced: sleighs, reindeer, rails, ties, supports, cars.
   const festival = (() => {
     const { race, racers, grandstand: gs, scoreboard: sb, station: st } = world;
@@ -1315,7 +1316,9 @@ export async function startGame() {
     })();
     let boardClock = -1;
 
-    // ---- Avalanche coaster
+    // ---- Devil's Drop coaster: after the Hanya-masked Mystic Yeti (#4695): an oni-red track on
+    // charcoal supports lit by blue flames, blue-flame and red lights, a DEVIL'S DROP banner with
+    // cream horns and blue fire over the crest, and a train led by a red oni face with fangs
     const curve = new THREE.CatmullRomCurve3(world.coaster.map((p) => new THREE.Vector3(...p)), true, 'centripetal');
     const L = curve.getLength();
     const N = Math.round(L / 0.5);
@@ -1326,15 +1329,19 @@ export async function startGame() {
     });
     const UP = new THREE.Vector3(0, 1, 0);
     const orient = (p, tg) => tmpM.lookAt(_p.copy(p).add(tg), p, UP).setPosition(p);
+    const flames = []; // the blue flames on the banner masts: they sway, smoothly
     // track: the kit's one-tile track piece repeated along the curve, the
     // kit's support columns underneath, and a kit train of four cars
     const K = world.kit;
-    const instKit = (src, count, shadows = true) => {
+    // tint: { color, emissive } repaints this ride's copy of the kit material (the kit's materials are shared)
+    const instKit = (src, count, shadows = true, tint = null) => {
       const list = [];
       src.updateMatrixWorld(true);
       src.traverse((o) => {
         if (!o.isMesh) return;
-        const m = new THREE.InstancedMesh(o.geometry, o.material, count);
+        let mat = o.material;
+        if (tint) { mat = mat.clone(); mat.color?.set(tint.color); if (tint.emissive && mat.emissive) { mat.emissive.set(tint.emissive); mat.emissiveIntensity = 1; } }
+        const m = new THREE.InstancedMesh(o.geometry, mat, count);
         m.castShadow = shadows;
         m.receiveShadow = true;
         group.add(m);
@@ -1345,7 +1352,7 @@ export async function startGame() {
     {
       const STEP = 0.95 * K; // slight overlap hides seams on the curves
       const nTiles = Math.round(L / STEP);
-      const track = instKit(kit['coaster-steel-track'], nTiles);
+      const track = instKit(kit['coaster-steel-track'], nTiles, true, { color: 0xd8283a, emissive: 0x1a0006 });
       const kS = new THREE.Matrix4().makeScale(K, K, K);
       for (let i = 0; i < nTiles; i++) {
         const uu = i / nTiles, p = curve.getPointAt(uu), tg = curve.getTangentAt(uu);
@@ -1356,14 +1363,117 @@ export async function startGame() {
         const p = curve.getPointAt(d / L);
         if (p.y > 0.9) supAt.push(p);
       }
-      const sups = instKit(kit['support-small'], supAt.length);
+      const sups = instKit(kit['support-small'], supAt.length, true, { color: 0x26262e, emissive: 0x001c44 }); // charcoal, lit blue by the flames
       supAt.forEach((p, i) => sups.set(i, off.compose(_p.set(p.x, 0, p.z), _q.identity(), _s.set(K, p.y, K))));
       for (const m of [...track.meshes, ...sups.meshes]) m.computeBoundingSphere();
+      // blue-flame and oni-red lights down both sides of the whole track, steady (no twinkle)
+      const COLORS = ['#3aa8ff', '#ff2a4a', '#8ae4ff', '#ff2a4a'].map((c) => new THREE.Color(c));
+      const nB = Math.round(L / 1.1);
+      const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ toneMapped: false }), nB * 2);
+      for (let i = 0; i < nB; i++) {
+        const uu = i / nB, p = curve.getPointAt(uu), tg = curve.getTangentAt(uu);
+        const sd = _p.set(tg.z, 0, -tg.x).normalize();
+        for (const k of [0, 1]) {
+          bulbs.setMatrixAt(i * 2 + k, tmpM.makeTranslation(p.x + sd.x * (k ? 0.62 : -0.62), p.y + 0.08, p.z + sd.z * (k ? 0.62 : -0.62)));
+          bulbs.setColorAt(i * 2 + k, COLORS[(i + k * 2) % COLORS.length]);
+        }
+      }
+      bulbs.computeBoundingSphere();
+      group.add(bulbs);
+      // over the crest, right before the big drop: the DEVIL'S DROP banner on two charcoal masts ringed with blue fire, oni horns on top and a blue flame on each mast
+      {
+        let best = 0;
+        for (let i = 0; i < N; i++) if (frames[i].p.y > frames[best].p.y) best = i;
+        const { p, tg } = frames[best];
+        const sd = new THREE.Vector3(tg.z, 0, -tg.x).normalize(), H = p.y + 3.4;
+        const cane = new THREE.MeshStandardMaterial({ color: 0x26262e, roughness: 0.8 }); // charcoal
+        const red = new THREE.MeshStandardMaterial({ color: 0x3aa8ff, emissive: 0x1a6cff, emissiveIntensity: 0.9, roughness: 0.5 }); // blue fire
+        for (const k of [-1, 1]) {
+          const x = p.x + sd.x * 2.4 * k, z = p.z + sd.z * 2.4 * k;
+          for (let y = 0; y < H; y += 1) {
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, Math.min(1, H - y), 10), (y % 2) ? red : cane);
+            m.position.set(x, y + Math.min(1, H - y) / 2, z);
+            m.castShadow = true;
+            group.add(m);
+          }
+        }
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 256;
+        const g = c.getContext('2d');
+        const paint = () => {
+          const sky = g.createLinearGradient(0, 0, 0, 256);
+          sky.addColorStop(0, '#1a0a14'); sky.addColorStop(1, '#0a0410');
+          g.fillStyle = sky; g.fillRect(0, 0, 1024, 256);
+          // blue flames licking up from the bottom edge
+          for (const [col, h] of [['#1a6cff', 0], ['#7fe0ff', 26]]) {
+            g.fillStyle = col;
+            for (let x = 0; x < 1024; x += 64) { g.beginPath(); g.moveTo(x, 256); g.quadraticCurveTo(x + 18, 186 + h - (x % 192) / 4, x + 32, 214 + h / 2); g.quadraticCurveTo(x + 46, 176 + h - (x % 128) / 3, x + 64, 256); g.fill(); }
+          }
+          g.fillStyle = '#d8283a'; g.fillRect(0, 0, 1024, 14); g.fillRect(0, 242, 1024, 14);
+          g.font = '400 140px "Lilita One", "Pixelify Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 16; g.strokeStyle = '#000000'; g.strokeText('DEVIL\'S DROP', 512, 124);
+          g.fillStyle = '#ffffff'; g.fillText('DEVIL\'S DROP', 512, 124);
+          g.fillStyle = '#e8304a'; g.fillText('DEVIL\'S DROP', 512, 118);
+          tex.needsUpdate = true;
+        };
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        paint();
+        document.fonts?.load('400 100px "Lilita One"').then(paint).catch(() => {});
+        const banner = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.3, 0.12), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
+        banner.position.set(p.x, H - 0.75, p.z);
+        banner.rotation.y = Math.atan2(sd.x, sd.z) - Math.PI / 2;
+        banner.castShadow = true;
+        group.add(banner);
+        // oni horns on the banner, cream with red tips, curving up and out
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0xf2e4c4, roughness: 0.5 });
+        const tipMat = new THREE.MeshStandardMaterial({ color: 0xd8283a, roughness: 0.5 });
+        for (const k of [-1, 1]) {
+          for (let i = 0; i < 5; i++) {
+            const r = 0.26 - i * 0.045;
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.26, r * 2), i === 4 ? tipMat : hornMat);
+            const along = 1.5 + i * 0.12 + i * i * 0.03;
+            seg.position.set(p.x + sd.x * along * k, H + 0.05 + i * 0.22, p.z + sd.z * along * k);
+            seg.rotation.y = banner.rotation.y;
+            seg.castShadow = true;
+            group.add(seg);
+          }
+          // a blue flame on top of each mast
+          const x = p.x + sd.x * 2.4 * k, z = p.z + sd.z * 2.4 * k;
+          for (const [r, h, col, y0] of [[0.32, 1.1, 0x1a6cff, 0], [0.18, 0.7, 0x9ae8ff, 0.05]]) {
+            const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.4), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+            f.position.set(x, H + h / 2 + y0, z);
+            flames.push(f);
+            group.add(f);
+          }
+        }
+      }
     }
     // train: the kit's front car plus three trailing cars
     const CARS = 4, GAP = 1.4 * K;
-    const front = instKit(kit['coaster-train-front'], 1);
-    const trailing = instKit(kit['coaster-train'], CARS - 1);
+    const front = instKit(kit['coaster-train-front'], 1, true, { color: 0xd8283a, emissive: 0x1a0006 });
+    const trailing = instKit(kit['coaster-train'], CARS - 1, true, { color: 0x2e2e38 });
+    // the front car as an oni: cream horns, fierce eyes and white fangs, riding along with it (set from its matrix each frame)
+    const devil = new THREE.Group();
+    {
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0xf2e4c4, roughness: 0.5 });
+      for (const k of [-1, 1]) for (let i = 0; i < 4; i++) {
+        const r = 0.09 - i * 0.018;
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.12, r * 2), hornMat);
+        seg.position.set(k * (0.3 + i * 0.05), 0.72 + i * 0.1, 0.55 - i * 0.02);
+        devil.add(seg);
+      }
+      const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c0).multiplyScalar(1.8), toneMapped: false });
+      const pupil = new THREE.MeshBasicMaterial({ color: 0x14080a });
+      for (const k of [-1, 1]) {
+        const e = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.02), eyeMat); e.position.set(k * 0.17, 0.5, 0.86); e.rotation.z = k * 0.25; devil.add(e);
+        const pu = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.02), pupil); pu.position.set(k * 0.16, 0.5, 0.875); devil.add(pu);
+      }
+      const fang = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+      for (const k of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.04), fang); f.position.set(k * 0.12, 0.3, 0.88); devil.add(f); }
+      devil.matrixAutoUpdate = false;
+      group.add(devil);
+    }
     for (const m of [...front.meshes, ...trailing.meshes]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; }
     const carScale = new THREE.Matrix4().makeScale(K, K, K);
     const peak = Math.max(...world.coaster.map((p) => p[1]));
@@ -1391,11 +1501,12 @@ export async function startGame() {
           const order = [...standings].sort((a, b) => b.sd - a.sd);
           board(Math.max(1, Math.floor(order[0].sd / total) + 1), order);
         }
+        flames.forEach((f, i) => { f.scale.set(1 + Math.sin(t * 5 + i) * 0.08, 1 + Math.sin(t * 7 + i * 2) * 0.14, 1); f.rotation.y = t * 0.8 + i; });
         // coaster: slow lift and station, gravity everywhere else
         const head = frames[Math.floor(u * N) % N];
         const lifting = head.tg.y > 0.08 && head.p.x < -20;
         inStation = head.p.z < 32 && head.p.x < -7 && head.p.x > -19;
-        const target = inStation ? 2.4 : lifting ? 3.2 : Math.min(15, Math.max(3.5, Math.sqrt(2 * 9.81 * Math.max(0, peak + 0.8 - head.p.y))));
+        const target = inStation ? 2.4 : lifting ? 3.2 : Math.min(18, Math.max(3.5, Math.sqrt(2 * 9.81 * Math.max(0, peak + 1.2 - head.p.y))));
         v += (target - v) * Math.min(1, dt * (lifting || inStation ? 3 : 1.6));
         u = (u + (v * dt) / L) % 1;
         for (let c = 0; c < CARS; c++) {
@@ -1404,12 +1515,82 @@ export async function startGame() {
           const M = orient(p, tg).clone();
           rideState.cars[c] = M;
           (c === 0 ? front : trailing).set(c === 0 ? 0 : c - 1, M.clone().multiply(carScale));
+          if (c === 0) devil.matrix.copy(M);
         }
         for (const m of [...front.meshes, ...trailing.meshes]) m.instanceMatrix.needsUpdate = true;
         flush();
       },
-      // for the Avalanche Ride: the train's cars (+z forward), speed, and whether it's in the station
-      coaster: () => ({ cars: rideState.cars, v, inStation }),
+      // for the Devil's Drop ride: the train's cars (+z forward), speed, and whether it's in the station
+      coaster: () => ({ cars: rideState.cars, v, inStation, peak, ride: (c) => { rideState.mine = c; } }),
+    };
+  })();
+
+  // ---------------------------------------------------------------- the oni statue
+  // In the middle of the Devil's Drop, where the track leaves the most room: a giant of Mystic
+  // Yeti #4695, the coaster's theme, white fur under a red Hanya mask with horns and fangs, in
+  // its I ♥ Greenland shirt, on a charcoal plinth with the blue flames of its art rising behind.
+  // The mask and the shirt's words are voxel mosaics of the NFT's own art, pixel for pixel
+  // (tools/mosaic.mjs -> public/models/oni_mosaic.json), curved over his face and belly.
+  const ONI = [-17.5, 53.5], ONI_R = 2.8;
+  const oni = (() => {
+    const g = new THREE.Group();
+    g.position.set(ONI[0], 0, ONI[1]);
+    g.rotation.y = Math.atan2(-2 - ONI[0], 44 - ONI[1]); // facing the boulevard, where most people see it
+    scene.add(g);
+    const char = new THREE.MeshStandardMaterial({ color: 0x2a2a32, roughness: 0.85 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xd8283a, roughness: 0.6 });
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.8, 0.9, 10), char);
+    plinth.position.y = 0.45;
+    const trim = new THREE.Mesh(new THREE.CylinderGeometry(2.56, 2.56, 0.16, 10), red);
+    trim.position.y = 0.82;
+    plinth.castShadow = plinth.receiveShadow = trim.castShadow = true;
+    g.add(plinth, trim);
+    const fig = lofiGltf.scene.clone(true);
+    fig.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const dressed = dressFigure(THREE, fig, { ...lookOf({ name: 'Mystic Yeti #4695', traits: { Fur: 'White', 'Face Pads': 'Pink', Eyes: 'Squinting', Accessories: 'I Love Greenland Shirt' } }), noProp: true }, 'oni');
+    fig.scale.setScalar(4.6);
+    fig.position.y = 0.9;
+    g.add(fig);
+    // a mosaic laid over a curved surface z = surf(x, y), in Lofi's own metres (+z forward)
+    const voxMosaic = (m, width, y0, surf, depth) => {
+      const cs = width / m.cols, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(cs * 1.02, cs * 1.02, cs * depth), new THREE.MeshStandardMaterial({ roughness: 0.55 }), m.cells.length);
+      m.cells.forEach(([c, r, hex], i) => {
+        const x = (c + 0.5 - m.cols / 2) * cs, y = y0 + (r + 0.5) * cs, h = 0.002;
+        const slope = (surf(x + h, y) - surf(x - h, y)) / (2 * h);
+        const z = surf(x, y) - (hex === '1a1416' ? cs * 0.35 : 0); // the outline sits a little in, so the shapes stand out
+        mesh.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, Math.atan2(-slope, 1), 0)), S1));
+        mesh.setColorAt(i, C.set(`#${hex}`));
+      });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      fig.add(mesh);
+    };
+    fetch('/models/oni_mosaic.json').then((r) => r.json()).then(({ mask, shirt }) => {
+      // the mask: 0.94 m across, its ringed eyes over his eyes (1.42 m up), upright and only gently curved, so it faces straight ahead
+      const mw = 0.94, mh = (mw / mask.cols) * mask.rows;
+      voxMosaic(mask, mw, 1.42 - mh * 0.54, (x) => 0.6 - 0.12 * (x / (mw / 2)) ** 2, 1.4);
+      // the words on the shirt, across the belly
+      const sw = 0.56;
+      voxMosaic(shirt, sw, 0.45, (x, y) => 0.455 - 0.2 * (x / 0.3) ** 2 - 1.2 * (y - 0.62) ** 2, 1.8); // proud of the fur's tufts
+    }).catch(() => {});
+    // blue flames behind, as in the art (steady sway, no flicker)
+    const flames = [];
+    for (let i = 0; i < 9; i++) {
+      const a = -1.5 + (i / 8) * 3.0, r = 2.3, h = 5 + Math.cos(a * 1.1) * 4.5;
+      for (const [k, col, w] of [[1, 0x1a6cff, 1.25], [0.66, 0x9ae8ff, 0.7]]) {
+        const f = new THREE.Mesh(new THREE.ConeGeometry(w, h * k, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.3), transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }));
+        f.position.set(Math.sin(a) * r, 0.9 + (h * k) / 2, -Math.cos(a) * r - 0.6);
+        f.userData.base = f.position.y;
+        flames.push(f);
+        g.add(f);
+      }
+    }
+    return {
+      update(t) {
+        dressed.update(t);
+        flames.forEach((f, i) => { const k = 1 + Math.sin(t * 3.1 + i * 1.7) * 0.1; f.scale.set(1, k, 1); f.rotation.y = t * 0.6 + i; });
+      },
     };
   })();
 
@@ -1481,16 +1662,19 @@ export async function startGame() {
   })();
 
   // ---------------------------------------------------------------- well beacon
-  // The Well of Light is the point of the whole festival, so it is lit like a
-  // landmark: a soft column of water-blue light rising from it (visible from
-  // anywhere in the valley), drops of light floating up, and a glowing ring.
+  // The Well of Light is the point of the whole park, so it is built like a
+  // monument: a ring-shaped pool of glowing water round the well, six crystal
+  // spires of ice, a giant drop of light floating high over it in a turning
+  // halo, a wide column of water-blue light rising into the sky (visible from
+  // anywhere in the valley) and drops of light floating up. Lighting it on Sui
+  // brightens all of it.
   const wellBeacon = (() => {
     const [wx, wz] = world.well;
     const g = new THREE.Group();
     g.position.set(wx, 0, wz);
     scene.add(g);
-    const H = 26;
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, H, 24, 1, true), new THREE.ShaderMaterial({
+    const H = 60;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.1, H, 32, 1, true), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
       uniforms: { uT: { value: 0 }, uLevel: { value: 0.3 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -1502,7 +1686,7 @@ export async function startGame() {
         }`,
     }));
     beam.position.y = H / 2 + 0.5;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.6, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     ring.position.y = 0.03;
     const N = 26;
     const drops = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.1), new THREE.MeshBasicMaterial({ color: 0xa8ecff, toneMapped: false }), N);
@@ -1510,6 +1694,51 @@ export async function startGame() {
     const glow = new THREE.PointLight(0x7fd8ff, 6, 9, 1.6);
     glow.position.y = 1.2;
     g.add(beam, ring, drops, glow);
+    // the monument: the pool's rim of ice blocks, its glowing water, the spires, the drop.
+    // Instanced and unlit where it can be, and no extra lights, so it costs a few draw calls
+    const box1 = new THREE.BoxGeometry(1, 1, 1), M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(), E4 = new THREE.Euler(), C4 = new THREE.Color();
+    const rim = new THREE.InstancedMesh(box1, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, flatShading: true }), 44);
+    for (let k = 0; k < 22; k++) {
+      const a = (k / 22) * Math.PI * 2, r = 3.35;
+      Q4.setFromEuler(E4.set(0, a, 0));
+      rim.setMatrixAt(k * 2, M4.compose(V4.set(Math.sin(a) * r, 0.21, Math.cos(a) * r), Q4, S4.set(1.0, 0.42, 0.55)));
+      rim.setColorAt(k * 2, C4.set(0xcfe8ff));
+      rim.setMatrixAt(k * 2 + 1, M4.compose(V4.set(Math.sin(a) * r, 0.46, Math.cos(a) * r), Q4, S4.set(1.04, 0.1, 0.6)));
+      rim.setColorAt(k * 2 + 1, C4.set(0xf6faff));
+    }
+    rim.receiveShadow = true;
+    const water = new THREE.Mesh(new THREE.RingGeometry(1.35, 3.1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3fb4f0, transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false }));
+    water.position.y = 0.2;
+    // six spires of ice leaning out round the pool, open front and back where the boulevard runs through
+    const spireMat = new THREE.MeshStandardMaterial({ color: 0xbfe2ff, emissive: 0x2a6fb0, emissiveIntensity: 0.3, roughness: 0.25, flatShading: true });
+    const spires = new THREE.InstancedMesh(box1, spireMat, 18), tips = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), 6);
+    const lean = new THREE.Matrix4(), part = new THREE.Matrix4();
+    [1.0, 1.57, 2.14, -1.0, -1.57, -2.14].forEach((a, k) => {
+      const h = 3.6 + (k % 3) * 0.95, r = 4.7;
+      lean.compose(V4.set(Math.sin(a) * r, 0, Math.cos(a) * r), Q4.setFromEuler(E4.set(Math.cos(a) * 0.12, 0, -Math.sin(a) * 0.12)), S4.set(1, 1, 1));
+      for (let j = 0; j < 3; j++) {
+        const w = 0.8 - j * 0.2;
+        part.compose(V4.set(0, h * [0.22, 0.62, 0.88][j], 0), Q4.setFromEuler(E4.set(0, j * 0.5 + k, 0)), S4.set(w, h * (0.45 - j * 0.1), w));
+        spires.setMatrixAt(k * 3 + j, M4.multiplyMatrices(lean, part));
+        spires.setColorAt(k * 3 + j, C4.set(k % 2 ? 0xe0d0ff : 0xd8f4ff));
+      }
+      part.makeTranslation(0, h + 0.2, 0);
+      tips.setMatrixAt(k, M4.multiplyMatrices(lean, part));
+      tips.setColorAt(k, C4.set(k % 2 ? 0xc8a0ff : 0xa8f4ff).multiplyScalar(2));
+    });
+    spires.castShadow = true;
+    // the giant drop of light high over the well, in two turning halos
+    const DROP_Y = 7.0;
+    const big = new THREE.Mesh(new THREE.LatheGeometry([[0, -0.28], [0.13, -0.25], [0.21, -0.16], [0.24, -0.04], [0.21, 0.08], [0.14, 0.18], [0.06, 0.27], [0, 0.34]].map(([x, y]) => new THREE.Vector2(x, y)), 20),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3fb4f0).multiplyScalar(0.95), toneMapped: false }));
+    big.scale.setScalar(5.2);
+    big.position.y = DROP_Y;
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(1.4), toneMapped: false }));
+    shine.position.set(-0.45, DROP_Y + 0.15, 0.85);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.07, 8, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd25a).multiplyScalar(1.8), toneMapped: false }));
+    const halo2 = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.04, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fe8ff).multiplyScalar(1.6), toneMapped: false }));
+    halo.position.y = halo2.position.y = DROP_Y;
+    g.add(rim, water, spires, tips, big, shine, halo, halo2);
     // until the player lights it the well only glimmers; lighting it swells
     // the beam and kindles a flame in each of the six lanterns round it
     const flames = world.props.filter((p) => p.model === 'lantern_candle' && Math.hypot(p.pos[0] - wx, p.pos[2] - wz) < 3).map((p) => {
@@ -1521,6 +1750,7 @@ export async function startGame() {
     let level = 0.3, goal = 0.3, burst = 0;
     return {
       light(now) { goal = 1; if (!now) burst = 1; else level = 1; },
+      pulse() { burst = 1; }, // a gift just reached Lofi Foundation (src/game/fun/foundation.js)
       update(t, dt = 0.016) {
         level += (goal - level) * Math.min(1, dt * 1.5);
         burst = Math.max(0, burst - dt * 0.4);
@@ -1532,6 +1762,15 @@ export async function startGame() {
         flames.forEach((f, i) => { f.material.opacity = lit * (0.85 + Math.sin(t * 11 + i * 2) * 0.15); f.scale.setScalar(0.55 * lit + 0.001); });
         ring.material.opacity = (0.35 + Math.sin(t * 2) * 0.15) * (0.4 + level * 0.6);
         ring.scale.setScalar(1 + Math.sin(t * 2) * 0.05);
+        water.material.opacity = 0.35 + level * 0.3 + Math.sin(t * 1.7) * 0.05;
+        spireMat.emissiveIntensity = 0.2 + level * 0.45 + burst * 1.5;
+        big.position.y = DROP_Y + Math.sin(t * 0.9) * 0.25;
+        big.rotation.y = t * 0.5;
+        shine.position.y = big.position.y + 0.15;
+        halo.rotation.set(Math.PI / 2 + Math.sin(t * 0.7) * 0.25, t * 0.6, 0);
+        halo2.rotation.set(Math.PI / 2 + Math.cos(t * 0.5) * 0.3, -t * 0.4, 0.3);
+        halo.position.y = halo2.position.y = big.position.y;
+
         for (let i = 0; i < N; i++) {
           const f = (t * (0.25 + burst * 0.5) + i / N) % 1, a = i * 2.4 + t * 0.6;
           _p.set(Math.cos(a) * (0.6 + burst * 1.5 * f), 0.6 + f * 7, Math.sin(a) * (0.6 + burst * 1.5 * f));
@@ -1578,12 +1817,14 @@ export async function startGame() {
     hintEl.textContent = v === 'tpp' ? 'Drag to look around · scroll to zoom' : 'Click to look with the mouse · Esc to release';
   };
   // the title shot frames Lofi beside the Well of Light
-  const bubbleEl = document.getElementById('bubble');
+  const bubbleEl = document.getElementById('bubble') ?? document.createElement('div'); // the title screen no longer has Lofi's speech bubble
   const START_SHOT = {
-    // Lofi stands just south-east of the well, clear of its sign and lanterns
-    lofi: new THREE.Vector3(world.well[0] + 1.9, 0, world.well[1] + 1.5),
-    target: new THREE.Vector3(world.well[0] + 0.6, 2.2, world.well[1]),
-    angle: 0.12, dist: 9.4, height: 3.1,
+    // the whole park from high over its north end: the plaza below, the coaster and the
+    // race track either side, the Glow Wheel, and the boulevard running to the Big Top
+    lofi: new THREE.Vector3(world.lofi[0], 0, world.lofi[1]), // where play starts: Main Street, clear of the Santa statue
+    target: new THREE.Vector3(-1.5, 4.5, 22),
+    eye: new THREE.Vector3(8.5, 13.5, -15.5),
+    focus: new THREE.Vector3(0, 0, 12), // where the sun's shadow box sits during the title // behind the giant Santa: him in front, then Main Street, the Well's beam and the Big Top beyond
   };
   // the start screen holds input until Play is pressed
   let started = new URLSearchParams(location.search).has('play');
@@ -1607,7 +1848,7 @@ export async function startGame() {
   });
 
   // colliders: [ax, az, bx, bz, radius] segments (a circle has a = b)
-  const colliders = [];
+  const colliders = [[ONI[0], ONI[1], ONI[0], ONI[1], ONI_R]]; // starting with the oni statue's plinth
   {
     // radius in each model's own units (scaled by the placement)
     const RAD = {
@@ -1699,9 +1940,10 @@ export async function startGame() {
     if (!started) {
       // title shot: Lofi waving beside the Well of Light, cave and cliff
       // behind; the camera drifts gently so the scene feels alive
-      const a = START_SHOT.angle + Math.sin(t * 0.18) * 0.1;
-      camera.position.set(START_SHOT.target.x + Math.sin(a) * START_SHOT.dist, START_SHOT.height + Math.sin(t * 0.23) * 0.15, START_SHOT.target.z + Math.cos(a) * START_SHOT.dist);
-      controls.target.copy(START_SHOT.target);
+      // a slow drift side to side over the park, rising and falling a little
+      const a = Math.sin(t * 0.09);
+      camera.position.set(START_SHOT.eye.x + a * 5, START_SHOT.eye.y + Math.sin(t * 0.13) * 0.6, START_SHOT.eye.z);
+      controls.target.set(START_SHOT.target.x + a * 1.5, START_SHOT.target.y, START_SHOT.target.z);
       player.yaw = Math.atan2(camera.position.x - player.pos.x, camera.position.z - player.pos.z) - 0.25;
       // Lofi's speech bubble rides above his head
       _p.set(player.pos.x, 2.35, player.pos.z).project(camera);
@@ -1845,7 +2087,12 @@ export async function startGame() {
   scene.add(snow);
 
   // ---------------------------------------------------------------- post
-  const composer = new EffectComposer(renderer);
+  // the scene is drawn into a 4x multisampled target, so thin things (fences, rails, sleepers,
+  // poles, string lights) don't crawl and blink as the camera moves, and bloom has no flickering
+  // sub-pixel highlights to flare up. The rides draw through the same composer.
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(innerWidth, innerHeight);
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.4, 1.0);
@@ -2258,7 +2505,7 @@ export async function startGame() {
         renderQuest('qWell');
         fun.fireworks.show([world.well[0], world.well[1] - 6], 6);
         fun.economy.earn(20, [world.well[0], 2.4, world.well[1]]);
-        toast('THE WELL OF LIGHT IS GLOWING', 'Every light in the Den stands for clean water. <b>Lofi Foundation</b> has built <b>12 wells</b> for 25,000+ people so far.', 6);
+        toast('THE WELL OF LIGHT IS GLOWING', 'Every light in Lofiland stands for clean water. <b>Lofi Foundation</b> has built <b>12 wells</b> for 25,000+ people so far.', 6);
       },
     });
 
@@ -2298,7 +2545,7 @@ export async function startGame() {
           popped.set(i, t);
           store();
           renderQuest('qDrops');
-          if (save.drops.length === DROPS.length) { sfx('sfx-victory'); toast('ALL GLOW DROPS FOUND', 'The whole Den is shining. Thank you for lighting up the Flurry! ✦', 6); }
+          if (save.drops.length === DROPS.length) { sfx('sfx-victory'); toast('ALL GLOW DROPS FOUND', 'All of Lofiland is shining. Thank you for lighting up the Flurry! ✦', 6); }
           else sfx('sfx-item');
         });
 
@@ -2341,12 +2588,14 @@ export async function startGame() {
     canvas: renderer.domElement,
     addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),
+    wellPulse: () => wellBeacon.pulse(),
     music: { parade: setParadeMusic },
   });
 
   setupTouch(); // a joystick and buttons on phones and tablets
 
   // the prologue's cinematic (Lofi coding, then BREAKING NEWS on his TV)
+  const director = createDirector({ camera, fun, THREE, scene }); // ?director: HUD off, camera tour, ride autopilot
   const cinematic = createCinematic({ THREE, renderer, renderPass, scene, camera, lofiGltf, sources, lofiSwing, lofiSide, loadGLB });
 
   // ?debug exposes the player and the fun state on window.__dbg
@@ -2362,8 +2611,9 @@ export async function startGame() {
   // (never below 80% of a CSS pixel) until the frame rate holds near 60, and
   // creeps back up when there's room. Models, shadows and effects stay the
   // same; only the pixel count changes, and only as much as needed.
-  const PR_MAX = Math.min(1.75, devicePixelRatio), PR_MIN = Math.min(PR_MAX, 0.8);
-  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, lightShadows = false;
+  const PR_MAX = Math.min(1.25, devicePixelRatio), PR_MIN = Math.min(PR_MAX, 0.8);
+  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, lightShadows = false, drops = 0;
+  const warmUntil = performance.now() + 8000; // the first seconds compile shaders and stream models: they say nothing about speed
   const setPR = (v) => {
     pr = v;
     renderer.setPixelRatio(pr);
@@ -2377,11 +2627,13 @@ export async function startGame() {
     const fps = (adaptFrames * 1000) / span;
     adaptT = now;
     adaptFrames = 0;
-    if (document.hidden || span > 3000) return; // a backgrounded tab says nothing about speed
+    if (document.hidden || span > 3000 || now < warmUntil) return; // a backgrounded tab, or the warm-up, says nothing about speed
     // at the lowest resolution and still slow: a lighter shadow map is the one thing left to trade
     if (fps < 45 && pr <= PR_MIN && !lightShadows && ++slowSecs >= 4) { lightShadows = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-    if (fps < 52 && pr > PR_MIN) { setPR(Math.max(PR_MIN, pr - (fps < 40 ? 0.25 : 0.12))); lastDrop = now; goodSecs = 0; }
-    else if (fps > 58 && pr < PR_MAX) { if (++goodSecs >= (now - lastDrop < 20000 ? 8 : 4)) { setPR(Math.min(PR_MAX, pr + 0.1)); goodSecs = 0; } }
+    // a resolution change shows as a blink, so it changes rarely: down when it must, up only after
+    // a long smooth stretch, and never up again once it has had to come down twice
+    if (fps < 50 && pr > PR_MIN) { setPR(Math.max(PR_MIN, pr - (fps < 40 ? 0.25 : 0.15))); lastDrop = now; goodSecs = 0; drops++; }
+    else if (fps > 58 && pr < PR_MAX && drops < 2) { if (++goodSecs >= (now - lastDrop < 60000 ? 20 : 10)) { setPR(Math.min(PR_MAX, pr + 0.1)); goodSecs = 0; } }
     else goodSecs = 0;
   };
   renderer.setAnimationLoop(() => {
@@ -2391,14 +2643,15 @@ export async function startGame() {
     // seated at a Lofi Arcade cabinet its screen fills the view: the Den waits, saving the battery
     if (fun.arcade?.open || fun.rideRuntime?.active) { fun.presence?.update(t, dt); return; } // (a ride draws its own world)
     // keep the sun's shadow box centred on what the camera is looking at
-    const focus = view === 'fpp' || fun.camHold ? player.pos : controls.target; // a minigame camera follows Lofi's spot
-    sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z));
-    sun.position.copy(sun.target.position).add(SUN_OFFSET);
+    const focus = fun.camFocus || (!started ? START_SHOT.focus : view === 'fpp' || fun.camHold ? player.pos : controls.target); // a minigame camera follows Lofi's spot; the director tour, its shot; the title holds still so its shadows don't jump
+    aimSun(focus.x, focus.z);
     festival.update(t, dt);
+    oni.update(t);
     twinkle.value = t;
     clouds.rotation.y = t * 0.004;
 
     // Lofi: slow breathing and an occasional glance around
+    director?.update(dt);
     updatePlayer(dt, t);
     statue.update(t);
     wellBeacon.update(t, dt);
@@ -2412,7 +2665,6 @@ export async function startGame() {
     snowUniforms.uCam.value.copy(camera.position);
     animateCrowd(t);
     animateFlags(t);
-    animateBirds(t);
     animateSmoke(t);
     animateFlyer(t);
     billboard.update(t);
@@ -2444,13 +2696,20 @@ export async function startGame() {
   // the event runs Dec 13-24; before it starts, show the dates rather than a countdown
   document.querySelector('.ribbon').textContent = dayIdx < 0 ? '✦ 12 DAYS OF FLURRY · DEC 13–24 ✦' : dayIdx < 12 ? `✦ DAY ${dayIdx + 1} OF 12 ✦` : '✦ THANK YOU, FLURRY ✦';
   const PAGES = {
-    well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every ornament you hang lights up the Den, and the <b>Well of Light</b> sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
+    well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every light on the <b>Well of Light</b> in the middle of Lofiland stands for clean water, and the Well sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
       <div class="stats"><div><b>$230K+</b>raised</div><div><b>12</b>water wells</div><div><b>25,000+</b>people with clean water</div></div>
       <a class="pxbtn" href="https://donate.lofifoundation.com/" target="_blank" rel="noopener">💧 DONATE NOW ↗</a>
-      <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. In-game donations open with the event on Dec 13.</div>`],
-    how: ['HOW TO PLAY', false, `<kbd>W A S D</kbd> walk &nbsp; <kbd>SHIFT</kbd> run &nbsp; <kbd>SPACE</kbd> jump &nbsp; <kbd>E</kbd> use &nbsp; <kbd>V</kbd> first / third person<br />
-      Not sure what to do? Follow the <b>gold arrow</b>: the bar at the top always shows your next step and how far away it is, and the star on the minimap marks the spot. Light the <b>Well of Light</b>, collect ❄ snowflakes, play the minigames, buy hats at the Gift Shop, then hunt down all twelve <b>Glow Drops</b>.<br />
-      Past the stage lies the <b>Arena District</b>: games built by the community, the <b>Lofi Arcade</b>, the <b>Giant Claw</b>, and the <b>Lofi Big Top</b>, the world of Lofi under one roof. <kbd>G</kbd> opens the Ride Pass to the Mystic Games caves, <kbd>TAB</kbd> opens your Den Pass, <kbd>K</kbd> shares a moment, and the Sui panel keeps your wins on chain, with the gas paid by us.`],
+      <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. During the hackathon Lofiland runs on Sui testnet, so in-game gifts are test SUI; the button above gives for real.</div>`],
+    how: ['HOW TO PLAY', false, `<div class="how">
+      <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot.</div>
+      <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
+      <div><h5>3 · Ride the Mystic Games</h5>Six caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
+      <div><h5>4 · The Arena District</h5>Past the stage: the <b>Lofi Arcade</b> (sit at a cabinet with <kbd>E</kbd>), the <b>Giant Claw</b>, community arenas and the <b>Lofi Big Top</b> with all of Lofi's world inside.</div>
+      <div><h5>5 · The park</h5>Ride the Devil's Drop coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>.</div>
+      <div><h5>6 · Snowflakes ❄</h5>Earn them in every game and on the paths. Spend them on hats at the <b>Gift Shop</b>; open the daily gift by its door.</div>
+      <div class="wide"><h5>7 · Keep it on Sui (optional)</h5>Open the Sui panel and sign in with Google through Slush, or any Sui wallet. <b>Gas is on us.</b> Post your scores (every run is replayed before it's signed), collect soulbound keepsakes, open your own Cave Tycoon mine and give to Lofi Foundation (the one thing on mainnet: real SUI, straight to the Foundation). $LOFI holders get a gold aura and the Golden Flurry Beanie; hold a <b>Mystic Yeti</b> and Lofi wears it. The videotron beside the Well of Light shows what Lofi Foundation has received on Sui, live.</div>
+      <div class="wide keys"><kbd>W A S D</kbd> walk · <kbd>SHIFT</kbd> run · <kbd>SPACE</kbd> jump · <kbd>E</kbd> use · <kbd>V</kbd> first / third person · <kbd>G</kbd> Ride Pass · <kbd>TAB</kbd> Lofiland Pass · <kbd>T</kbd> quick chat and invite a friend · <kbd>K</kbd> share · <kbd>ESC</kbd> leave a ride. On a phone: the joystick and buttons.</div>
+    </div>`],
     credits: ['CREDITS', false, `Made for <b>CLAY Hackathon III</b> on Sui. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made entry.<br />
       Props, buildings and penguins: ZaddyFi, Makovice, Kenney (CC0) · Music: PghNerd, Fablefly · Sound: Spaceyyy, Anipixels.`],
   };
@@ -2478,6 +2737,7 @@ export async function startGame() {
     if (started) return;
     started = true;
     bubbleEl.classList.add('hidden');
+    fun.milestones.showSign(true); // the Well's milestone sign is for play, not the title screen
     // face the well, so the first thing you see is the job: light it
     player.yaw = Math.atan2(world.well[0] - player.pos.x, world.well[1] - player.pos.z);
     startEl.classList.add('hidden');
@@ -2532,6 +2792,11 @@ export async function startGame() {
     if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); act(sel); }
   });
   window.__loading?.done();
+  // ?judge skips the prologue and the menu: the Den, and a card of one-click stops (src/game/judge.js)
+  if (!started && new URLSearchParams(location.search).has('judge')) {
+    begin();
+    createJudge({ ctx: { player, world, toast: hud.toast, cameraBehind }, fun, director, deployment: DEPLOYMENT });
+  }
   if (started) {
     startEl.remove();
     bubbleEl.remove();

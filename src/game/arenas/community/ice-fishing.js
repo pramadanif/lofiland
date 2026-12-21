@@ -18,7 +18,7 @@ const ZONE = 0.5; // the green zone's height
 export default defineArena({
   id: 'ice-fishing',
   name: 'ICE FISHING',
-  author: 'Lofiglow team',
+  author: 'Lofiland team',
   description: 'Hook a bite, then keep the bar on the fish to reel it in.',
   hint: 'SPACE when it bites · then hold SPACE to lift the bar, let go to drop',
   size: 5,

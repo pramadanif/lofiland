@@ -34,7 +34,7 @@ export function mount(ctx, { el, sfx }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x071c2a);
   scene.fog = new THREE.FogExp2(0x0b2a3c, 0.03);
-  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 220);
+  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.3, 220);
   const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, ...o });
   const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
   const disposables = [];
@@ -177,7 +177,7 @@ export function mount(ctx, { el, sfx }) {
   // the camera looks at the boat from the front quarter, so you see both faces and the lake beyond
   const lofiAt = new THREE.Vector3(-0.5, 0.62, 0.7), walrusAt = new THREE.Vector3(0.55, 0.68, -0.75), WALRUS_YAW = -1.15;
   let lofi = null, walrus = null;
-  ctx.loadGLB('lofi.glb').then((g) => { lofi = g.scene.clone(true); lofi.scale.setScalar(0.82); lofi.position.copy(lofiAt); boat.add(lofi); }).catch(() => {});
+  ctx.loadGLB('lofi.glb').then((g) => { lofi = g.scene.clone(true); lofi.scale.setScalar(0.82); lofi.position.copy(lofiAt); boat.add(lofi); ctx.dressLofi?.(lofi); }).catch(() => {});
   ctx.loadGLB('walrus.glb').then((g) => { walrus = g.scene; walrus.position.copy(walrusAt); walrus.rotation.y = WALRUS_YAW; boat.add(walrus); }).catch(() => {});
   // the rod, from Lofi's paws up and out over the bow
   const rod = new THREE.Group();

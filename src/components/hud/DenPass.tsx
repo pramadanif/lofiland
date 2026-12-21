@@ -4,7 +4,7 @@
 export default function DenPass() {
   return (
     <div id="pass" className="pxbox hidden">
-      <div className="who">DEN PASS</div>
+      <div className="who">LOFILAND PASS</div>
       <nav className="tabs">
         <button type="button" data-tab="me" className="sel">ME</button>
         <button type="button" data-tab="boards">BOARDS</button>

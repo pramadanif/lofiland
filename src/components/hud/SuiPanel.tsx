@@ -11,7 +11,7 @@ export default function SuiPanel() {
         </div>
         <div id="suiConnect" />
         <div className="row">
-          <span>Den lights</span>
+          <span>Lofiland lights</span>
           <b id="suiLights">…</b>
         </div>
         <div className="row">
@@ -23,21 +23,22 @@ export default function SuiPanel() {
         <div id="suiNext" className="next hidden" />
         <a id="suiLast" className="last hidden" target="_blank" rel="noopener">last transaction ↗</a>
         <button id="passBtn" type="button" className="pass">
-          DEN PASS <kbd>TAB</kbd>
+          LOFILAND PASS <kbd>TAB</kbd>
         </button>
       </div>
       <div id="donate" className="pxbox hidden">
         <div className="who">WELL OF LIGHT</div>
         <p>
-          Every SUI goes straight to <b>Lofi Foundation</b>&apos;s published address in the same transaction; the
-          game never holds it. You get a <b>Patron Lantern</b> as your receipt.
+          A gift is <b>real SUI on Sui mainnet</b>, sent from your wallet straight to <b>Lofi Foundation</b>&apos;s
+          published address; the game never holds it. Your <b>Patron Lantern</b> receipt is minted free on testnet,
+          where the rest of Lofiland plays.
         </p>
         <div className="amounts">
           <button type="button" data-sui="1">1 SUI</button>
           <button type="button" data-sui="5">5 SUI</button>
           <button type="button" data-sui="10">10 SUI</button>
         </div>
-        <small>On testnet for now, so this sends test SUI.</small>
+        <small>Mainnet only for gifts: playing, scores and keepsakes stay free on testnet.</small>
         <button type="button" className="close">close</button>
       </div>
     </>

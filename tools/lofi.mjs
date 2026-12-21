@@ -358,6 +358,108 @@ export function buildNpc(S = 0.75, { hat = false } = {}) {
   return g;
 }
 
+// The player's Lofi, tagged the same way so the game can dress him as the
+// player's Mystic Yeti (src/game/fun/look.js): fur on the head, the body
+// (torso and arms, where a shirt goes) and the legs carry their own tags, so
+// an outfit can recolour the body and legs while the fur colour does the rest.
+export const LOFI_TAG = { fur: 255, skin: 200, legs: 120, body: 100, fixed: 60 };
+
+export function buildLofiTagged(S = LOFI_RES) {
+  const base = buildLofi(S);
+  const g = new VoxelGrid();
+  for (const [x, y, z, c] of base.entries()) {
+    const py = (y + 0.5) / S;
+    const tag = FUR.has(c) ? (py < 16 ? LOFI_TAG.legs : py < 45 ? LOFI_TAG.body : LOFI_TAG.fur) : SKIN.has(c) ? LOFI_TAG.skin : LOFI_TAG.fixed;
+    g.set(x, y, z, [...c, tag]);
+  }
+  return g;
+}
+
+// The Guardian Lofi, the statue in the Lofi Big Top: Lofi as a golden
+// guardian (after the Lofi art the community loves): a gold crown-mask over
+// the brow and round the glowing eyes, with flame-like spikes, white horns
+// and a water-drop jewel; a cream face, a white mane; gold pauldrons with
+// spiral medallions, a gold chest plate and a long white cape. Built on
+// Lofi's own shape like buildSanta: his voxels recoloured, armour and cape
+// added round him.
+export function buildGuardian(S = 1) {
+  const GOLD = [255, 192, 46], GOLD2 = [228, 146, 24], GOLDL = [255, 230, 128];
+  const CREAM = [255, 236, 196], CREAM2 = [226, 190, 138], FURW = [255, 254, 250], FURW2 = [240, 238, 232];
+  const GLOW = [255, 253, 228], WHITE = [252, 252, 248], DROP = [150, 214, 248], CAPE = [250, 249, 244], CAPE2 = [222, 224, 234];
+  const base = buildLofi(S);
+  const g = new VoxelGrid();
+  const U = (v) => (v + 0.5) / S;
+  const front = new Map(); // frontmost voxel (z) of each (x, y) column
+  for (const [x, y, z] of base.entries()) { const k = x * 8192 + y; if (!(front.get(k) >= z)) front.set(k, z); }
+  const nose = (px, py) => len3(px / 5.2, (py - 54) / 2.4, 0) < 1;
+  for (const [x, y, z, c] of base.entries()) {
+    const px = U(x), py = U(y), ax = Math.abs(px);
+    let col = c;
+    if (c === PALETTE.eyeWhite || c === PALETTE.pupil) col = GLOW; // the eyes glow
+    else if (SKIN.has(c)) {
+      const mask = py > 55.6 && py < 62.6 && !nose(px, py) && (ax > 1.4 || py > 59.5) && ax < 11; // brow and eye band, coming to a point over the nose
+      if (py < 30 && ax > 20) col = CREAM; // hands
+      else if (py < 12) col = GOLD2; // feet: gold sabatons
+      else if (mask) col = rand3(x, y, z, 71) > 0.85 ? GOLD2 : GOLD;
+      else col = c === PALETTE.blueDark || c === PALETTE.nostril ? CREAM2 : CREAM;
+    } else if (FUR.has(c)) {
+      const arm = (py < 20 && ax > 20) || (py >= 20 && py < 44 && ax > 17.5);
+      const chest = !arm && py >= 27 && py < 44 && ax < 11 - (44 - py) * 0.12 && z >= front.get(x * 8192 + y) - 2;
+      if (chest) {
+        // the chest plate: gold with raised scroll lines and a diamond in the middle
+        const r = Math.hypot(ax * 0.9, py - 37);
+        col = Math.abs(ax) + Math.abs(py - 39) < 2.2 ? GOLDL : (r % 3.2) < 0.9 ? GOLD2 : GOLD;
+      } else col = rand3(x, y, z, 72) > 0.8 ? FURW2 : FURW; // the white mane and fur
+    }
+    g.set(x, y, z, col);
+  }
+  const put = (fn, [xa, xb], [ya, yb], [za, zb], { over = true } = {}) => {
+    for (let x = Math.floor(xa * S); x < Math.ceil(xb * S); x++)
+      for (let y = Math.floor(ya * S); y < Math.ceil(yb * S); y++)
+        for (let z = Math.floor(za * S); z < Math.ceil(zb * S); z++) {
+          if (!over && g.has(x, y, z)) continue;
+          const col = fn(U(x), U(y), U(z), x, y, z);
+          if (col) g.set(x, y, z, col);
+        }
+  };
+  // pauldrons: gold shells over the shoulders, ridged, with a spiral medallion on the front
+  for (const sd of [-1, 1]) {
+    put((px, py, pz, x, y, z) => {
+      const d = ellipsoid([px, py, pz], [sd * 18.5, 42.5, -0.5], [9, 6.8, 9.5]);
+      if (d < -0.8 || d > 1.2 || py < 37) return null;
+      const mx = px - sd * 20.5, my = py - 41;
+      if (pz > 4 && Math.hypot(mx, my) < 3.6) { const a = Math.atan2(my, mx) + Math.hypot(mx, my) * 1.7; return Math.sin(a * 2) > 0.3 ? GOLDL : GOLD2; }
+      return (py * 0.8) % 2.4 < 0.7 ? GOLD2 : GOLD;
+    }, sd < 0 ? [-30, -8] : [8, 30], [36, 52], [-12, 11]);
+    // two flared points rising off each pauldron
+    for (const [bx, tx, ty] of [[14, 17, 56], [20, 26, 53]])
+      put((px, py, pz) => (capsule([px, py, pz], [sd * bx, 46, -1], [sd * tx, ty, -2], 2.2, 0.5) < 0 ? GOLD : null), sd < 0 ? [-30, -10] : [10, 30], [44, 58], [-6, 3]);
+  }
+  // the crown: a band round the head's front, a centre spike with the water-drop jewel, flame spikes and horns
+  const head = (p) => superEllipsoid(p, [0, 59.5, -1], [16.5, 14.8, 15.5], 2.5);
+  put((px, py, pz) => { const d = head([px, py, pz]); return d > -0.3 && d < 0.9 && py > 63.5 && py < 67 && pz > -2 ? ((px + 40) % 3 < 0.8 ? GOLD2 : GOLD) : null; }, [-19, 19], [62, 70], [-6, 17]);
+  put((px, py, pz) => {
+    if (pz < 9.5 || pz > 12.5 || py < 64 || py > 84) return null;
+    const w = 4.6 * (1 - (py - 64) / 20) ** 0.8;
+    if (Math.abs(px) > w) return null;
+    const drop = len3(px / 2.1, (py - 69.5) / 2.1, 0) < 1 || (py > 69.5 && py < 74 && Math.abs(px) < 2 * (1 - (py - 69.5) / 4.5));
+    if (drop && pz > 11.5) return Math.abs(px) < 1 && py > 70 && py < 72 ? WHITE : DROP;
+    return Math.abs(px) > w - 1 ? GOLD2 : GOLD;
+  }, [-7, 7], [63, 86], [8, 13]);
+  for (const sd of [-1, 1]) {
+    for (const [bx, by, bz, tx, ty, tz, r] of [[5, 66, 11, 9, 80, 9, 1.9], [10, 66, 7, 16, 78, 5, 1.7], [14, 64, 1, 21, 73, 0, 1.5]])
+      put((px, py, pz) => (capsule([px, py, pz], [sd * bx, by, bz], [sd * tx, ty, tz], r, 0.35) < 0 ? GOLD : null), sd < 0 ? [-24, -2] : [2, 24], [62, 82], [-3, 14]);
+    put((px, py, pz) => (capsule([px, py, pz], [sd * 11, 70, 3], [sd * 15, 86, 1], 1.7, 0.3) < 0 ? WHITE : null), sd < 0 ? [-18, -8] : [8, 18], [68, 88], [-2, 6]);
+  }
+  // the cape, hanging behind from the shoulders and flaring a little, in soft folds
+  put((px, py, pz) => {
+    const zc = -16.2 - (46 - py) * 0.04, half = 13.5 + (46 - py) * 0.16;
+    if (py < 2 || py > 46 || Math.abs(px) > half || pz < zc - 1.6 || pz > zc) return null;
+    return Math.floor((px + 40) / 3) % 2 ? CAPE2 : CAPE;
+  }, [-22, 22], [2, 47], [-20, -14], { over: false });
+  return g;
+}
+
 // Santa Lofi for the plaza statue: red coat with a white hem, placket and
 // cuffs, black belt with a gold buckle, Santa hat and a white fur collar.
 export function buildSanta(S = 1) {

@@ -1,9 +1,9 @@
-# Build an arena for Lofi's Winter Den
+# Build an arena for Lofiland
 
-Anyone can add a minigame to the Den. Your arena gets:
+Anyone can add a minigame to Lofiland. Your arena gets:
 
 - **its own plot in the Arena District**, the walled quarter south of the festival stage: 16 m square, with an ice wall, a gate sign carrying your arena's name and your handle, a start pad, and a board at the gate showing your top three on Sui;
-- the Den's **minigame runner**: 3-2-1-GO, timer, score bar, combos (every 5 in a row adds ×1, up to ×4), the result card, best scores and snowflake rewards;
+- Lofiland's **minigame runner**: 3-2-1-GO, timer, score bar, combos (every 5 in a row adds ×1, up to ×4), the result card, best scores and snowflake rewards;
 - once approved on chain, **a Sui leaderboard** (top 10, server-attested scores) and a **soulbound badge** for everyone who plays it.
 
 It is one JavaScript file and one line in a registry. No engine to learn beyond [three.js](https://threejs.org/docs/).
@@ -68,7 +68,7 @@ export default defineArena({
 | `stage` | your group, centred on your plot. Add meshes here; it stands in the plot all the time, so make it look good between rounds too. |
 | `radius`, `center` | your play area's radius (at most 7 m), and its centre in world coordinates `[x, z]` |
 | `player` | Lofi: `player.pos` (world coordinates) and `player.yaw` |
-| `models` | the Den's loaded props by name (`gift_red_gold`, `snow_pine_medium`, …) to clone |
+| `models` | Lofiland's loaded props by name (`gift_red_gold`, `snow_pine_medium`, …) to clone |
 | `util` | `instancedFrom` (many copies of a model, cheap), `groundRing`, `labelSprite` |
 | `sfx` | `tick`, `pop`, `thud`, `buzz`, `chime`, `goldChime`, `fanfare`, `whoosh` (synthesised, no files) |
 | `input` | `input.pressed()` is the action button (Space, Enter, click or tap) once per press; `input.pressed('KeyF')` for a key; `input.held('KeyA')` |
@@ -86,7 +86,7 @@ export default defineArena({
 
 ## Replay-verified scores (optional, recommended)
 
-Set `verify: true` and your scores get the strongest check the Den has. The round runs on a fixed 1/60 s step, and the game records every press. Before signing a score, the score server plays the round again with your own arena code, and the score must match exactly. Three rules make that work:
+Set `verify: true` and your scores get the strongest check Lofiland has. The round runs on a fixed 1/60 s step, and the game records every press. Before signing a score, the score server plays the round again with your own arena code, and the score must match exactly. Three rules make that work:
 
 1. **Use `kit.random()`, never `Math.random()`, for anything that affects the score.** It's seeded by the server for each round. `Math.random()` is still fine for purely visual things, like the way a fallen snowball tumbles.
 2. **Read input only through `kit.input`.**
@@ -97,9 +97,9 @@ Snowman Stack and Ice Fishing are verified this way. Penguin Round-Up isn't, bec
 ## Rules for a good arena
 
 - **Fair `maxScore`.** The score server refuses anything above it, so set it to what a great player can really reach.
-- **Small and self-contained.** Build from primitives, the Den's `models`, or canvas textures. No network calls, no new dependencies.
+- **Small and self-contained.** Build from primitives, Lofiland's `models`, or canvas textures. No network calls, no new dependencies.
 - **Clean up in `finish`.** The next round, and the next player, start fresh.
-- **Nothing you do can break the Den.** If your arena throws an error, in `setup` or during a round, its plot shows OUT OF ORDER and the error goes to the console. Everything else plays on.
+- **Nothing you do can break Lofiland.** If your arena throws an error, in `setup` or during a round, its plot shows OUT OF ORDER and the error goes to the console. Everything else plays on.
 - **Readable at a glance.** A one-line hint should be enough to play.
 - **Kind.** It's a cosy, charity-minded park: nothing that would upset a kid.
 
@@ -133,7 +133,7 @@ export default {
 };
 ```
 
-[`kit.js`](src/game/arcade/kit.js) gives you a 3×5 pixel font (`text`), sprites from strings (`sprite`, `blit`), a 16×16 Lofi in five poses (`drawLofi`), the Den's palette and the replay itself.
+[`kit.js`](src/game/arcade/kit.js) gives you a 3×5 pixel font (`text`), sprites from strings (`sprite`, `blit`), a 16×16 Lofi in five poses (`drawLofi`), Lofiland's palette and the replay itself.
 
 **Every cabinet round is replayed by the score server**, so `step` must be a pure little machine: only the `random` it was given (never `Math.random()` or the clock), plain arithmetic (`+ - * /`, `Math.floor`, `round`, `abs`, `min`, `max`, `sqrt`; no `sin`, `cos` or `pow` in `step`, since browsers may round them differently), and nothing that touches the page. `draw` and `poster` can do anything. Your round must end by itself before `maxTicks`.
 

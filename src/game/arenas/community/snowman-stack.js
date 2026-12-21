@@ -14,7 +14,7 @@ const CROWD = 8; // finished snowmen kept round the rim
 export default defineArena({
   id: 'snowman-stack',
   name: 'SNOWMAN STACK',
-  author: 'Lofiglow team',
+  author: 'Lofiland team',
   description: 'Drop snowballs, line them up, build as many snowmen as you can.',
   hint: 'SPACE or click to drop · line it up · 3 balls = a snowman',
   size: 6,

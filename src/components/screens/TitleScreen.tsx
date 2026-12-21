@@ -7,8 +7,9 @@ export default function TitleScreen() {
       <div id="start" className="hidden">
         <div id="titleLogo">
           <div className="logo">
-            LOFI<span className="glow">GLOW</span>
+            LOFI<span className="glow">LAND</span>
           </div>
+          <div className="tagline">Lofi&apos;s theme park on Sui · every light stands for clean water</div>
           <div className="ribbon">✦ 12 DAYS OF FLURRY ✦</div>
         </div>
         <div id="press">PRESS ENTER</div>
@@ -31,10 +32,6 @@ export default function TitleScreen() {
           <br />
           <span>Fan-made · Lofi the Yeti is a brand of Lofi The Yeti Corp.</span>
         </div>
-      </div>
-      <div id="bubble" className="pxbox hidden">
-        <div className="who">LOFI</div>
-        Every light we hang helps <b>Lofi Foundation</b> build clean-water wells. <b>12 wells</b> so far! 💧
       </div>
     </>
   );

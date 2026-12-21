@@ -295,6 +295,7 @@ export function mount(ctx, { el, sfx }) {
     lofi.scale.setScalar(0.4); // ~1.9 m tall unscaled: about 0.76 m, inside a tile
     lofi.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; if (o.material.emissive) lofiMats.push(o.material); } });
     body.add(lofi);
+    ctx.dressLofi?.(lofi); // the player's Mystic Yeti, if they wear one
   }).catch(() => {});
   const swordPivot = new THREE.Group();
   swordPivot.position.set(-0.31, 0.17, 0.07); // Lofi's right paw (his arms hang at x = ±0.3)

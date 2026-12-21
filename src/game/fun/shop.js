@@ -1,8 +1,12 @@
 // The Gift Shop (Main Street): spend snowflakes on hats for Lofi, Club
 // Penguin style, and pick up a daily gift from the present pile outside
 // (more for every day in a row). Hats are little voxel models built here
-// and worn on Lofi's head.
+// and worn on Lofi's head. $LOFI holders (read on mainnet) get the Golden
+// Flurry beanie free and a bigger daily gift; Mystic Yeti holders get a
+// bigger gift too, more for a rarer yeti (their yeti's own head gear, when it
+// has some, is worn instead of a shop hat).
 import { fanfare, goldChime, pop } from './audio.js';
+import { TIER_GIFT } from './look.js';
 
 export const HATS = [
   { id: 'santa', name: 'Santa Hat', price: 30, icon: '🎅' },
@@ -11,7 +15,9 @@ export const HATS = [
   { id: 'tophat', name: 'Top Hat', price: 100, icon: '🎩' },
   { id: 'crown', name: 'Snow Crown', price: 160, icon: '👑' },
   { id: 'halo', name: 'Glow Halo', price: 260, icon: '✨' },
+  { id: 'golden', name: 'Golden Flurry Beanie', price: 0, icon: '🌟', holder: true }, // free for $LOFI holders
 ];
+const HOLDER_GIFT = 15; // extra ❄ in a holder's daily gift
 
 // voxel hats: boxes of 6 cm on a head about 1 m across, origin on the crown
 function buildHat(THREE, id) {
@@ -43,6 +49,11 @@ function buildHat(THREE, id) {
     box(0.6, 0.14, 0.6, 0, 0.07, 0, 0xf2b632);
     for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; box(0.1, 0.16, 0.1, Math.cos(a) * 0.26, 0.21, Math.sin(a) * 0.26, 0xf2b632); }
     for (const [x, z, c] of [[0, 0.31, 0xe0283a], [0.31, 0, 0x5fd0ff], [-0.31, 0, 0x2aa860], [0, -0.31, 0x9a4ae0]]) box(0.08, 0.08, 0.04, x, 0.08, z, c, true);
+  } else if (id === 'golden') {
+    for (let k = 0; k < 5; k++) box(0.78 - k * k * 0.035, 0.1, 0.78 - k * k * 0.035, 0, 0.05 + k * 0.1, 0, k % 2 ? 0xfff2c0 : 0xf2b632);
+    box(0.8, 0.12, 0.8, 0, 0.04, 0, 0xd89a10);
+    for (const [x, y] of [[0, 0], [U, 0], [-U, 0], [0, U], [0, -U]]) box(U, U, 0.04, x, 0.26 + y, 0.39, 0x7fe8ff, true); // a snowflake badge
+    box(0.22, 0.2, 0.22, 0, 0.62, 0, 0xffe28a, true);
   } else if (id === 'halo') {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.05, 6, 24).rotateX(Math.PI / 2), m(0xffe28a, true));
     ring.position.y = 0.32;
@@ -73,17 +84,22 @@ export function createShop(ctx, economy, fireworks, fun) {
   // ------------------------------------------------ the shop panel
   let open = false, sel = 0;
   const render = () => {
+    const holder = !!fun.onchain?.holder;
     list.innerHTML = HATS.map((h, i) => {
-      const owned = st.hats.includes(h.id), worn = st.hat === h.id;
-      const act = worn ? 'TAKE OFF' : owned ? 'WEAR' : `${h.price} ❄`;
-      return `<button class="item ${i === sel ? 'sel' : ''} ${owned ? 'owned' : ''} ${!owned && st.flakes < h.price ? 'poor' : ''}" data-i="${i}">
+      const owned = st.hats.includes(h.id) || (h.holder && holder), worn = st.hat === h.id;
+      const act = worn ? 'TAKE OFF' : owned ? 'WEAR' : h.holder ? '$LOFI holders' : `${h.price} ❄`;
+      return `<button class="item ${i === sel ? 'sel' : ''} ${owned ? 'owned' : ''} ${!owned && (h.holder || st.flakes < h.price) ? 'poor' : ''}" data-i="${i}">
         <span class="icon">${h.icon}</span><span class="name">${h.name}</span><span class="act">${act}</span></button>`;
     }).join('');
     panel.querySelector('.wallet b').textContent = st.flakes;
   };
   const choose = (i) => {
     const h = HATS[i];
-    if (st.hats.includes(h.id)) { wear(st.hat === h.id ? null : h.id); pop(); }
+    if (h.holder && !fun.onchain?.holder) {
+      ctx.toast('$LOFI HOLDERS', 'Hold $LOFI on mainnet and connect that wallet in the Sui panel: the Golden Flurry Beanie is yours, free.', 5);
+      return;
+    }
+    if (st.hats.includes(h.id) || h.holder) { wear(st.hat === h.id ? null : h.id); pop(); }
     else if (economy.spend(h.price)) {
       st.hats.push(h.id);
       wear(h.id);
@@ -122,17 +138,19 @@ export function createShop(ctx, economy, fireworks, fun) {
       if (st.daily === today()) return;
       st.streak = st.daily === yesterday() ? st.streak + 1 : 1;
       st.daily = today();
-      const amount = 20 + 5 * Math.min(6, st.streak - 1) + Math.floor(Math.random() * 11);
+      const tier = fun.onchain?.mysticTier || 0;
+      const bonus = (fun.onchain?.holder ? HOLDER_GIFT : 0) + (TIER_GIFT[tier] || 0);
+      const amount = 20 + 5 * Math.min(6, st.streak - 1) + Math.floor(Math.random() * 11) + bonus;
       economy.earn(amount, [PILE[0], 1.8, PILE[1]]);
       goldChime();
       fireworks.confetti(PILE[0], 1.4, PILE[1], 40);
       fireworks.burst(PILE[0], 7, PILE[1] - 2, 0xffd25a, 70, 6);
-      ctx.toast('DAILY GIFT', `+${amount} ❄ · day ${st.streak} in a row! Come back tomorrow for more.`, 4);
+      ctx.toast('DAILY GIFT', `+${amount} ❄${bonus ? ` (+${bonus} holder bonus)` : ''} · day ${st.streak} in a row! Come back tomorrow for more.`, 4);
     },
   });
 
   return {
     get open() { return open; },
-    update() { holder.visible = !ctx.isFpp(); },
+    update() { holder.visible = !ctx.isFpp() && !fun.look?.hasHat; },
   };
 }

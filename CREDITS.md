@@ -1,6 +1,8 @@
 # Credits
 
-Lofi the Yeti is a brand of Lofi The Yeti Corp. The voxel Lofi model and the Winter Den habitat in this repo were made for CLAY Hackathon III.
+Lofi the Yeti is a brand of Lofi The Yeti Corp. The voxel Lofi model and the Lofiland habitat in this repo were made for CLAY Hackathon III.
+
+The Walrus and the friends at the Lofi Arcade's door (the monitor-headed robot, the blue axolotl and the pilot in the pink helmet) are fan-made voxel versions of characters from Lofi The Yeti's Mystic Games artwork; they belong to their creators.
 
 ## Third-party assets
 
@@ -15,3 +17,6 @@ Lofi the Yeti is a brand of Lofi The Yeti Corp. The voxel Lofi model and the Win
 | [Crisp Cozy Free](https://anipixels.itch.io/crisp-cozy-free) | Anipixels | Free for commercial use |
 | [Cozy Jingles](https://hiimspaceyyy.itch.io/cozy-jingles) | Cozy Jingles by Spaceyyy | Free for commercial use |
 | [Coaster Kit](https://kenney.nl/assets/coaster-kit) | Kenney (www.kenney.nl) | CC0 1.0 (the blue swatches of its colour atlas are recoloured red) |
+
+- The Guardian Lofi statue in the Lofi Big Top is a voxel model made for this game (tools/lofi.mjs, `buildGuardian`), after Lofi the Yeti's own golden-guardian Lofi art. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made hackathon entry.
+- The oni statue in the Devil's Drop wears voxel mosaics of Mystic Yeti #4695's own art (its Hanya mask and its shirt's words), made by `tools/mosaic.mjs` from the image on the collection's Walrus Site; the coaster's theme follows that yeti. The SUI Surfers mascot dresses as Mystic Yeti #3565 (RGB fur, MF Doom mask, grillz, Lofi snowboard). Mystic Yetis belong to their holders and to Lofi the Yeti.

@@ -13,7 +13,7 @@ export function createWheelRide(ctx, wheel) {
     id: 'wheel', name: 'GLOW WHEEL', duration: null, lockMove: true, countdown: false,
     hint: 'Sit back and enjoy the view ✦',
     reward: () => 8,
-    resultText: () => 'What a view of the Den!',
+    resultText: () => 'What a view of Lofiland!',
     begin(api) {
       // the cabin closest to the bottom right now
       let best = Infinity;
@@ -26,7 +26,8 @@ export function createWheelRide(ctx, wheel) {
       lofi.visible = false;
       api.camera((cam) => {
         wheel.cabin(cabin, P);
-        cam.position.set(P.x, P.y - 1.55, P.z);
+        // just outside the cabin's front (it hangs 0–2.6 m below the pivot and is ±0.6 m deep), so its walls don't fill the view
+        cam.position.set(P.x, P.y - 1.3, P.z - 0.95);
         // look out north over the Den, a little down
         L.set(P.x - 4, P.y - 4.5, P.z - 14);
         cam.lookAt(L);

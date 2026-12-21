@@ -1,9 +1,12 @@
-// SUI Surfers, the rules: a three-minute snowboard run down a glowing ice
-// canyon to the village at the bottom. Lofi boards on his own and keeps
-// speeding up; LEFT / RIGHT switch between the three lanes, UP (or A) jumps,
-// DOWN ducks (and slams back down in the air). Ice blocks, pine logs, low
-// arches, tall walls and crevasses come in fair patterns spaced by the speed
-// he'll have when he gets there; ramps launch big air, rails grind, Sui drops
+// SUI Surfers, the rules: a three-minute board run down the snowy railway
+// to the village at the end of the line. Lofi rides on his own and keeps
+// speeding up; LEFT / RIGHT switch between the three tracks, UP (or A)
+// jumps, DOWN ducks (and slams back down in the air). Parked trains block a
+// track, but a ramp up the back of one puts him on the roofs, where he can
+// hop from train to train; steam trains roll in head-on along a track;
+// low barriers are jumped, high ones ducked, fallen pines and crevasses
+// cross every track. They come in fair patterns spaced by the speed he'll
+// have when he gets there; kickers launch big air, rails grind, Sui drops
 // are the points, a magnet pulls them in and a golden board shields one hit
 // and doubles them. Three hearts; reach the village for a bonus per heart.
 //
@@ -31,6 +34,10 @@ export const G = 0.0098, JUMP_VY = 0.18, RAMP_VY = 0.235, SLAM_VY = -0.32;
 export const STAND_H = 1.6, DUCK_H = 0.75, DUCK_T = 36, INV_T = 90;
 export const BLOCK_H = 1.1, BLOCK_D = 1.2, LOG_H = 0.75, LOG_D = 0.8, ARCH_Y = 1.15, ARCH_D = 1.0, WALL_H = 4.5;
 export const RAMP_H = 0.8, RAMP_L = 3.2, RAIL_TOP = 0.6, KICK_L = 1.8, GAP_L = 5;
+// trains: a carriage is CAR_L long, the roof is TRAIN_H up; a ramp of ROOF_L climbs to it;
+// a steam train wakes WAKE metres before Lofi reaches it and rolls toward him
+export const TRAIN_H = 2.6, CAR_L = 7.6, LOCO_L = 7.6, ROOF_L = 6.4, WAKE = 70; // every train is a line of tank engines, CAR_L each
+const ROOF_HALF = 1.05, ROOF_STEP = 0.5; // how far off a roof's centre line the board still stands on it, and how far below its edge he still gets up onto it
 const HALF = 0.4; // Lofi's half length along the track
 const LAT = 1.25, LAT_RAIL = 0.65; // lateral overlap: a lane obstacle vs Lofi, a thin rail vs Lofi
 
@@ -69,8 +76,8 @@ const laneX = (lane) => (lane - 1) * LANE;
 const vAt = (z) => Math.min(V1, Math.sqrt(V0 * V0 + 2 * ACC * z)) + 0.01;
 const pickInt = (s, n) => Math.floor(s.rnd() * n);
 
-function addObs(s, t, lane, z0, len, h = 0) {
-  const o = { id: s.nextId++, t, lane, x: lane < 0 ? 0 : laneX(lane), z0, z1: z0 + len, h, hit: 0, broke: 0, side: 0 };
+function addObs(s, t, lane, z0, len, h = 0, vz = 0) {
+  const o = { id: s.nextId++, t, lane, x: lane < 0 ? 0 : laneX(lane), z0, z1: z0 + len, h, hit: 0, broke: 0, side: 0, vz, wake: vz ? z0 - WAKE : 0 };
   s.obs.push(o);
   return o;
 }
@@ -94,6 +101,18 @@ function dropArc(s, lane, zTake, vy0, y0, v, steps) {
   }
 }
 const otherLane = (s, a, b = -1) => { let l; do l = pickInt(s, 3); while (l === a || l === b); return l; };
+// a parked train of n carriages in a lane, maybe with a ramp up its back; returns where it ends
+function parked(s, lane, z0, n, ramp) {
+  const len = n * CAR_L;
+  if (ramp) {
+    addObs(s, 'ramp', lane, z0, ROOF_L, TRAIN_H);
+    addObs(s, 'train', lane, z0 + ROOF_L, len, TRAIN_H);
+    dropLine(s, lane, z0 + ROOF_L + 1.5, z0 + ROOF_L + len - 1, TRAIN_H + 0.9);
+    return z0 + ROOF_L + len;
+  }
+  addObs(s, 'train', lane, z0, len, TRAIN_H);
+  return z0 + len;
+}
 
 // one stretch of canyon from s.genZ; returns where it ends and the steps of room it needs after
 function pattern(s) {
@@ -108,14 +127,15 @@ function pattern(s) {
   }
   const w = [
     3, // blocks
-    2.4, // walls
+    2.6, // parked trains
     prog > 0.02 ? 1.5 : 0, // log
     prog > 0.05 ? 1.5 : 0, // arch
-    prog > 0.08 ? 1.2 : 0, // gap
+    0, // gap (retired on the railway: rails don't float over a crevasse)
     prog > 0.04 ? 1.4 : 0, // rail
     0.8, // lone ramp
     Math.max(0.3, 1.2 - prog), // breather
-    prog > 0.3 ? prog * 2.2 : 0, // walls + a lane arch or block
+    prog > 0.12 ? 0.9 + prog * 1.2 : 0, // a steam train head-on
+    prog > 0.3 ? prog * 2.2 : 0, // trains + a lane barrier
   ];
   let total = 0;
   for (const x of w) total += x;
@@ -140,14 +160,14 @@ function pattern(s) {
       }
       return [end, 52];
     }
-    case 1: { // tall ice walls: you have to be in another lane
-      const two = s.rnd() < 0.3 + prog * 0.4;
+    case 1: { // parked trains on one or two tracks: go round, or up a ramp and over the roofs
+      const two = s.rnd() < 0.35 + prog * 0.4;
       const a = pickInt(s, 3), b = two ? otherLane(s, a) : -1, free = otherLane(s, a, b);
-      const len = 4 + s.rnd() * (6 + prog * 8);
-      addObs(s, 'wall', a, z0, len, WALL_H);
-      if (b >= 0) addObs(s, 'wall', b, z0, len, WALL_H);
-      dropLine(s, free, z0 - 6, z0 + len);
-      return [z0 + len, 46];
+      const n = 2 + pickInt(s, prog > 0.3 ? 3 : 2), ramp = s.rnd() < 0.55;
+      let end = parked(s, a, z0, n, ramp);
+      if (b >= 0) end = Math.max(end, parked(s, b, z0 + (ramp ? ROOF_L : 0) + pickInt(s, 2) * 3, 2 + pickInt(s, 2), false));
+      if (!ramp) dropLine(s, free, z0 - 6, end);
+      return [end, 46];
     }
     case 2: { // a fallen pine across the whole track: jump
       addObs(s, 'log', -1, z0, LOG_D, LOG_H);
@@ -175,7 +195,7 @@ function pattern(s) {
       dropLine(s, a, z0 + KICK_L + 1, z0 + KICK_L + len - 1, RAIL_TOP + 0.9);
       if (s.rnd() < 0.3 + prog * 0.5) {
         const b = otherLane(s, a);
-        if (prog > 0.3 && s.rnd() < 0.5) addObs(s, 'wall', b, z0 + 4, Math.min(len, 10), WALL_H);
+        if (prog > 0.3 && s.rnd() < 0.5) parked(s, b, z0 + 4, 1, false);
         else addObs(s, 'block', b, z0 + len * 0.5, BLOCK_D, BLOCK_H);
       }
       return [z0 + KICK_L + len, 52];
@@ -186,17 +206,27 @@ function pattern(s) {
       dropArc(s, a, z0 + RAMP_L, RAMP_VY, RAMP_H, v, 50);
       return [z0 + RAMP_L, 76];
     }
+    case 8: { // a steam train rolling in head-on: get off its track
+      const a = pickInt(s, 3), vt = 0.09 + prog * 0.08;
+      const vMin = Math.max(V0, vAt(z0) - 0.02);
+      const sweep = (vt * WAKE) / (vMin + vt); // how far it rolls before it reaches Lofi
+      const zt = z0 + sweep + 6, len = LOCO_L + (1 + pickInt(s, 2)) * CAR_L;
+      addObs(s, 'train', a, zt, len, TRAIN_H, -vt);
+      const b = otherLane(s, a);
+      dropLine(s, b, z0, zt);
+      return [zt + len, 40];
+    }
     case 7: { // a breather: a line of drops that changes lanes
       const a = pickInt(s, 3), b = otherLane(s, a);
       dropLine(s, a, z0, z0 + 14);
       dropLine(s, b, z0 + 14 + v * 20, z0 + 30 + v * 20);
       return [z0 + 30 + v * 20, 24];
     }
-    default: { // walls in two lanes, and the free one has an arch (duck) or a block (jump) halfway
+    default: { // trains on two tracks, and the free one has a high barrier (duck) or a low one (jump) halfway
       const a = pickInt(s, 3), b = otherLane(s, a), free = otherLane(s, a, b);
-      const len = 8 + s.rnd() * 6;
-      addObs(s, 'wall', a, z0, len, WALL_H);
-      addObs(s, 'wall', b, z0, len, WALL_H);
+      const n = 2 + pickInt(s, 2), len = n * CAR_L;
+      addObs(s, 'train', a, z0, len, TRAIN_H);
+      addObs(s, 'train', b, z0, len, TRAIN_H);
       const mid = z0 + len * 0.5;
       if (s.rnd() < 0.5) { addObs(s, 'arch', free, mid, ARCH_D, ARCH_Y); dropLine(s, free, mid - 5, mid + 5, 0.45); }
       else { addObs(s, 'block', free, mid, BLOCK_D, BLOCK_H); dropArc(s, free, mid - v * 13, JUMP_VY, 0, v, 36); }
@@ -252,7 +282,7 @@ function hurt(s, o) {
   if (s.hearts <= 0) { s.dead = true; s.endT = 0; event(s, 'crash'); }
 }
 
-// what's under the board: s.gh (height) and s.gk (0 snow, 1 ramp, 2 rail, 3 crevasse)
+// what's under the board: s.gh (height) and s.gk (0 snow, 1 ramp, 2 rail, 3 crevasse, 4 train roof)
 function ground(s, px) {
   let h = 0, k = 0, gap = false;
   for (let i = 0; i < s.obs.length; i++) {
@@ -263,6 +293,8 @@ function ground(s, px) {
       if (rh >= h) { h = rh; k = 1; }
     } else if (o.t === 'rail' && Math.abs(px - o.x) < 0.6 && s.y >= o.h - 0.25) {
       if (o.h >= h) { h = o.h; k = 2; }
+    } else if (o.t === 'train' && !o.vz && Math.abs(px - o.x) < ROOF_HALF && s.y >= o.h - ROOF_STEP) {
+      if (o.h >= h) { h = o.h; k = 4; }
     } else if (o.t === 'gap') gap = true;
   }
   if (gap && k === 0) { h = 0; k = 3; }
@@ -286,8 +318,8 @@ export default {
     const s = {
       rnd: random, tick: 0, time: SESSION, score: 0,
       v: V0, z: 0, zPrev: 0, dist: 0,
-      lane: 1, fromLane: 1, lx: 1, pxPrev: 0,
-      y: 0, vy: 0, air: false, airT: 0, launched: false, duckT: 0, slam: false, gh: 0, gk: 0, lastGk: 0,
+      lane: 1, fromLane: 1, lx: 1, lxPrev: 1, pxPrev: 0,
+      y: 0, yPrev: 0, vy: 0, air: false, airT: 0, launched: false, duckT: 0, slam: false, gh: 0, gk: 0, lastGk: 0,
       grind: false, grindT: 0,
       hearts: 3, inv: 0, shield: false, gold: 0, magnet: 0, hits: 0,
       drops: 0, dropPts: 0, trickPts: 0, bonus: 0, tricks: 0, trick: '', trickPts1: 0, best: '', bestPts: 0, airBest: 0,
@@ -306,7 +338,14 @@ export default {
     s.tick++;
     s.evs.length = 0;
     s.event = null;
+    s.yPrev = s.y;
+    s.lxPrev = s.lx;
     const press = input.pressed, hold = input.held;
+    // steam trains roll once Lofi comes within WAKE of them
+    for (let i = 0; i < s.obs.length; i++) {
+      const o = s.obs[i];
+      if (o.vz && s.z >= o.wake) { if (!o.rolling) { o.rolling = 1; event(s, 'horn'); } o.z0 += o.vz; o.z1 += o.vz; }
+    }
 
     // ---- after the run: the crash, or the glide into the village
     if (s.dead || s.finished) {
@@ -385,7 +424,7 @@ export default {
       // the ground fell away: off a ramp's lip that's a launch, off a rail's end a hop
       s.air = true;
       s.airT = 0;
-      if (s.lastGk === 1) { s.vy = RAMP_VY; s.launched = true; event(s, 'ramp'); } else { s.vy = s.lastGk === 2 ? 0.06 : 0; s.launched = false; }
+      if (s.lastGk === 1 && s.y < TRAIN_H - 0.5) { s.vy = RAMP_VY; s.launched = true; event(s, 'ramp'); } else { s.vy = s.lastGk === 2 || s.lastGk === 4 ? 0.06 : 0; s.launched = false; }
     } else s.y = gh;
     if (!s.air) {
       if (s.gk === 2) {
@@ -409,6 +448,7 @@ export default {
       else if (o.t === 'log') hit = s.y < LOG_H - 0.02;
       else if (o.t === 'arch') hit = top > ARCH_Y;
       else if (o.t === 'wall') hit = s.y < WALL_H;
+      else if (o.t === 'train') hit = o.vz ? s.y < o.h + 0.6 : s.y < o.h - ROOF_STEP;
       else if (o.t === 'rail') hit = !(s.grind || s.y >= o.h - 0.25);
       if (!hit) continue;
       if (s.zPrev + HALF > o.z0 && s.zPrev - HALF < o.z1) {
@@ -488,9 +528,13 @@ export default {
     const cost = [0, 0, 0];
     for (let l = 0; l < 3; l++) cost[l] = Math.abs(l - s.lane) * 1.5;
     for (const o of s.obs) {
-      if (o.lane < 0 || o.hit || o.z1 < s.z - 0.5 || o.z0 > s.z + H) continue;
+      if (o.lane < 0 || o.hit || o.z1 < s.z - 0.5 || o.z0 > s.z + H - o.vz * 75) continue;
       const near = Math.max(0.5, 1 + (o.z0 - s.z) / (v * 30));
       if (o.t === 'wall') cost[o.lane] += 60 / near;
+      else if (o.t === 'train') {
+        const climb = !o.vz && (s.y >= o.h - 0.3 || s.obs.some((r) => r.t === 'ramp' && r.lane === o.lane && r.z1 === o.z0 && r.z0 > s.z + 1));
+        cost[o.lane] += climb ? -3 : (o.vz ? 400 : 60) / near;
+      }
       else if (o.t === 'block' || o.t === 'arch') cost[o.lane] += 3;
       else if (o.t === 'rail') cost[o.lane] += o.z0 > s.z + 1 ? -4 : (s.grind ? -4 : 30);
       else if (o.t === 'ramp') cost[o.lane] -= 2;
@@ -504,7 +548,8 @@ export default {
     const blockedNear = (l) => {
       for (const o of s.obs) {
         if (o.lane !== l || o.hit || o.t === 'ramp') continue;
-        if (o.z0 < s.z + v * 14 && o.z1 > s.z - 0.6) {
+        if (o.z0 < s.z + v * 14 - o.vz * 14 && o.z1 > s.z - 0.6) {
+          if (o.t === 'train' && !o.vz && s.y >= o.h - 0.3) continue;
           if (o.t === 'rail' && (o.z0 > s.z + 1 || s.y >= o.h - 0.2)) continue;
           if (o.t === 'block' && s.y > BLOCK_H + 0.2) continue;
           return true;

@@ -3,9 +3,12 @@
 // gas paid by the game for its own moments (src/app/api/sponsor), and the
 // four things the game writes: lighting the Well of Light, posting
 // an arena score, claiming a Giant Claw plush and donating to Lofi
-// Foundation. Scores and plushies are signed by our attestor first
+// Foundation. The game lives on testnet, so playing is free; gifts alone go
+// on mainnet, as real SUI straight to the Foundation, and are then recorded
+// (with a PatronLantern) on testnet. Scores and plushies are signed by our attestor first
 // (src/app/api/attest). Holding $LOFI on mainnet is read too: holders get a
-// cheaper go on the Giant Claw.
+// cheaper go on the Giant Claw. So are the wallet's Mystic Yetis (owned
+// outright or kept in a kiosk), which Lofi can wear (src/game/fun/look.js).
 import { createDAppKit } from '@mysten/dapp-kit-core';
 import '@mysten/dapp-kit-core/web';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
@@ -15,6 +18,11 @@ import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import D from './deployment.json';
 
 export const LOFI_COIN = '0xf22da9a24ad027cccb5f2d496cbe91de953d363513db08a3a734d361c7c17503::LOFI::LOFI';
+export const MYSTIC_YETI = '0xb07b09b016d28f989b6adda8069096da0c0a0ff6490f6e0866858c023b061bee::mystic_yeti::MysticYeti';
+const KIOSK_CAP = '0x2::kiosk::KioskOwnerCap';
+// most Mystic Yetis sit in personal kiosks (Tradeport's), whose cap is wrapped in this
+const PERSONAL_KIOSK_CAP = '0x0cb4bcc0560340eb1a1b929cabe56b33fc6449820ec8c1980d69bb98b649b802::personal_kiosk::PersonalKioskCap';
+const MAINNET_GRAPHQL = 'https://graphql.mainnet.sui.io/graphql';
 const URLS = { testnet: 'https://fullnode.testnet.sui.io:443', mainnet: 'https://fullnode.mainnet.sui.io:443' };
 const MIST = 1_000_000_000n;
 
@@ -28,14 +36,15 @@ const Arena = bcs.struct('Arena', {
   players: bcs.struct('Table', { id: bcs.Address, size: bcs.u64() }),
 });
 
-export const explorer = (digest) => `https://suiscan.xyz/${D.network}/tx/${digest}`;
+export const explorer = (digest, network = D.network) => `https://suiscan.xyz/${network}/tx/${digest}`;
 export const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export function createChain() {
   const client = new SuiGrpcClient({ network: D.network, baseUrl: URLS[D.network] });
   const mainnet = new SuiGrpcClient({ network: 'mainnet', baseUrl: URLS.mainnet });
   const kit = createDAppKit({
-    networks: [D.network],
+    networks: [D.network, 'mainnet'], // the game on testnet; gifts to Lofi Foundation on mainnet
+    defaultNetwork: D.network,
     enableBurnerWallet: typeof location !== 'undefined' && new URLSearchParams(location.search).has('burner'), // ?burner: a throwaway wallet for testing
     createClient: (network) => (network === D.network ? client : new SuiGrpcClient({ network, baseUrl: URLS[network] })),
   });
@@ -99,6 +108,17 @@ export function createChain() {
       const { object } = await client.getObject({ objectId: D.stats, include: { json: true } });
       return Number(object.json.donations);
     },
+    // real gifts made through the game on mainnet, as recorded on testnet: { gifts, sui }
+    async mainnetGifts() {
+      if (!D.mainnetGifts) return { gifts: 0, sui: 0 };
+      const { object } = await client.getObject({ objectId: D.mainnetGifts, include: { json: true } });
+      return { gifts: Number(object.json.gifts), sui: Number(object.json.total_mist) / 1e9 };
+    },
+    // the player's real SUI on mainnet (what a gift can come from)
+    async mainnetSui(who = address()) {
+      if (!who) return 0;
+      try { return Number((await mainnet.getBalance({ owner: who, coinType: '0x2::sui::SUI' })).balance.balance) / 1e9; } catch { return 0; }
+    },
     async board(slug) {
       const id = D.arenas[slug];
       if (id === undefined) return null;
@@ -126,6 +146,36 @@ export function createChain() {
       try { return BigInt((await mainnet.getBalance({ owner: who, coinType: LOFI_COIN })).balance.balance); } catch { return 0n; }
     },
 
+    // the wallet's Mystic Yetis on mainnet: [{ id, name, number, image, tier, traits }], rarest first
+    async mysticYetis(who = address()) {
+      if (!who) return [];
+      const gql = async (query) => {
+        const r = await fetch(MAINNET_GRAPHQL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }) });
+        const j = await r.json();
+        if (j.errors) throw new Error(j.errors[0]?.message || 'graphql');
+        return j.data;
+      };
+      const q = JSON.stringify;
+      const a = (await gql(`{ address(address: ${q(who)}) {
+        yetis: objects(filter: { type: ${q(MYSTIC_YETI)} }, first: 50) { nodes { address contents { json } } }
+        caps: objects(filter: { type: ${q(KIOSK_CAP)} }, first: 20) { nodes { contents { json } } }
+        personal: objects(filter: { type: ${q(PERSONAL_KIOSK_CAP)} }, first: 20) { nodes { contents { json } } }
+      } }`))?.address;
+      const found = (a?.yetis?.nodes || []).map((n) => n.contents.json);
+      const kiosks = [...(a?.caps?.nodes || []).map((n) => n.contents.json.for), ...(a?.personal?.nodes || []).map((n) => n.contents.json.cap?.for)].filter(Boolean);
+      if (kiosks.length) {
+        const inside = await gql(`{ ${kiosks.map((id, i) => `k${i}: object(address: ${q(id)}) { dynamicFields(first: 50) { nodes { value { ... on MoveObject { contents { type { repr } json } } } } } }`).join('\n')} }`);
+        for (const k of Object.values(inside || {}))
+          for (const n of k?.dynamicFields?.nodes || []) if (n.value?.contents?.type?.repr === MYSTIC_YETI) found.push(n.value.contents.json);
+      }
+      return found.map((j) => {
+        const traits = Object.fromEntries((j.attributes?.map?.contents || []).map((e) => [e.key, e.value]));
+        const tier = Number(String(traits['Rarity Tier'] || '').match(/\d+/)?.[0]) || 1;
+        // the image_url on the object points at a host that's gone; the collection's Walrus Site serves them by number
+        return { id: j.id, name: j.name || `Mystic Yeti #${j.number}`, number: Number(j.number), image: `https://mysticyetinft.wal.app/images/${j.number}.png`, tier, traits };
+      }).sort((x, y) => y.tier - x.tier || x.number - y.number);
+    },
+
     // ------------------------------------------------ writes
     lightWell: () => run((tx) => tx.moveCall({ target: `${D.packageId}::den::light_well`, arguments: [tx.object(D.den), tx.object.clock()] })),
 
@@ -151,11 +201,34 @@ export function createChain() {
 
     gasFree: () => fetch('/api/sponsor').then((r) => r.json()).then((j) => !!j.enabled).catch(() => false),
 
-    // the whole coin goes to Lofi Foundation's address in the same call; you get a Patron Lantern.
-    // Never sponsored: it's the player's own SUI.
-    donate: (sui) => run((tx) => {
+    // A real gift, on mainnet: `sui` SUI from the player's own wallet straight to Lofi Foundation's
+    // address, a plain transfer (no contract in between, nothing for the game to hold). Never
+    // sponsored. Returns the mainnet transaction digest.
+    async giveOnMainnet(sui) {
+      const tx = new Transaction();
       const [coin] = tx.splitCoins(tx.gas, [tx.pure.u64(BigInt(Math.round(sui * 1000)) * (MIST / 1000n))]);
-      tx.moveCall({ target: `${D.packageId}::donate::donate`, typeArguments: ['0x2::sui::SUI'], arguments: [tx.object(D.stats), coin, tx.object.clock()] });
-    }, { sponsor: false }),
+      tx.transferObjects([coin], tx.pure.address(D.foundation));
+      const res = await kit.signAndExecuteTransaction({ transaction: tx, network: 'mainnet' });
+      if (res.FailedTransaction) throw new Error(res.FailedTransaction.status.error?.message || 'the gift did not go through');
+      const digest = res.Transaction.digest;
+      await mainnet.waitForTransaction({ digest }).catch(() => {});
+      return digest;
+    },
+    // Record a mainnet gift on testnet: the server finds it on mainnet and signs it, the contract
+    // checks that and gives the donor a PatronLantern (gas on us). The indexer can lag a few
+    // seconds behind a fresh transaction, so a "not found" is asked again.
+    async recordGift(digest) {
+      let a;
+      for (let k = 0; ; k++) {
+        try { a = await attest({ kind: 'gift', digest }); break; } catch (e) {
+          if (k >= 5 || !/not on mainnet yet/.test(String(e?.message))) throw e;
+          await new Promise((r) => setTimeout(r, 2500));
+        }
+      }
+      return run((tx) => tx.moveCall({
+        target: `${D.giftPackage}::donate::record_mainnet_gift`,
+        arguments: [tx.object(D.mainnetGifts), tx.object(D.registry), tx.pure.u64(a.amount), tx.pure.vector('u8', sigBytes(a.digest)), tx.pure.u64(a.expiresMs), tx.pure.vector('u8', sigBytes(a.signature)), tx.object.clock()],
+      }));
+    },
   };
 }

@@ -1,0 +1,16 @@
+name = "lofiland-presence"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+# the game's origins, comma separated ("*" while testing)
+[vars]
+ALLOWED_ORIGINS = "*"
+
+[[durable_objects.bindings]]
+name = "DEN"
+class_name = "Den"
+
+# SQLite-backed, so it runs on the Workers free plan
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Den"]

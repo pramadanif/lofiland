@@ -1,12 +1,16 @@
-// SUI Surfers, the ride: a snowboard run down a glowing ice canyon at dusk.
-// Voxel walls of ice and rock with crystals that glow cyan and violet, pines
-// on the rims, an aurora overhead, falling snow, and a groomed three-lane
-// track that streams toward the camera. Lofi rides a board built from blocks:
-// he leans into his lane changes, crouches to duck, spins off the ramps and
-// boardslides the rails. The rules are in rules.js; this draws them and runs
-// the HUD. Everything that moves comes from fixed pools (InstancedMesh and
-// point buffers), so nothing grows while you ride.
-import game, { LANE, D_END, V0, V1, BLOCK_H, BLOCK_D, LOG_H, LOG_D, ARCH_Y, ARCH_D, WALL_H, MAGNET_T, GOLD_T, AIR_MAX } from './rules.js';
+// SUI Surfers, the ride: a board run down a snowy railway at dusk, three
+// tracks of sleepers and steel streaming toward the camera between fences,
+// lamp posts, pines and little stations, an aurora overhead and snow
+// falling. Voxel trains stand on the tracks (maroon, green and Sui-blue
+// carriages with warm windows and snow on the roofs) and steam engines roll
+// in head-on with their lamps lit and smoke pouring from the stack. Lofi
+// rides a board built from blocks: he leans into his lane changes, crouches
+// to duck, spins off the kickers, runs the train roofs and boardslides the
+// rails. The rules are in rules.js; this draws them, between fixed steps so
+// the run is smooth at any frame rate, and runs the HUD. Everything that
+// moves comes from fixed pools (InstancedMesh and point buffers), so nothing
+// grows while you ride.
+import game, { LANE, D_END, V0, V1, BLOCK_H, BLOCK_D, LOG_H, LOG_D, ARCH_Y, ARCH_D, WALL_H, MAGNET_T, GOLD_T, AIR_MAX, TRAIN_H, CAR_L } from './rules.js';
 import { snowTexture, dotTexture, wedgeGeometry, dropGeometry, makeSky, makeVillage, ICON } from './art.js';
 
 export { game };
@@ -81,7 +85,7 @@ export function mount(ctx, { el, sfx }) {
   let disposed = false;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 300);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 300); // near 0.5: precise depth out to the far trains
   const sky = makeSky(THREE, track);
   scene.add(sky.group);
   scene.fog = new THREE.Fog(sky.fog, 45, 185);
@@ -100,7 +104,6 @@ export function mount(ctx, { el, sfx }) {
   const OCTA = track(new THREE.OctahedronGeometry(1, 0));
   const WEDGE = track(wedgeGeometry(THREE));
   const DROP = track(dropGeometry(THREE));
-  const ICICLE = track(new THREE.ConeGeometry(0.5, 1, 4).rotateX(Math.PI));
   const dotTex = track(dotTexture(THREE));
 
   const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
@@ -118,73 +121,79 @@ export function mount(ctx, { el, sfx }) {
   const floor = new THREE.Mesh(track(new THREE.PlaneGeometry(40, 420).rotateX(-Math.PI / 2)), flat(0xffffff, { map: snowTex, roughness: 0.9, flatShading: false }));
   floor.position.z = -190;
   scene.add(floor);
-  const edges = new THREE.InstancedMesh(BOX, glow(0x7fe8ff, 1.7), 2);
-  put(edges, 0, -3.5, 0.02, -190, 0.08, 0.02, 420);
-  put(edges, 1, 3.5, 0.02, -190, 0.08, 0.02, 420);
-  scene.add(edges);
-  const dashG = new THREE.Group();
-  const DASHES = 84;
-  const dashes = new THREE.InstancedMesh(BOX, glow(0xb8e4ff, 1.05), DASHES * 2);
-  for (let k = 0; k < DASHES; k++) {
-    put(dashes, k * 2, -LANE / 2, 0.015, 15 - k * 5, 0.09, 0.02, 2.2);
-    put(dashes, k * 2 + 1, LANE / 2, 0.015, 15 - k * 5, 0.09, 0.02, 2.2);
+  // three tracks: a bed of ballast, steel rails (static, they run to the horizon)
+  // and sleepers that stream past
+  const bedMat = flat(0x6a6470, { roughness: 1 }), railMat = flat(0xc8d0e0, { metalness: 0.75, roughness: 0.28, emissive: 0x1a3050, emissiveIntensity: 0.35 });
+  const beds = new THREE.InstancedMesh(BOX, bedMat, 3), rails = new THREE.InstancedMesh(BOX, railMat, 6);
+  for (let l = 0; l < 3; l++) {
+    const x = (l - 1) * LANE;
+    put(beds, l, x, 0.02, -190, 2.05, 0.04, 420);
+    put(rails, l * 2, x - 0.72, 0.1, -190, 0.1, 0.1, 420);
+    put(rails, l * 2 + 1, x + 0.72, 0.1, -190, 0.1, 0.1, 420);
   }
-  dashes.frustumCulled = false;
-  dashG.add(dashes);
+  scene.add(beds, rails);
+  const dashG = new THREE.Group();
+  const SLEEPERS = 165, SL_DZ = 1.2; // out past the fog (185 m), so the far end never blinks as they wrap
+  const sleepers = new THREE.InstancedMesh(BOX, flat(0x5a3a22, { roughness: 1 }), SLEEPERS * 3);
+  for (let k = 0; k < SLEEPERS; k++) for (let l = 0; l < 3; l++) put(sleepers, k * 3 + l, (l - 1) * LANE, 0.055, 12 - k * SL_DZ, 1.95, 0.07, 0.26);
+  sleepers.frustumCulled = false;
+  dashG.add(sleepers);
   scene.add(dashG);
 
-  // ------------------------------------------------ the canyon: six 40 m chunks that leapfrog ahead
-  const CH_N = 6, CH_L = 40, CH_CAP = 420, CR_CAP = 40;
-  const voxMat = flat(0xffffff, { roughness: 0.6 }), cryMat = glow(0xffffff, 2.4);
-  const CRY = [0x5fe8ff, 0xb06ae0, 0x7fffd0, 0x8a7aff, 0xff7ab8];
-  const openAt = (d) => Math.min(1, Math.max(0, (d - (D_END - 50)) / 45)); // the canyon opens out round the village
+  // ------------------------------------------------ the railway side: six 40 m chunks that leapfrog ahead
+  // snowbanks, a wooden fence, lamp posts and telegraph poles, pines, now and then a
+  // little station with lit windows, and snowy hills closing off the view
+  const CH_N = 6, CH_L = 40, CH_CAP = 520, LIT_CAP = 60;
+  const voxMat = flat(0xffffff, { roughness: 0.7 }), litMat = glow(0xffffff, 2.3);
+  const openAt = (d) => Math.min(1, Math.max(0, (d - (D_END - 50)) / 45)); // it opens out round the village
   const chunks = [];
   function fill(c) {
     const { vox, cry } = c;
     let n = 0, m = 0;
+    const V = (x, y, z, sx, sy, sz, col, ry = 0) => { if (n < CH_CAP) { put(vox, n, x, y, z, sx, sy, sz, 0, ry, 0); vox.setColorAt(n++, _c.set(col)); } };
+    const L = (x, y, z, sx, sy, sz, col) => { if (m < LIT_CAP) { put(cry, m, x, y, z, sx, sy, sz); cry.setColorAt(m++, _c.set(col)); } };
     for (let si = 0; si < 2; si++) {
       const side = si ? 1 : -1;
       for (let k = 0; k < 20; k++) {
         const zl = -(k * 2 + 1), o = openAt(c.start + k * 2 + 1);
-        const levels = Math.max(1, 3 + Math.floor(Math.random() * 4) - Math.round(o * 2));
-        const base = 6.05 + Math.random() * 0.5 + o * 12;
-        let tx = 0, ty = 0;
-        for (let lv = 0; lv < levels; lv++) {
-          tx = side * (base + lv * 1.25 + Math.random() * 0.3);
-          ty = 1.0 + lv * 1.9;
-          put(vox, n, tx, ty, zl, 2.3, 2.0, 2.05 + Math.random() * 0.3);
-          if (Math.random() < 0.16) _c.setHSL(0.53, 0.7, 0.74); // a pane of glassy ice
-          else _c.setHSL(0.6 + Math.random() * 0.1, 0.32, 0.3 + lv * 0.055 + Math.random() * 0.05);
-          vox.setColorAt(n++, _c);
+        V(side * (3.9 + Math.random() * 0.15), 0.14, zl, 0.9, 0.22 + Math.random() * 0.22, 2.05, Math.random() < 0.5 ? 0xf4f8ff : 0xe6eefa); // the bank along the track
+        if (o < 0.5) { // the fence: a post and two rails
+          V(side * 4.7, 0.55, zl - 1, 0.14, 1.1, 0.14, 0x7a5232);
+          V(side * 4.7, 0.75, zl, 0.07, 0.12, 2.0, 0x9a6a3e);
+          V(side * 4.7, 0.4, zl, 0.07, 0.12, 2.0, 0x9a6a3e);
+          V(side * 4.7, 1.13, zl - 1, 0.2, 0.08, 0.2, 0xf4f8ff);
         }
-        put(vox, n, tx, ty + 1.12, zl, 2.45, 0.3, 2.25); // snow on top
-        vox.setColorAt(n++, _c.setHSL(0.6, 0.3, 0.95));
-        if (k % 5 === 2 && Math.random() < 0.85) { // a pine on the rim
-          const x = tx + side * 0.2, y0 = ty + 1.27;
-          put(vox, n, x, y0 + 0.45, zl, 0.35, 0.9, 0.35);
-          vox.setColorAt(n++, _c.set(0x6a4422));
+        if (k % 6 === 3 && o < 0.5) { // a lamp post with a warm lamp
+          V(side * 5.3, 1.6, zl, 0.16, 3.2, 0.16, 0x2a2f3a);
+          V(side * 5.0, 3.18, zl, 0.75, 0.1, 0.12, 0x2a2f3a);
+          L(side * 4.7, 3.0, zl, 0.34, 0.34, 0.34, 0xffc46a);
+        }
+        if (k % 10 === 7 && o < 0.5) { // a telegraph pole
+          V(side * 6.2, 2.5, zl, 0.22, 5.0, 0.22, 0x6a4a2a);
+          V(side * 6.2, 4.6, zl, 1.6, 0.14, 0.14, 0x6a4a2a);
+        }
+        if (Math.random() < 0.45) { // pines behind the fence
+          const x = side * (7 + Math.random() * 9 + o * 6), y0 = 0, sc = 0.8 + Math.random() * 0.7;
+          V(x, y0 + 0.5 * sc, zl, 0.35 * sc, 1.0 * sc, 0.35 * sc, 0x6a4422);
           for (let j = 0; j < 3; j++) {
-            const w = 2.0 - j * 0.6, y = y0 + 1.15 + j * 0.75;
-            put(vox, n, x, y, zl, w, 0.8, w, 0, j * 0.5, 0);
-            vox.setColorAt(n++, _c.set(j % 2 ? 0x2a8a5a : 0x1f6b4a));
-            put(vox, n, x, y + 0.42, zl, w * 0.8, 0.14, w * 0.8, 0, j * 0.5, 0);
-            vox.setColorAt(n++, _c.set(0xf4f8ff));
+            const w = (2.1 - j * 0.6) * sc, y = y0 + (1.25 + j * 0.8) * sc;
+            V(x, y, zl, w, 0.85 * sc, w, j % 2 ? 0x2a8a5a : 0x1f6b4a, j * 0.4);
+            V(x, y + 0.45 * sc, zl, w * 0.78, 0.14 * sc, w * 0.78, 0xf4f8ff, j * 0.4);
           }
         }
       }
-      for (let k = 0; k < 20; k++) { // the snow berm along the track
-        put(vox, n, side * (4.45 + Math.random() * 0.12), 0.15, -(k * 2 + 1), 0.9, 0.3 + Math.random() * 0.3, 2.05);
-        vox.setColorAt(n++, _c.setHSL(0.6, 0.35, 0.9 + Math.random() * 0.06));
+      if (Math.random() < 0.35 && openAt(c.start + 20) < 0.3) { // a little station
+        const x = side * (9 + Math.random() * 3), z = -(8 + Math.random() * 24), w = 5 + Math.random() * 2;
+        V(x, 1.4, z, 3.2, 2.8, w, [0xa8703a, 0x8a3a3a, 0x4a6a8a][Math.floor(Math.random() * 3)]);
+        V(x, 3.05, z, 3.8, 0.5, w + 0.6, 0xf4f8ff);
+        V(x, 3.5, z, 2.6, 0.4, w + 0.4, 0xf4f8ff);
+        V(x + side * 1.2, 4.2, z + 1, 0.5, 1.4, 0.5, 0x6a4422);
+        for (let j = 0; j < 3; j++) L(x - side * 1.62, 1.5, z - w / 2 + 1 + j * ((w - 2) / 2), 0.06, 0.8, 0.8, j % 2 ? 0xffb050 : 0xffc46a);
+        V(x - side * 2.4, 0.2, z, 1.6, 0.4, w + 2, 0xd8dce6); // the platform
       }
-      for (let k = 0; k < 6; k++) { // glowing crystal clusters in the walls
-        const z = -(Math.random() * 40);
-        if (openAt(c.start - z) > 0.05) continue;
-        const y = 0.5 + Math.random() * 3.2, col = CRY[Math.floor(Math.random() * CRY.length)];
-        for (let j = 0; j < 3; j++) {
-          const sc = 0.18 + Math.random() * 0.22;
-          put(cry, m, side * (4.95 - Math.random() * 0.2), y + j * 0.15, z + (j - 1) * 0.35, sc, sc * (2.2 + Math.random() * 1.6), sc, (Math.random() - 0.5) * 0.6, Math.random() * 3, side * (0.25 + Math.random() * 0.5));
-          cry.setColorAt(m++, _c.set(col));
-        }
+      for (let k = 0; k < 4; k++) { // snowy hills closing the view
+        const h = 3 + Math.random() * 6;
+        V(side * (22 + Math.random() * 14), h / 2, -(k * 10 + Math.random() * 10), 10 + Math.random() * 8, h, 12, Math.random() < 0.5 ? 0xe8eef8 : 0xdbe4f2);
       }
     }
     vox.count = n;
@@ -198,7 +207,9 @@ export function mount(ctx, { el, sfx }) {
   }
   for (let i = 0; i < CH_N; i++) {
     const g = new THREE.Group();
-    const vox = new THREE.InstancedMesh(BOX, voxMat, CH_CAP), cry = new THREE.InstancedMesh(OCTA, cryMat, CR_CAP);
+    const vox = new THREE.InstancedMesh(BOX, voxMat, CH_CAP), cry = new THREE.InstancedMesh(BOX, litMat, LIT_CAP);
+    for (let k = 0; k < CH_CAP; k++) vox.setColorAt(k, _c.set(0xffffff));
+    for (let k = 0; k < LIT_CAP; k++) cry.setColorAt(k, _c.set(0xffffff));
     g.add(vox, cry);
     scene.add(g);
     const c = { g, vox, cry, start: 0 };
@@ -221,16 +232,15 @@ export function mount(ctx, { el, sfx }) {
   };
   const dropMat = flat(0x5fb0ff, { roughness: 0.3, emissive: 0x3d8bff, emissiveIntensity: 3.4 });
   const P = {
-    ice: pool(BOX, flat(0x9fdcff, { roughness: 0.18, metalness: 0.05, emissive: 0x1c5a8a, emissiveIntensity: 0.55 }), 24),
     wall: pool(BOX, flat(0xa9b4ff, { roughness: 0.2, emissive: 0x3a2a9a, emissiveIntensity: 0.5 }), 16),
     snow: pool(BOX, flat(0xf4f8ff, { roughness: 0.9 }), 220),
     gcry: pool(OCTA, glow(0xffffff, 2.4), 48, true),
-    gbox: pool(BOX, glow(0xffffff, 2.2), 160, true),
+    gbox: pool(BOX, glow(0xffffff, 2.2), 1100, true),
+    vox: pool(BOX, flat(0xffffff, { roughness: 0.6 }), 2800, true),
+    wood: pool(WEDGE, flat(0xb07a44, { roughness: 0.9 }), 8),
     log: pool(BOX, flat(0x7a4a26, { roughness: 0.95 }), 8),
     logEnd: pool(BOX, flat(0xd8a868), 16),
     tuft: pool(BOX, flat(0x1f6b4a), 24),
-    arch: pool(BOX, flat(0xc8ecff, { roughness: 0.15, emissive: 0x2a6aa0, emissiveIntensity: 0.6 }), 40),
-    icicle: pool(ICICLE, flat(0xdff6ff, { roughness: 0.1, emissive: 0x3a8ac0, emissiveIntensity: 0.5 }), 90),
     gap: pool(BOX, track(new THREE.MeshBasicMaterial({ color: 0x040a1c })), 4),
     ramp: pool(WEDGE, flat(0xd8ecff, { roughness: 0.5, emissive: 0x2050a0, emissiveIntensity: 0.25 }), 12),
     steel: pool(BOX, flat(0xc8d8f0, { metalness: 0.7, roughness: 0.3, emissive: 0x2a4a80, emissiveIntensity: 0.4 }), 90),
@@ -238,6 +248,13 @@ export function mount(ctx, { el, sfx }) {
   };
   const PL = Object.values(P);
   const CYAN = new THREE.Color(0x5fe8ff), PINK = new THREE.Color(0xff5ac8), PURPLE = new THREE.Color(0xa070ff), GOLD = new THREE.Color(0xffc23a);
+  const C = (hex) => new THREE.Color(hex);
+  const WARM = C(0xffc46a), WARM2 = C(0xffa848), RED_L = C(0xff3a3a), HEAD = C(0xfff0b0);
+  const COAL = C(0x0c0d10), BULBS = [C(0xff4a6a), C(0xffd25a), C(0x7fe8ff), C(0x7dffb0)], BLACK = C(0x1c1f28), IRON = C(0x2e323e), BRASS = C(0xd8a040), SNOWC = C(0xf4f8ff), DOOR = C(0x3a2418), REDW = C(0xc8283a), WHITE = C(0xf4f4f4), YEL = C(0xffc21a);
+  // carriage liveries: maroon, forest green, Sui blue (body, trim)
+  const LIVERY = [[C(0xb8283a), C(0xffd25a)], [C(0x2a8a5a), C(0xffd25a)], [C(0x6a3ab0), C(0xffd25a)], [C(0x2f8fe8), C(0xeaf6ff)]];
+  const FACE = C(0x76b6e2), FACE2 = C(0x2c5ea8);
+  const STONE = C(0x6a7088), STONE_D = C(0x2e3240), STONE_K = C(0x8a90a8), TUNNEL = C(0x07080c);
   const add = (m, x, y, z, sx, sy, sz, rx, ry, rz) => {
     const i = m.userData.n;
     if (i >= m.instanceMatrix.count) return;
@@ -315,6 +332,7 @@ export function mount(ctx, { el, sfx }) {
     lofi = g.scene;
     lofi.scale.setScalar(0.9);
     body.add(lofi);
+    ctx.dressLofi?.(lofi); // the player's Mystic Yeti, if they wear one (src/game/fun/look.js)
   }).catch(() => {});
   // the shield bubble, the magnet's field ring, and a soft contact shadow
   const bubble = new THREE.Mesh(track(new THREE.IcosahedronGeometry(1.2, 1)), glow(0xffd25a, 1.6, { wireframe: true, transparent: true, opacity: 0.45, depthWrite: false }));
@@ -326,6 +344,29 @@ export function mount(ctx, { el, sfx }) {
   field.visible = false;
   rider.add(field);
   const shadow = new THREE.Mesh(track(new THREE.CircleGeometry(0.8, 20).rotateX(-Math.PI / 2)), track(new THREE.MeshBasicMaterial({ color: 0x0a1030, transparent: true, opacity: 0.35, depthWrite: false })));
+
+  // ------------------------------------------------ the opening: the Walrus, the line's conductor
+  // Lofi is hanging Christmas lights on a parked carriage at the depot when the conductor
+  // catches him, blows his whistle and gives chase; Lofi jumps on his board and he's off
+  const OPEN = 4.4;
+  let openT = -1, hung = 0, chaseRun = 0;
+  const conductor = new THREE.Group();
+  conductor.visible = false;
+  scene.add(conductor);
+  ctx.loadGLB('walrus.glb').then((g) => {
+    if (disposed) return;
+    const w = g.scene.clone(true);
+    w.scale.setScalar(0.95);
+    w.rotation.y = Math.PI; // facing down the line, at Lofi
+    conductor.add(w);
+    const top = new THREE.Box3().setFromObject(w).max.y;
+    const capM = flat(0x1f2a5a), band = flat(0xd8a040, { metalness: 0.4, roughness: 0.4 });
+    const cap = new THREE.Mesh(BOX, capM); cap.scale.set(0.62, 0.22, 0.62); cap.position.y = top + 0.06;
+    const brim = new THREE.Mesh(BOX, capM); brim.scale.set(0.5, 0.05, 0.3); brim.position.set(0, top - 0.04, -0.36);
+    const badge = new THREE.Mesh(BOX, band); badge.scale.set(0.64, 0.06, 0.64); badge.position.y = top - 0.02;
+    conductor.add(cap, brim, badge);
+  }).catch(() => {});
+  const lerpA = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
   scene.add(shadow);
 
   // ------------------------------------------------ the village at the bottom
@@ -348,6 +389,9 @@ export function mount(ctx, { el, sfx }) {
   }
   const spray = particles(180, 0.16, { color: 0xf4faff, grav: 7 });
   const spark = particles(160, 0.2, { color: 0xffffff, vertexColors: true, blending: THREE.AdditiveBlending, grav: 2.5 });
+  const steam = particles(220, 1.1, { color: 0xffffff, vertexColors: true, blending: THREE.AdditiveBlending, grav: -0.4 });
+  const steamCol = new THREE.Color(0.55, 0.58, 0.66);
+  let steamAcc = 0;
   const emit = (P0, x, y, d, vx, vy, vd, life, col) => {
     const i = P0.next;
     P0.next = (i + 1) % P0.n;
@@ -487,10 +531,11 @@ export function mount(ctx, { el, sfx }) {
           sfx.buzz(); sfx.thud();
           shake = 0.6; wobble = 1; kick = -4;
           flash(vigRed);
-          pop(s.hitType === 'gap' ? 'INTO THE CREVASSE!' : 'OUCH!', 'bad');
+          pop(s.hitType === 'gap' ? 'INTO THE CREVASSE!' : s.hitType === 'train' ? 'TRAIN!' : 'OUCH!', 'bad');
           burst(px, 1, s.z, 16, iceCol, 4, s.v * 60 * 0.5);
           break;
         case 'bounce': puff(s, 16, 3); break;
+        case 'horn': sfx.tone(233, { dur: 0.7, type: 'sawtooth', vol: 0.035 }); sfx.tone(294, { dur: 0.7, type: 'sawtooth', vol: 0.03 }); break;
         case 'crash': sfx.boom(); shake = 1; crashT = 0; big('WIPEOUT!', 'bad'); puff(s, 40, 4); break;
         case 'shield': sfx.goldChime(); shake = 0.35; pop('SHIELD SAVED YOU!', 'gold'); burst(px, 1, s.z + 1.2, 28, iceCol, 6, s.v * 60 * 0.6); break;
         case 'drop':
@@ -519,22 +564,168 @@ export function mount(ctx, { el, sfx }) {
     }
   }
 
+  // ------------------------------------------------ the trains: chunky little tank engines in voxels
+  // Each CAR_L of a train is one engine with a yeti face on its smokebox (Lofi's blue face in
+  // a ring of white fur, sleepy eyes, a small smile), a boiler and side tanks whose tops make
+  // the roof Lofi runs along, a cab and a coal bunker. Engines rolling in face the camera;
+  // parked ones face away, so you meet their bunkers, tail lamps and the ramps up their backs.
+  const ENG = CAR_L - 0.4;
+  function tankEngine(x, zf, liv, facing, id, rear = !facing) {
+    // dz runs from the face (0) to the bunker (ENG); Z turns it into the scene's z
+    const Z = facing ? (dz) => zf - dz : (dz) => zf - ENG + dz, out = facing ? 1 : -1;
+    const V = (col, px, py, dz, sx, sy, sz) => addc(P.vox, col, x + px, py, Z(dz), sx, sy, sz);
+    const L = (col, px, py, dz, sx, sy, sz) => addc(P.gbox, col, x + px, py, Z(dz), sx, sy, sz);
+    V(REDW, 0, 0.8, 0.15, 2.0, 0.32, 0.3); // buffer beam and buffers
+    for (const sx of [-0.7, 0.7]) V(BLACK, sx, 0.8, -0.05, 0.22, 0.22, 0.2);
+    if (facing) for (const sx of [-0.45, 0.45]) L(HEAD, sx, 1.08, 0.08, 0.18, 0.18, 0.08); // lamps
+    V(BLACK, 0, 1.85, 0.9, 1.6, 1.6, 0.7); // smokebox
+    // the face
+    V(WHITE, 0, 1.88, 0.52, 1.5, 1.44, 0.06);
+    V(FACE, 0, 1.82, 0.47, 1.08, 0.98, 0.06);
+    for (const sx of [-0.27, 0.27]) {
+      V(WHITE, sx, 1.98, 0.42, 0.3, 0.16, 0.04); // eyes, half shut
+      V(BLACK, sx + 0.04, 1.97, 0.38, 0.11, 0.11, 0.04);
+      V(FACE2, sx, 2.07, 0.415, 0.34, 0.07, 0.05); // lids
+    }
+    V(FACE2, 0, 1.6, 0.42, 0.5, 0.07, 0.04); // a small smile
+    V(FACE2, -0.27, 1.64, 0.42, 0.08, 0.07, 0.04); V(FACE2, 0.27, 1.64, 0.42, 0.08, 0.07, 0.04);
+    V(liv[0], 0, 1.85, 2.9, 1.5, 1.5, 3.3); // boiler: its top is the roof
+    for (const sx of [-0.78, 0.78]) {
+      V(liv[0], sx, 1.62, 3.05, 0.44, 1.36, 2.9); // side tanks
+      V(liv[1], sx * 0.81, 1.05, 3.05, 0.5, 0.08, 2.96); // lining, standing proud of the tank
+      V(liv[1], sx * 0.81, 2.2, 3.05, 0.5, 0.08, 2.96);
+    }
+    V(BLACK, 0, 2.78, 0.9, 0.46, 0.4, 0.46); // chimney
+    V(BLACK, 0, 2.98, 0.9, 0.6, 0.1, 0.6);
+    V(BRASS, 0, 2.7, 2.7, 0.56, 0.22, 0.6); // dome
+    V(liv[0], 0, 1.5, 5.55, 1.96, 2.0, 2.1); // cab
+    V(IRON, 0, 2.55, 5.55, 2.1, 0.1, 2.3); // its roof, level with the boiler top
+    for (const sx of [-0.45, 0.45]) L((id % 2) ? WARM : WARM2, sx, 2.05, 4.48, 0.42, 0.42, 0.04);
+    for (const sx of [-1, 1]) L(WARM, sx * 0.99, 2.0, 5.55, 0.04, 0.5, 0.8);
+    V(liv[0], 0, 1.3, 6.85, 1.84, 1.3, 0.7); // bunker
+    V(COAL, 0, 2.0, 6.85, 1.6, 0.14, 0.6);
+    V(liv[1], 0, 1.05, 6.85, 1.88, 0.08, 0.72);
+    if (rear) { // the back you meet: tail lamps and buffers
+      for (const sx of [-0.6, 0.6]) { L(RED_L, sx, 1.12, ENG + 0.02, 0.18, 0.18, 0.06); V(BLACK, sx, 0.78, ENG + 0.1, 0.22, 0.22, 0.2); }
+      V(REDW, 0, 0.78, ENG - 0.05, 1.96, 0.3, 0.2);
+    }
+    V(BLACK, 0, 0.55, 3.6, 1.7, 0.42, ENG - 0.4); // frame
+    for (const sx of [-1, 1]) {
+      for (const dz of [1.9, 3.15, 4.4]) V(REDW, sx * 0.9, 0.6, dz, 0.16, 1.0, 1.0); // wheels
+      V(BRASS, sx * 1.0, 0.6, 3.15, 0.06, 0.1, 2.6); // rods
+    }
+    void out;
+  }
+  // the rest of the rolling stock, each CAR_L long with its top near TRAIN_H so the roofs
+  // stay runnable: coaches, box vans, clean-water tank wagons, open trucks heaped with
+  // presents or coal, and the brake van that ends a train
+  const WL = CAR_L - 0.4;
+  const PLANKS = [C(0x8a4a2a), C(0x5a6a3a), C(0xa8703a)], COACH = [C(0x7a1c28), C(0x1f5a3a), C(0x1f5fc0)], TANKC = [C(0x9fd8f8), C(0xeef4fa)];
+  const GIFT = [C(0xe0283a), C(0x2aa860), C(0xffd25a), C(0x7a4ae0), C(0x2f8fe8)];
+  const W = (col, x, y, z, sx, sy, sz) => addc(P.vox, col, x, y, z, sx, sy, sz);
+  function underframe(x, zf) {
+    W(BLACK, x, 0.45, zf - WL / 2, 1.7, 0.36, WL - 0.4);
+    for (const dz of [1.0, WL - 1.0]) W(IRON, x, 0.28, zf - dz, 2.0, 0.42, 1.1); // bogies
+    for (const z of [zf + 0.05, zf - WL - 0.05]) for (const sx of [-0.65, 0.65]) W(BLACK, x + sx, 0.62, z, 0.22, 0.22, 0.2); // buffers
+  }
+  function tailLamps(x, z) { for (const sx of [-0.6, 0.6]) addc(P.gbox, RED_L, x + sx, 1.1, z, 0.18, 0.18, 0.06); }
+  function coach(x, zf, id) {
+    const c = COACH[id % 3], zc = zf - WL / 2;
+    underframe(x, zf);
+    W(c, x, 1.55, zc, 1.9, 1.9, WL); W(IRON, x, 2.55, zc, 2.0, 0.1, WL + 0.1); W(SNOWC, x, 2.62, zc - 0.3, 1.55, 0.05, WL - 1.4);
+    W(BRASS, x, 1.0, zc, 2.0, 0.1, WL + 0.06);
+    for (let j = 0; j < 5; j++) { const z = zf - 0.9 - j * ((WL - 1.8) / 4); for (const sx of [-0.975, 0.975]) addc(P.gbox, (id + j) % 3 ? WARM : WARM2, x + sx, 1.75, z, 0.04, 0.55, 0.78); }
+  }
+  function van(x, zf, id) {
+    const c = PLANKS[id % 3], zc = zf - WL / 2;
+    underframe(x, zf);
+    W(c, x, 1.55, zc, 1.9, 1.9, WL); W(IRON, x, 2.55, zc, 2.0, 0.1, WL + 0.1); W(SNOWC, x, 2.62, zc, 1.6, 0.05, WL - 0.8);
+    for (const sx of [-1, 1]) {
+      for (const dz of [0.4, 1.6, WL - 1.6, WL - 0.4]) W(BLACK, x + sx * 0.98, 1.55, zf - dz, 0.08, 1.86, 0.1); // strapping
+      W(DOOR, x + sx * 0.98, 1.5, zc, 0.08, 1.6, 1.8); // the sliding door
+      W(BRASS, x + sx * 1.03, 1.5, zc + 0.75, 0.05, 0.1, 0.1);
+    }
+  }
+  function tanker(x, zf, id) {
+    const c = TANKC[id % 2], zc = zf - WL / 2;
+    underframe(x, zf);
+    W(BLACK, x, 0.75, zc, 1.8, 0.16, WL - 0.2); // the deck
+    W(c, x, 1.75, zc, 1.8, 1.3, WL - 0.7); W(c, x, 1.75, zc, 1.3, 1.8, WL - 0.7); // a round-ish barrel
+    W(c, x, 1.75, zc, 1.62, 1.62, WL - 0.5);
+    for (const dz of [0.8, WL / 2, WL - 0.8]) W(IRON, x, 1.75, zf - dz, 1.92, 1.92, 0.1); // bands
+    W(C(0x2f8fe8), x, 1.75, zc, 1.9, 0.34, 2.4); // a Sui-blue water stripe
+    W(IRON, x, 2.7, zc, 0.6, 0.16, 0.6); // the filler
+  }
+  function truck(x, zf, id) {
+    const zc = zf - WL / 2, gifts = id % 2 === 0;
+    underframe(x, zf);
+    W(PLANKS[(id + 1) % 3], x, 0.8, zc, 1.9, 0.14, WL); // floor
+    for (const sx of [-0.92, 0.92]) W(PLANKS[(id + 1) % 3], x + sx, 1.35, zc, 0.12, 1.0, WL);
+    for (const dz of [0.06, WL - 0.06]) W(PLANKS[(id + 1) % 3], x, 1.35, zf - dz, 1.9, 1.0, 0.12);
+    if (gifts) { // a heap of Christmas presents
+      for (let k = 0; k < 14; k++) {
+        const h = ((id * 13 + k * 7) % 5) * 0.12, row = k % 2, col = Math.floor(k / 2);
+        const sz = 0.7 + h * 0.4, y = 1.25 + sz / 2 + (row ? 0.35 : 0) + h;
+        W(GIFT[(id + k) % 5], x + (row ? 0.35 : -0.35), Math.min(y, 2.6 - sz / 2), zf - 0.6 - col * ((WL - 1.2) / 6), sz, sz, sz);
+        W(WHITE, x + (row ? 0.35 : -0.35), Math.min(y, 2.6 - sz / 2) + sz / 2, zf - 0.6 - col * ((WL - 1.2) / 6), sz * 0.25, 0.06, sz + 0.02);
+      }
+    } else { // coal, heaped
+      W(COAL, x, 1.95, zc, 1.72, 0.7, WL - 0.3); W(COAL, x, 2.4, zc, 1.3, 0.3, WL - 1.2); W(SNOWC, x, 2.56, zc, 0.9, 0.06, WL - 2.4);
+    }
+  }
+  function brakeVan(x, zf, lampNear) {
+    const zc = zf - WL / 2, red = C(0xa8283a);
+    underframe(x, zf);
+    W(BLACK, x, 0.75, zc, 1.9, 0.16, WL);
+    W(red, x, 1.55, zc, 1.9, 1.7, WL - 2.4); // the van between two verandas
+    W(IRON, x, 2.55, zc, 2.0, 0.1, WL + 0.1); W(SNOWC, x, 2.62, zc, 1.5, 0.05, WL - 1.0);
+    for (const dz of [0.15, WL - 0.15]) for (const sx of [-0.9, 0.9]) W(IRON, x + sx, 1.6, zf - dz, 0.1, 1.8, 0.1); // veranda posts
+    for (const sx of [-0.96, 0.96]) addc(P.gbox, WARM, x + sx, 1.75, zc, 0.04, 0.5, 0.7);
+    W(BLACK, x + 0.5, 2.8, zc - 0.8, 0.2, 0.4, 0.2); // its stove chimney
+    tailLamps(x, lampNear ? zf + 0.03 : zf - WL - 0.03);
+  }
+  const WAGONS = [coach, van, tanker, truck];
+  const PARKED = [coach, coach, van, coach, tanker, truck]; // mostly passenger coaches
+  // a train: rolling in, an engine leads the wagons with a brake van on the end;
+  // parked, it's wagons only, tail lamps on the end you meet
+  function train(o, near, len) {
+    const liv = LIVERY[o.id % LIVERY.length], n = Math.max(1, Math.round(len / CAR_L));
+    for (let i = 0; i < n; i++) {
+      const zf = near - i * CAR_L, id = o.id * 7 + i * 3;
+      if (o.vz) { // rolling in: the engine faces you, the brake van brings up the rear
+        if (i === 0) tankEngine(o.x, zf, liv, true, id);
+        else if (i === n - 1 && n >= 3) brakeVan(o.x, zf, false);
+        else WAGONS[id % 4](o.x, zf, id);
+      } else {
+        PARKED[(o.id + i) % PARKED.length](o.x, zf, id);
+        if (i === 0) tailLamps(o.x, zf + 0.03);
+      }
+    }
+  }
+
   // ------------------------------------------------ drawing the run
-  function drawTrack(s, vz, t, px, py) {
+  function drawTrack(s, vz, t, px, py, a = 1) {
     for (let i = 0; i < PL.length; i++) PL[i].userData.n = 0;
     for (let i = 0; i < s.obs.length; i++) {
       const o = s.obs[i];
       if (o.broke) continue;
-      const near = vz - o.z0, far = vz - o.z1, zc = (near + far) / 2, len = o.z1 - o.z0;
+      const lag = o.rolling ? -o.vz * (1 - a) : 0; // a rolling train, drawn between steps like Lofi
+      const near = vz - o.z0 - lag, far = vz - o.z1 - lag, zc = (near + far) / 2, len = o.z1 - o.z0;
       if (far > 12 || near < -200) continue;
       switch (o.t) {
-        case 'block':
-          add(P.ice, o.x, BLOCK_H / 2, zc, 1.8, BLOCK_H, BLOCK_D);
-          add(P.snow, o.x, BLOCK_H + 0.07, zc, 1.9, 0.14, BLOCK_D + 0.1);
-          addc(P.gcry, CYAN, o.x + 0.45, BLOCK_H + 0.3, zc, 0.16, 0.45, 0.16, 0, o.id, 0.3);
-          addc(P.gcry, PURPLE, o.x - 0.5, BLOCK_H + 0.2, zc + 0.2, 0.11, 0.3, 0.11, 0.2, o.id * 2, -0.4);
-          addc(P.gbox, CYAN, o.x, 0.05, near + 0.03, 1.84, 0.08, 0.06);
+        case 'train':
+          if (far > 12 || near < -200) break;
+          train(o, near, len);
           break;
+        case 'block': { // a low barrier: jump it
+          for (const sx of [-0.82, 0.82]) addc(P.vox, IRON, o.x + sx, BLOCK_H / 2, zc, 0.14, BLOCK_H, 0.14);
+          for (let j = 0; j < 4; j++) addc(P.vox, j % 2 ? WHITE : REDW, o.x - 0.675 + j * 0.45, BLOCK_H - 0.3, zc, 0.45, 0.42, 0.12);
+          for (const sx of [-0.82, 0.82]) addc(P.vox, IRON, o.x + sx, 0.06, zc, 0.5, 0.12, BLOCK_D * 0.8);
+          addc(P.gbox, RED_L, o.x - 0.82, BLOCK_H + 0.08, zc, 0.16, 0.16, 0.16);
+          addc(P.gbox, RED_L, o.x + 0.82, BLOCK_H + 0.08, zc, 0.16, 0.16, 0.16);
+          add(P.snow, o.x, BLOCK_H - 0.06, zc, 1.8, 0.06, 0.14);
+          break;
+        }
         case 'wall':
           add(P.wall, o.x, WALL_H / 2, zc, 1.9, WALL_H, len);
           add(P.snow, o.x, WALL_H + 0.12, zc, 2.0, 0.24, len + 0.1);
@@ -552,18 +743,15 @@ export function mount(ctx, { el, sfx }) {
           add(P.tuft, 0.5, LOG_H + 0.24, zc + 0.1, 0.5, 0.55, 0.5, 0, 1.1, 0);
           add(P.tuft, 2.9, LOG_H + 0.2, zc - 0.05, 0.6, 0.45, 0.6, 0, 2.0, 0);
           break;
-        case 'arch': {
-          const full = o.lane < 0, w = full ? 8.6 : 2.2, x = o.x, ph = ARCH_Y + 0.6;
-          add(P.arch, x, ARCH_Y + 0.3, zc, w, 0.6, ARCH_D);
-          add(P.arch, x - w / 2 + (full ? 0.35 : 0.12), ph / 2, zc, full ? 0.7 : 0.24, ph, ARCH_D * 0.8);
-          add(P.arch, x + w / 2 - (full ? 0.35 : 0.12), ph / 2, zc, full ? 0.7 : 0.24, ph, ARCH_D * 0.8);
-          add(P.snow, x, ARCH_Y + 0.66, zc, w + 0.1, 0.14, ARCH_D + 0.05);
-          const nI = full ? 10 : 3;
-          for (let j = 0; j < nI; j++) {
-            const l = 0.08 + ((o.id * 7 + j * 13) % 5) * 0.025;
-            add(P.icicle, x - w / 2 + (j + 0.5) * (w / nI), ARCH_Y - l / 2, zc + (j % 2 ? 0.25 : -0.25), 0.2, l, 0.2);
+        case 'arch': { // a high barrier: duck under its striped beam
+          const full = o.lane < 0, w = full ? 8.6 : 2.0, x = o.x, ph = ARCH_Y + 0.75;
+          for (const sx of [-1, 1]) {
+            addc(P.vox, IRON, x + sx * (w / 2 - 0.1), ph / 2, zc, 0.2, ph, 0.2);
+            addc(P.gbox, RED_L, x + sx * (w / 2 - 0.1), ph + 0.12, zc, 0.2, 0.2, 0.2);
           }
-          addc(P.gbox, PINK, x, ARCH_Y + 0.02, near - 0.02, w - 0.3, 0.06, 0.08);
+          const nS = full ? 14 : 4;
+          for (let j = 0; j < nS; j++) addc(P.vox, j % 2 ? BLACK : YEL, x - w / 2 + (j + 0.5) * (w / nS), ARCH_Y + 0.25, zc, w / nS, 0.36, 0.2);
+          add(P.snow, x, ARCH_Y + 0.46, zc, w, 0.07, 0.24);
           break;
         }
         case 'gap':
@@ -577,6 +765,11 @@ export function mount(ctx, { el, sfx }) {
           }
           break;
         case 'ramp': {
+          if (o.h > 1.5) { // the wooden ramp up the back of a parked train
+            add(P.wood, o.x, 0, near, 1.9, o.h, len);
+            for (let j = 1; j < 5; j++) addc(P.vox, BRASS, o.x, o.h * (j / 5) + 0.02, near - len * (j / 5), 1.7, 0.04, 0.12, Math.atan2(o.h, len), 0, 0);
+            break;
+          }
           add(P.ramp, o.x, 0, near, 1.9, o.h, len);
           const ang = Math.atan2(o.h, len);
           addc(P.gbox, CYAN, o.x, o.h * 0.4 + 0.03, near - len * 0.4, 1.4, 0.03, 0.14, ang, 0, 0);
@@ -590,6 +783,32 @@ export function mount(ctx, { el, sfx }) {
           for (let d = 0.6; d < len; d += 3) add(P.steel, o.x, (o.h - 0.1) / 2, near - d, 0.09, o.h - 0.1, 0.09);
           break;
       }
+    }
+    // the run starts at the mouth of a dark stone tunnel: the depot is just outside it, the
+    // conductor comes out of it, and the camera starts inside it looking out
+    if (vz < 70) {
+      const mouth = vz + 3, deep = 44, zc = mouth + deep / 2;
+      addc(P.vox, STONE_D, -4.4, 2.9, zc, 0.9, 5.8, deep); addc(P.vox, STONE_D, 4.4, 2.9, zc, 0.9, 5.8, deep);
+      addc(P.vox, STONE_D, 0, 6.0, zc, 9.8, 0.6, deep);
+      addc(P.vox, TUNNEL, 0, 5.62, zc, 8.0, 0.12, deep); // the dark of the vault
+      for (const sx of [-1, 1]) {
+        addc(P.vox, STONE, sx * 4.75, 3.3, mouth - 0.3, 1.5, 6.6, 1.2); // the portal's piers
+        for (let k = 0; k < 6; k++) addc(P.gbox, WARM2, sx * 3.92, 3.6, mouth + 3 + k * 6.5, 0.12, 0.34, 0.5); // lamps inside
+        addc(P.gbox, WARM, sx * 4.75, 4.6, mouth - 0.95, 0.34, 0.42, 0.12);
+      }
+      addc(P.vox, STONE, 0, 6.65, mouth - 0.3, 11.0, 1.4, 1.3); // lintel
+      addc(P.vox, STONE_K, 0, 6.65, mouth - 0.98, 1.2, 1.5, 0.1); // keystone
+      addc(P.vox, SNOWC, 0, 7.42, mouth - 0.3, 11.2, 0.22, 1.5);
+      addc(P.vox, STONE_D, 0, 9.2, mouth + 4, 16, 4, 8); // the hill it cuts through
+      addc(P.vox, SNOWC, 0, 11.3, mouth + 4, 16.4, 0.3, 8.4);
+    }
+    // the depot at the start of the line: a parked carriage beside Lofi, with the Christmas
+    // lights he was hanging along it when the conductor caught him
+    if (vz < 40) {
+      const zf = vz + 4.2;
+      coach(-LANE, zf, 0);
+      tailLamps(-LANE, zf + 0.03);
+      for (let k = 0; k < hung; k++) addc(P.gbox, BULBS[k % 4], -LANE + 0.99, 2.3 - Math.sin(((k % 5) / 5) * Math.PI) * 0.14, zf - 0.6 - k * 0.42, 0.1, 0.13, 0.1);
     }
     // the drops, spinning; with the magnet on, the near ones swoop in toward Lofi
     let nm = 0, ng = 0;
@@ -622,14 +841,16 @@ export function mount(ctx, { el, sfx }) {
 
   // ------------------------------------------------ camera and rider state
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), chasePos = new THREE.Vector3(), chaseLook = new THREE.Vector3(), showPos = new THREE.Vector3(), showLook = new THREE.Vector3();
-  let chaseX = 0, blend = 0, crane = 0, leanZ = 0, pitch = 0, crouch = 0.94, spinY = 0, lastTick = -1, stepAt = 0, startT = -1, emitAcc = 0, sparkAcc = 0, lastPhase = '';
+  let chaseX = 0, camY = 0, blend = 0, crane = 0, leanZ = 0, pitch = 0, crouch = 0.94, spinY = 0, startT = -1, emitAcc = 0, sparkAcc = 0, lastPhase = '';
   const ease = (k) => k * k * (3 - 2 * k);
 
-  function update(dt, t, s, phase) {
-    if (s.tick !== lastTick) { lastTick = s.tick; stepAt = t; }
+  function update(dt, t, s, phase, a = 1) {
+    // draw between the last two fixed steps (a is how far into the next one this frame is),
+    // so the run glides at 60, 120 or 144 Hz alike
     const playing = phase === 'play' && !s.done;
-    const vz = s.z + (playing ? s.v * Math.min(1, (t - stepAt) * 60) : 0);
-    const px = (s.lx - 1) * LANE, py = s.y;
+    const k = playing ? a : 1;
+    const vz = s.zPrev + (s.z - s.zPrev) * k;
+    const px = (s.lxPrev + (s.lx - s.lxPrev) * k - 1) * LANE, py = s.yPrev + (s.y - s.yPrev) * k;
     const speedK = Math.max(0, Math.min(1, (s.v - V0) / (V1 - V0)));
     sky.aurora.material.uniforms.uT.value = t;
 
@@ -640,10 +861,10 @@ export function mount(ctx, { el, sfx }) {
       c.g.position.z = vz - c.start;
     }
     snowTex.offset.y = (vz / 4) % 1;
-    dashG.position.z = vz % 5;
+    dashG.position.z = vz % SL_DZ;
     village.visible = D_END - vz < 260;
     if (village.visible) village.position.z = vz - D_END;
-    drawTrack(s, vz, t, px, py);
+    drawTrack(s, vz, t, px, py, k);
 
     // ---- Lofi: lean into lane changes, crouch to duck, spin off ramps, boardslide rails
     rider.position.set(px, py, 0);
@@ -675,6 +896,17 @@ export function mount(ctx, { el, sfx }) {
       spinY += (goal - spinY) * Math.min(1, dt * 14);
     }
     spin.rotation.y = spinY;
+    // at the depot: hanging lights (the title), then caught, a jump, and off on the board
+    if (phase === 'intro' || phase === 'opening') {
+      const ot = phase === 'opening' ? openT : 0;
+      const toCar = -Math.PI / 2 - 0.6 - STANCE, toConductor = -STANCE, ride = 0; // to the carriage, turned three-quarters to the camera
+      let yaw = toCar;
+      if (ot > 1.3) yaw = lerpA(toCar, toConductor, (ot - 1.3) / 0.35);
+      if (ot > 2.0) yaw = lerpA(toConductor, ride, (ot - 2.0) / 0.4);
+      spin.rotation.y = yaw;
+      lean.rotation.set(0, 0, ot > 2.3 ? Math.sin(ot * 9) * 0.04 : 0);
+      body.position.y = 0.13 + (ot < 1.3 ? Math.abs(Math.sin(t * 3)) * 0.05 : 0) + (ot > 1.3 && ot < 1.75 ? Math.sin(((ot - 1.3) / 0.45) * Math.PI) * 0.45 : 0);
+    }
     for (const d of deckParts) d.material = s.gold > 0 ? goldMat : boardMat;
     rider.visible = !(s.inv > 0 && !s.dead && Math.floor(t * 18) % 2 === 0);
     bubble.visible = s.shield && s.gold > 0;
@@ -683,7 +915,7 @@ export function mount(ctx, { el, sfx }) {
     field.visible = s.magnet > 0;
     field.rotation.y = t * 3;
     field.scale.setScalar(1 + Math.sin(t * 8) * 0.06);
-    const gh = s.gk === 3 ? -1 : s.air ? s.gh : py;
+    const gh = s.gk === 3 ? -1 : s.air ? s.gh : py; // on a roof the shadow sits on the roof
     shadow.visible = gh >= 0;
     shadow.position.set(px, gh + 0.03, 0);
     const lift = Math.max(0, py - Math.max(0, gh));
@@ -703,8 +935,19 @@ export function mount(ctx, { el, sfx }) {
       sparkAcc += dt * 50;
       while (sparkAcc >= 1) { sparkAcc -= 1; emit(spark, px + (Math.random() - 0.5) * 0.2, py + 0.05, vz + 0.4, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, s.v * 60 * 0.5, 0.25 + Math.random() * 0.25, Math.random() < 0.5 ? iceCol : goldCol); }
     }
+    // steam from the stacks of the engines rolling in
+    steamAcc += dt * 24;
+    while (steamAcc >= 1) {
+      steamAcc -= 1;
+      for (let i = 0; i < s.obs.length; i++) {
+        const o = s.obs[i];
+        if (!o.vz || o.z0 - vz > 120 || o.z1 < vz - 10) continue;
+        emit(steam, o.x + (Math.random() - 0.5) * 0.3, 3.1, o.z0 + 0.9, (Math.random() - 0.5) * 0.6, 1.2 + Math.random() * 0.8, (o.rolling ? o.vz * 60 : 0) + 1 + Math.random(), 1.4 + Math.random() * 0.8, steamCol);
+      }
+    }
     stepParticles(spray, dt, vz);
     stepParticles(spark, dt, vz);
+    stepParticles(steam, dt, vz);
     const flow = playing || (phase === 'result' && !s.dead) ? s.v * 60 : 0;
     for (let i = 0; i < SNOW; i++) {
       const j = i * 3;
@@ -734,18 +977,46 @@ export function mount(ctx, { el, sfx }) {
 
     // ---- camera: in front of Lofi on the title and the result, behind him while he rides
     // (after reaching the village the camera stays behind and cranes up over the square instead)
-    if (phase !== lastPhase) { lastPhase = phase; if (phase === 'intro') blend = 0; }
+    if (phase !== lastPhase) {
+      if (lastPhase === 'opening' && phase === 'play') { blend = 1; startT = 0.8; } // straight on to GO!
+      lastPhase = phase;
+      if (phase === 'intro') blend = 0;
+    }
+    if (phase === 'intro') hung = Math.floor((t * 1.6) % 14); // the lights going up, one by one
+    if (phase === 'opening') {
+      const was = openT;
+      openT += dt;
+      const at = (x) => was < x && openT >= x;
+      if (at(0.95)) { sfx.tone(2200, { dur: 0.35, type: 'square', vol: 0.045, slide: 1.05 }); sfx.tone(2600, { dur: 0.35, type: 'square', vol: 0.03, slide: 1.05 }); }
+      if (at(1.05)) pop('HEY! THAT\'S MY TRAIN!', 'bad big');
+      if (at(1.45)) { sfx.tone(2200, { dur: 0.5, type: 'square', vol: 0.045, slide: 0.9 }); squash = 0.35; }
+      if (at(2.15)) { big('RUN!', 'go'); sfx.whoosh(); puff(s, 14, 2); }
+      if (at(3.7)) big('');
+    }
+    // the conductor: walks in, whistles, gives chase, then falls behind once the run starts
+    const showConductor = phase === 'opening' || (phase === 'play' && vz < 30);
+    conductor.visible = showConductor;
+    if (showConductor) {
+      const ot = phase === 'opening' ? openT : OPEN;
+      if (phase === 'play') chaseRun -= dt * 4; // he can't keep up: the line pulls away from him
+      else chaseRun = 0;
+      const local = ot < 1.2 ? lerpA(10, 4.6, ot / 1.2) : ot < 2.0 ? 4.6 : lerpA(4.6, 2.4, (ot - 2.0) / 2.4);
+      const running = ot < 1.2 || ot > 2.0;
+      conductor.position.set(lerpA(0.95, 1.9, (ot - 2.0) / 1.5), running ? Math.abs(Math.sin(t * 11)) * 0.12 : 0, local + vz - chaseRun);
+      conductor.rotation.z = running ? Math.sin(t * 11) * 0.06 : Math.sin(t * 20) * 0.03 * (ot > 0.9 && ot < 1.6 ? 1 : 0);
+    }
     const overVillage = phase === 'result' && s.finished;
     blend = Math.max(0, Math.min(1, blend + ((phase === 'play' && !s.done) || overVillage ? dt * 1.4 : -dt * 0.6)));
     crane = overVillage ? Math.min(1, crane + dt * 0.35) : Math.max(0, crane - dt);
     const cr = ease(crane);
     chaseX += (px * 0.55 - chaseX) * Math.min(1, dt * 5);
-    chasePos.set(chaseX, 3.7 + py * 0.45 + cr * 4.5, 7.2 + cr * 4);
-    chaseLook.set(chaseX * 1.15, 1.25 + py * 0.55, -11 - cr * 14);
+    camY += (py - camY) * Math.min(1, dt * 6);
+    chasePos.set(chaseX, 3.7 + camY * 0.6 + cr * 4.5, 7.2 + cr * 4);
+    chaseLook.set(chaseX * 1.15, 1.25 + camY * 0.7, -11 - cr * 14);
     // the showcase: in front of Lofi, a little to his right, looking at him from above his head
     // so the title over the middle of the screen clears him
-    const a = 0.9 + Math.sin(t * 0.22) * 0.3;
-    showPos.set(px + Math.sin(a) * 5.4, 2.2 + py * 0.6, -Math.cos(a) * 5.4);
+    const orb = 0.9 + Math.sin(t * 0.22) * 0.3;
+    showPos.set(px + Math.sin(orb) * 5.4, 2.2 + py * 0.6, -Math.cos(orb) * 5.4);
     showLook.set(px, 1.75 + py * 0.6, 0);
     const e = ease(blend);
     camPos.lerpVectors(showPos, chasePos, e);
@@ -753,6 +1024,15 @@ export function mount(ctx, { el, sfx }) {
     shake = Math.max(0, shake - dt * 1.5);
     const sh = shake * shake * 0.35;
     camera.position.set(camPos.x + (Math.random() - 0.5) * sh, camPos.y + (Math.random() - 0.5) * sh, camPos.z);
+    if (phase === 'opening') {
+      // in front of Lofi at the carriage, round to see the conductor, then a swing round behind him
+      const k = (openT - 2.1) / (OPEN - 2.1), e2 = k <= 0 ? 0 : ease(Math.min(1, k));
+      const a = 0.42 + (Math.PI - 0.42) * e2, r = 4.4 + (7.2 - 4.4) * e2;
+      camera.position.set(Math.sin(a) * r, 2.0 + 1.7 * e2, -Math.cos(a) * r);
+      const lookC = openT < 0.8 ? 0 : openT < 1.9 ? Math.min(1, (openT - 0.8) / 0.4) : Math.max(0, 1 - (openT - 1.9) / 0.4);
+      camLook.set(lerpA(-0.4, 0.4, lookC), 1.4 + 0.1 * lookC, lerpA(0.4, 4.0, lookC));
+      camLook.lerp(chaseLook, e2);
+    }
     camera.lookAt(camLook);
     kick += (0 - kick) * Math.min(1, dt * 2.5);
     camera.fov = 58 + speedK * 10 * e + kick;
@@ -774,9 +1054,10 @@ export function mount(ctx, { el, sfx }) {
   let lastGo = 0;
   return {
     scene, camera,
+    preroll() { openT = 0; chaseRun = 0; startT = -1; return OPEN; },
     intro() {
       big('SUI SURFERS', 'title');
-      tag('Dash, grind, collect the drops!');
+      tag('Ride the rails, run the roofs, collect the drops!');
       setHint('intro');
     },
     start(s) {
@@ -785,11 +1066,13 @@ export function mount(ctx, { el, sfx }) {
       popsEl.innerHTML = '';
       clearParticles(spray);
       clearParticles(spark);
+      clearParticles(steam);
       resetCanyon();
       Object.assign(shown, { drops: -1, hearts: -1, mag: -1, gold: -1, prog: -1, left: -1, shield: null });
-      shake = 0; kick = 0; wobble = 0; squash = 0; crashT = -1; chain = 0; spinY = 0; pitch = 0; leanZ = 0; blend = 0; crane = 0; chaseX = 0;
+      shake = 0; kick = 0; wobble = 0; squash = 0; crashT = -1; chain = 0; spinY = 0; pitch = 0; leanZ = 0; blend = 0; crane = 0; chaseX = 0; camY = 0;
       lastGo = Math.floor(Math.random() * SAY_GO.length);
       startT = 0;
+      hung = 13; // every light is up by the time he's caught
       hud(s);
     },
     event,

@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { meshGrid, writeGLB } from './voxel.mjs';
-import { buildAnchor, buildLofi, buildNpc, buildSanta, LOFI_RES } from './lofi.mjs';
+import { buildAnchor, buildGuardian, buildLofiTagged, buildNpc, buildSanta, LOFI_RES } from './lofi.mjs';
 import { buildHabitat, CLIFF_VOXEL, HABITAT_VOXEL } from './habitat.mjs';
 import { buildWheel, WHEEL_VOXEL } from './wheel.mjs';
 import { buildWalrus } from './walrus.mjs';
@@ -26,18 +26,25 @@ const save = (file, meshes) => {
 const only = process.argv[2];
 
 if (!only || only === 'lofi') {
-  const lofi = buildLofi();
+  // vertex alpha tags fur, body, legs and face, so the game can dress him as a Mystic Yeti
+  const lofi = buildLofiTagged();
   console.log(`lofi voxels: ${lofi.size}`);
   save('lofi.glb', [{ name: 'Lofi', mesh: meshGrid(lofi, { scale: VOXEL / LOFI_RES, cavity: 6, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.8 } }]);
   // a lighter copy for when the camera is more than a few metres away
   const FAR_RES = 0.7;
-  save('lofi_far.glb', [{ name: 'Lofi', mesh: meshGrid(buildLofi(FAR_RES), { scale: VOXEL / FAR_RES, cavity: 4, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.8 } }]);
+  save('lofi_far.glb', [{ name: 'Lofi', mesh: meshGrid(buildLofiTagged(FAR_RES), { scale: VOXEL / FAR_RES, cavity: 4, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.8 } }]);
 }
 
 if (!only || only === 'santa') {
   // the plaza statue: shown 3x life size, so a medium resolution is plenty
   const SANTA_RES = 1;
   save('lofi_santa.glb', [{ name: 'SantaLofi', mesh: meshGrid(buildSanta(SANTA_RES), { scale: VOXEL / SANTA_RES, cavity: 6, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.7 } }]);
+}
+
+if (!only || only === 'guardian') {
+  // the Guardian Lofi statue in the Lofi Big Top (shown at 1.6x)
+  const RES = 1;
+  save('lofi_guardian.glb', [{ name: 'GuardianLofi', mesh: meshGrid(buildGuardian(RES), { scale: VOXEL / RES, cavity: 6, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE }), material: { roughness: 0.5 } }]);
 }
 
 if (!only || only === 'anchor') {

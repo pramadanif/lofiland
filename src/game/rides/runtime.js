@@ -11,6 +11,7 @@ import * as sfx from '../fun/audio.js';
 import D from '../../sui/deployment.json';
 
 const STEP = 1 / 60;
+const DIRECTOR = typeof location !== 'undefined' && new URLSearchParams(location.search).has('director'); // N: autopilot for recording
 const MODULES = {
   'walrus-fishing': () => import('./walrus/ride.js'),
   'cave-tycoon': () => import('./cave-tycoon/ride.js'),
@@ -60,6 +61,7 @@ export function createRideRuntime(ctx, fun) {
     await new Promise((r) => setTimeout(r, 380));
     st.ride = ride;
     st.game = loaded[id].game;
+    if (window.__dbg) window.__dbg.ride = st; // ?debug: tests can drive a ride (st.down) and read its state
     st.mod = loaded[id].mount(ctx, { el: $('rideHud'), sfx, fun, ride });
     Object.assign(st, { active: true, phase: 'intro', t: 0, acc: 0, down: 0, latch: 0, prev: 0, result: null });
     st.s = st.game.create(seeded(1));
@@ -85,9 +87,13 @@ export function createRideRuntime(ctx, fun) {
     st.seed = null;
     st.s = st.game.create(seeded(seed));
     st.rec = recorder();
+    if (st.autopilot) st.run = null; // an autopilot run is footage, not a score
     Object.assign(st, { ticks: 0, prev: 0, latch: 0, acc: 0, phase: 'play', t: 0 });
     $('rideResult').classList.add('hidden');
     st.mod.start?.(st.s);
+    // a ride can play an opening first (SUI Surfers' chase): the rules wait, nothing is recorded
+    const pre = st.mod.preroll?.() || 0;
+    if (pre > 0) Object.assign(st, { phase: 'opening', pre });
     sfx.tick(true);
   }
 
@@ -121,7 +127,7 @@ export function createRideRuntime(ctx, fun) {
     else delete runs[ride.id];
     st.result = { score, record, reward, best: Math.max(best, score) };
     if (score > 0) fun.onScore?.({ id: ride.id, name: ride.name, score, record });
-    if (record && score > 0) fun.share?.remember(`New best: ${score} at ${ride.title}`, `New best of ${score} at ${ride.title} in Lofi's Winter Den`);
+    if (record && score > 0) fun.share?.remember(`New best: ${score} at ${ride.title}`, `New best of ${score} at ${ride.title} in Lofiland`);
     fetchSeed(ride.id);
     renderResult();
     record ? sfx.fanfare() : sfx.chime();
@@ -162,6 +168,7 @@ export function createRideRuntime(ctx, fun) {
     if (e.code === 'Escape') { e.stopImmediatePropagation(); if (st.mod?.closePanel?.()) return; leave(); return; }
     if (e.code === 'KeyP' && st.phase === 'result') { e.stopImmediatePropagation(); if (!e.repeat) post(); return; }
     if (e.code === 'KeyF') { st.mod?.togglePanel?.(); e.stopImmediatePropagation(); return; }
+    if (e.code === 'KeyN' && DIRECTOR && !e.repeat) { st.autopilot = !st.autopilot; st.run = null; ctx.toast(st.ride.name, st.autopilot ? 'Autopilot on (this run can\'t be posted).' : 'Autopilot off.', 2); e.stopImmediatePropagation(); return; }
     const b = KEYS[e.code];
     if (b) { st.down |= b; if (!e.repeat) st.latch |= b; }
     if (!e.repeat && b === BTN.A && (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8))) { st.latch = 0; start(); }
@@ -197,12 +204,13 @@ export function createRideRuntime(ctx, fun) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     st.t += dt;
+    if (st.phase === 'opening' && (st.pre -= dt) <= 0) Object.assign(st, { phase: 'play', acc: 0, latch: 0, prev: 0 });
     if (st.phase === 'play') {
       st.acc += dt;
       let n = 0;
       while (st.acc >= STEP && n++ < 6) {
         st.acc -= STEP;
-        const held = st.down | st.latch;
+        const held = st.autopilot && st.game.demo ? st.game.demo(st.s) : st.down | st.latch;
         st.latch = 0;
         st.rec.push(held);
         st.ticks++;
@@ -212,7 +220,8 @@ export function createRideRuntime(ctx, fun) {
         if (st.game.over(st.s) || st.ticks >= st.game.maxTicks) { st.phase = 'result'; st.t = 0; finish(); break; }
       }
     }
-    st.mod.update(dt, now / 1000, st.s, st.phase);
+    // how far into the next fixed step this frame is, so a ride can draw between steps
+    st.mod.update(dt, now / 1000, st.s, st.phase, st.phase === 'play' ? Math.min(1, st.acc / STEP) : 1);
     setTop();
     ctx.renderPass.scene = st.mod.scene;
     ctx.renderPass.camera = st.mod.camera;

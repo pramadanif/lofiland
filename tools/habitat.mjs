@@ -1,4 +1,4 @@
-// The hand-built voxel pieces of Lofi's Winter Den: the terraced ice
+// The hand-built voxel pieces of Lofiland: the terraced ice
 // mountain in the north (with Lofi's cave in the middle), the rolling snow
 // hills that ring the park, and the community Christmas tree. The flat ground, the paths and every other
 // prop come from tools/layout.mjs and are drawn by the viewer.

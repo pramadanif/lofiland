@@ -14,7 +14,7 @@ export function mount(ctx, { el, sfx }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fd3f5);
   scene.fog = new THREE.Fog(0xcfe8f8, 60, 230);
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.4, 400);
   const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, ...o });
   const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
   const style = document.createElement('style');
@@ -262,7 +262,7 @@ export function mount(ctx, { el, sfx }) {
   }
   const me = buildKart('#e0283a');
   const rivals = RIVALS.map((r) => buildKart(r.color, r.color));
-  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.64); l.position.set(0, 0.42, -0.4); me.g.add(l); }).catch(() => {});
+  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.64); l.position.set(0, 0.42, -0.4); me.g.add(l); ctx.dressLofi?.(l); }).catch(() => {});
   ctx.loadGLB('lofi_far.glb').then((g) => {
     rivals.forEach((k) => {
       const l = g.scene.clone(true);
