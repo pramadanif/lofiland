@@ -16,3 +16,6 @@ winplan.md
 
 # Move build output
 move/**/build/
+
+# the demo video: takes, edits and its tools (video/work, made the hushfarm way) stay local
+video/*
