@@ -184,7 +184,7 @@ export function createWaterExpress(ctx, fun) {
     // the Lofi × Tayaba H2O solar facility (voxels): water running from two of its taps, and its sign
     {
       const fx = -38, fz = -7.5;
-      for (const k of [2, 5]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.4, 6), lit(0x8fd8ff, 1.2, { transparent: true, opacity: 0.8 })); w.position.set(fx - 3.4 + k * 0.97, 0.95, fz + 1.02); g.add(w); }
+      for (const k of [1, 2, 4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.55, 6), lit(0x8fd8ff, 1.2, { transparent: true, opacity: 0.8 })); w.position.set(fx - 3 + k * 1.2, 0.88, fz + 0.68); g.add(w); }
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 320, (gg, W, H) => {
         gg.fillStyle = '#ffffff'; gg.fillRect(0, 0, W, H);
         gg.strokeStyle = '#2aa860'; gg.lineWidth = 16; gg.strokeRect(8, 8, W - 16, H - 16);
@@ -193,7 +193,7 @@ export function createWaterExpress(ctx, fun) {
         gg.font = '400 96px "Lilita One", sans-serif'; gg.fillStyle = '#1b2336'; gg.fillText('LOFI × TAYABA', W / 2, 200);
         gg.font = '700 34px Nunito, sans-serif'; gg.fillStyle = '#3a6a8a'; gg.fillText('clean water for everyone', W / 2, 272);
       }), toneMapped: false }));
-      sign.position.set(fx, 2.15, fz + 0.72);
+      sign.position.set(fx, 3.15, fz + 0.62); // on the white panel, as in the photos
       g.add(sign);
     }
     // ---- the gallery (x -14..34): the Foundation's photos on boards along the line, to the north
@@ -418,7 +418,8 @@ export function createWaterExpress(ctx, fun) {
           });
         }
       } else if (ride.phase === 'desert') {
-        const speed = 2.3 + Math.min(1, ride.t / 3) * 0.6; // about 50 s across: time to look
+        const px = dTrain.position.x, slow = (px > -47 && px < -30) || (px > 42 && px < 58) ? 0.5 : 1; // easing past the facility and the village
+        const speed = (2.3 + Math.min(1, ride.t / 3) * 0.6) * slow; // about a minute across: time to look
         dTrain.position.x += speed * dt;
         focus.set(dTrain.position.x + DES[0], DES[1], DES[2]);
         fun.camFocus = focus;
