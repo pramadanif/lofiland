@@ -126,7 +126,7 @@ export function createOnchain(ctx, fun) {
   };
 
   // the donation card at the well
-  const openDonate = () => donateEl.classList.remove('hidden');
+  const openDonate = (title = 'LOFI FOUNDATION') => { donateEl.querySelector('.who').textContent = title; donateEl.classList.remove('hidden'); };
   donateEl.querySelector('.close').addEventListener('click', () => donateEl.classList.add('hidden'));
   for (const b of donateEl.querySelectorAll('[data-sui]'))
     b.addEventListener('click', () => {
@@ -170,7 +170,7 @@ export function createOnchain(ctx, fun) {
     board: (slug) => chain.board(slug),
     chain, // the rides talk to their own contracts through it (Cave Tycoon's mine)
     run: (o) => runAction(o), // a transaction with the usual wallet prompts, toasts and sounds
-    donate: () => openDonate(), // the donation card, from anywhere (the Lofi Big Top's Foundation tablet)
+    donate: () => openDonate(), // the donation card, from anywhere (the Foundation tablets in the Big Top and by the well)
     lights: () => chain.lights(),
     donations: () => chain.mainnetGifts(), // real gifts made through the game: { gifts, sui }
     address: () => chain.address(),
@@ -182,7 +182,7 @@ export function createOnchain(ctx, fun) {
       if (!chain.address()) return { label: 'Light it on Sui too (connect a wallet)', act: () => { st.hinted = false; hint(); } };
       if (!st.lit)
         return { label: 'Light it on Sui · mint your Glow Lantern', act: () => runAction({ run: () => chain.lightWell().then((d) => { st.lit = true; refreshLights(); fun.milestones?.refresh(); fun.fireworks.show([ctx.world.well[0], ctx.world.well[1] - 6], 4); return d; }), done: 'The Well of Light counts your light on Sui. Your Glow Lantern is in your wallet.' }) };
-      return { label: 'Donate to Lofi Foundation', act: openDonate };
+      return { label: 'Donate to Lofi Foundation', act: () => openDonate('WELL OF LIGHT') };
     },
   };
 }

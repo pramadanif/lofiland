@@ -2400,9 +2400,11 @@ export async function startGame() {
     renderQuest();
 
     let toastTimer = 0;
+    // on a phone the E key is the USE button
+    const touchWords = matchMedia('(pointer: coarse)').matches ? (s) => s.replace(/\bpress E\b/g, 'tap USE').replace(/\bPress E\b/g, 'Tap USE') : (s) => s;
     const toast = (who, html, secs = 4) => {
       toastEl.querySelector('.who').textContent = who;
-      toastEl.querySelector('.body').innerHTML = html;
+      toastEl.querySelector('.body').innerHTML = touchWords(html);
       toastEl.classList.remove('hidden');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.add('hidden'), secs * 1000);
@@ -2816,6 +2818,7 @@ export async function startGame() {
   const startEl = document.getElementById('start'), hudEl = document.getElementById('hud');
   const pressEl = document.getElementById('press'), menuEl = document.getElementById('menu');
   const dialogEl = document.getElementById('dialog');
+  if (matchMedia('(pointer: coarse)').matches) pressEl.textContent = 'TAP TO START'; // no Enter key on a phone
   const items = [...menuEl.querySelectorAll('button')];
   const sfx = (name) => { const a = new Audio(`/audio/${name}.mp3`); a.volume = 0.6; a.play().catch(() => {}); };
   let menuOpen = false, sel = 0;
@@ -2827,7 +2830,7 @@ export async function startGame() {
     well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every light on the <b>Well of Light</b> in the middle of Lofiland stands for clean water, and the Well sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
       <div class="stats"><div><b>$230K+</b>raised</div><div><b>12</b>water wells</div><div><b>25,000+</b>people with clean water</div></div>
       <a class="pxbtn" href="https://donate.lofifoundation.com/" target="_blank" rel="noopener">💧 DONATE NOW ↗</a>
-      <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. During the hackathon Lofiland runs on Sui testnet, so in-game gifts are test SUI; the button above gives for real.</div>`],
+      <div class="small">Figures from lofifoundation.com (Nov 2026). Next on Lofi's list: a well in Indonesia with Komodo Water. Playing is free on Sui testnet; a gift from inside the park is real SUI on Sui mainnet, sent from your own wallet to the Foundation's published address.</div>`],
     how: ['HOW TO PLAY', false, `<div class="how">
       <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot.</div>
       <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
@@ -2870,6 +2873,10 @@ export async function startGame() {
     player.yaw = Math.atan2(world.well[0] - player.pos.x, world.well[1] - player.pos.z);
     startEl.classList.add('hidden');
     hudEl.classList.remove('hidden');
+    document.body.classList.add('playing'); // the touch controls come up now, not over the title screen
+    // on a phone, go full screen and hold landscape where the browser allows it (Android; iOS asks with the #rotate card)
+    if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement)
+      document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
     hud.show(true);
     fun.show(true);
     setTimeout(() => hudEl.classList.add('dim'), 15000); // the controls fade once you've had a go
@@ -2926,6 +2933,7 @@ export async function startGame() {
     createJudge({ ctx: { player, world, toast: hud.toast, cameraBehind }, fun, director, deployment: DEPLOYMENT });
   }
   if (started) {
+    document.body.classList.add('playing');
     startEl.remove();
     bubbleEl.remove();
     fun.show(true);
