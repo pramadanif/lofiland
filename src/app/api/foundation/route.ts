@@ -5,6 +5,8 @@
 // The first call reads the address's whole history (a few hundred
 // transactions, newest page first); after that only what's new since the
 // last look, at most once a minute.
+import { after } from 'next/server';
+
 export const runtime = 'nodejs';
 export const maxDuration = 60; // the very first read walks the address's whole history (about 10 s)
 
@@ -75,8 +77,11 @@ async function refresh() {
 
 export async function GET() {
   if (Date.now() - st.at > FRESH_MS) {
-    st.loading ??= refresh().catch((e) => { console.warn('foundation:', e); }).finally(() => { st.loading = null; });
-    if (!st.at) await st.loading; // only the very first read waits; after that the last totals go out while new gifts are read
+    const job = (st.loading ??= refresh().catch((e) => { console.warn('foundation:', e); }).finally(() => { st.loading = null; }));
+    // only the very first read waits; after that the last totals go out while new gifts are read, and after() keeps
+    // the function alive until that read is done (on Vercel it would otherwise be frozen as soon as it answers)
+    if (!st.at) await job;
+    else after(job);
   }
   if (!st.at) return Response.json({ error: 'Sui mainnet is out of reach just now' }, { status: 503 });
   return Response.json(

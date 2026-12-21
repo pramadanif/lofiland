@@ -1,8 +1,15 @@
 // On a phone or tablet: a joystick on the left and the action buttons on
 // the right. Hidden on devices with a mouse (or force it with ?touch).
-// Driven by src/game/touch.js.
+// Driven by src/game/touch.js. Lofiland plays sideways on a phone: held
+// upright, a card asks you to turn it.
 export default function TouchControls() {
   return (
+    <>
+    <div id="rotate">
+      <div className="phone" />
+      <b>Turn your phone sideways</b>
+      <span>Lofiland plays in landscape</span>
+    </div>
     <div id="touch" className="hidden">
       <div className="stick">
         <i />
@@ -18,5 +25,6 @@ export default function TouchControls() {
         </div>
       </div>
     </div>
+    </>
   );
 }
