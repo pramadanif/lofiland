@@ -523,15 +523,20 @@ export function createCaves(ctx, fun, pass) {
         ray.position.set(0, 0.11, 0.29);
         helmet.add(dome, ridge, brim, band, housing, lens, ray);
         fig.add(helmet);
-        // the pickaxe in his paw, swinging
+        // the pickaxe in his paw: it pivots at his hand (and bobs with him), the handle up from his grip and the
+        // pointed head in the swing, so he lifts it over his head and brings it down on the rock beside him (side on, so the
+        // swing reads from the path)
         const pick = new THREE.Group();
-        pick.position.set(0.45, 1.35, 0.25);
-        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.0, 0.07), flat(0x7a4a26));
-        handle.position.y = 0.4;
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.1), flat(0x9aa3b0, { metalness: 0.5, roughness: 0.4 }));
-        head.position.y = 0.88;
-        pick.add(handle, head);
-        top.add(pick);
+        pick.position.set(0.74, 0.62, 0.12);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 1.0, 0.075), flat(0x7a4a26));
+        handle.position.y = 0.38;
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.1), flat(0x3a2414));
+        grip.position.y = 0.02;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.11, 0.11), flat(0x9aa3b0, { metalness: 0.5, roughness: 0.4 }));
+        head.position.y = 0.86;
+        const tips = [-1, 1].map((sd) => { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 4), flat(0xc8ccd4, { metalness: 0.6, roughness: 0.3 })); tip.rotation.z = -sd * Math.PI / 2; tip.position.set(sd * 0.32, 0.86, 0); return tip; });
+        pick.add(handle, grip, head, ...tips);
+        fig.add(pick);
         t.pick = pick;
       }
       nftTops.push(t);
@@ -716,8 +721,10 @@ export function createCaves(ctx, fun, pass) {
           w.fig.rotation.y = 0.3 + Math.sin(t * 0.7) * 0.25; // looking over his shoulder
           w.beam.rotation.set(0.9, 0, Math.sin(t * 0.6) * 0.7); // the searchlight sweeps the yard
         } else {
-          w.pick.rotation.z = 0.6 - Math.abs(Math.sin(t * 2.2)) * 1.6; // swinging down onto the rock
-          w.fig.position.y = Math.abs(Math.sin(t * 2.2)) * 0.03;
+          // lift it up over his head slowly, bring it down fast onto the rock beside him, a beat at the bottom
+          const ph = (t * 0.8) % 1;
+          w.pick.rotation.z = ph < 0.62 ? -1.25 + (ph / 0.62) * 2.15 : ph < 0.78 ? 0.9 - ((ph - 0.62) / 0.16) * 2.15 : -1.25;
+          w.fig.position.y = ph > 0.76 && ph < 0.84 ? 0.035 : 0;
         }
       }
       for (const w of kartTops) {

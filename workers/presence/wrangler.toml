@@ -4,7 +4,7 @@ compatibility_date = "2026-11-01"
 
 # the game's origins, comma separated ("*" while testing)
 [vars]
-ALLOWED_ORIGINS = "*"
+ALLOWED_ORIGINS = "https://lofiland.vercel.app,http://localhost:3000"
 
 [[durable_objects.bindings]]
 name = "DEN"
