@@ -84,13 +84,17 @@ if (!only || only === 'wheel') {
 
 if (!only || only === 'desert') {
   // the Water Express's desert: sand and mesas at the hills' voxel, Umerkot and the village at 12.5 cm
-  const { sand, props, people } = buildDesert();
-  console.log(`desert voxels: sand ${sand.size}, things ${props.size}, people ${people.size}`);
+  const { sand, props, people, figs } = buildDesert();
+  console.log(`desert voxels: sand ${sand.size}, things ${props.size}, pots ${people.size}, ${figs.length} residents`);
   save('desert.glb', [
     { name: 'Sand', mesh: meshGrid(sand, { scale: DESERT_SAND_VOXEL, cavity: 2, cavityStrength: 0.35, skipFace: (x, y, z, n) => n[1] === -1, greedy: true, faceShade: [0.9, 0.9, 1, 0.6, 0.97, 0.84] }), material: { roughness: 0.95 } },
     { name: 'Things', mesh: meshGrid(props, { scale: DESERT_VOXEL, cavity: 3, cavityStrength: 0.45, greedy: true, faceShade: [0.92, 0.92, 1, 0.62, 0.97, 0.86] }), material: { roughness: 0.85 } },
     { name: 'People', mesh: meshGrid(people, { scale: DESERT_PEOPLE_VOXEL, cavity: 2, cavityStrength: 0.3, greedy: true, faceShade: [0.92, 0.92, 1, 0.62, 0.97, 0.86] }), material: { roughness: 0.8 } },
+    // the residents who move, one mesh per pose (Fig<i>_<pose>), each at its own origin; desert-people.json says where
+    // they stand and how they move
+    ...figs.flatMap((f, i) => f.grids.map((gr, k) => ({ name: `Fig${i}_${k}`, mesh: meshGrid(gr, { scale: DESERT_PEOPLE_VOXEL, cavity: 2, cavityStrength: 0.3, greedy: true, faceShade: [0.92, 0.92, 1, 0.62, 0.97, 0.86] }), material: { roughness: 0.8 } }))),
   ]);
+  writeFileSync(join(out, 'desert-people.json'), JSON.stringify(figs.map(({ x, z, face, poses, move }) => ({ x, z, face, poses, move }))));
 }
 
 if (!only || only === 'habitat') {

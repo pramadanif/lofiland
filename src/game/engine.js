@@ -1184,6 +1184,38 @@ export async function startGame() {
     .map(async (n) => [n, (await loadGLB(`kenney/${n}.glb`)).scene])));
 
   // ---------------------------------------------------------------- festival grounds
+  // voxel fire for the Devil's Drop: little stacks of glowing cubes, deep blue at the root to near-white at the tip,
+  // two shapes taking turns like a flipbook. (It replaced see-through cones, which sorted against each other as they
+  // turned and read as flickering light-blue triangles.) tongues: [{ x, y, z, w: base half-width and h: height, in
+  // cubes }]; returns update(t)
+  const voxelFire = (() => {
+    const geo = new THREE.BoxGeometry(1, 1, 1), mat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    const RAMP = [0x0a3cc8, 0x1a6cff, 0x4aa8ff, 0x9ae8ff, 0xe8fbff].map((c) => new THREE.Color(c).multiplyScalar(1.25));
+    const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    return (parent, tongues, cube, rate = 5) => {
+      const frames = [0, 1].map((f) => {
+        const cells = [];
+        tongues.forEach((tg, ti) => {
+          const h = tg.h + (f ? (ti % 2 ? 1 : -1) : 0);
+          for (let j = 0; j < h; j++) {
+            const u = j / h, half = Math.round(tg.w * (1 - u) ** 1.15), sway = Math.round(Math.sin(u * 3 + ti * 1.3 + f * 2.2) * u * 1.4);
+            for (let a = -half; a <= half; a++) for (let b = -half; b <= half; b++) {
+              const d = a * a + b * b;
+              if (d > half * half + half) continue;
+              cells.push([tg.x + (a + sway) * cube, tg.y + (j + 0.5) * cube, tg.z + b * cube, RAMP[Math.max(0, Math.min(4, Math.floor(u * 4.2 + (d <= 1 ? 1 : 0) - (half > 1 && d >= half * half ? 0.7 : 0))))]]); // a paler core, a deeper edge
+            }
+          }
+        });
+        const im = new THREE.InstancedMesh(geo, mat, cells.length);
+        cells.forEach(([x, y, z, c], i) => { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q, sc.setScalar(cube))); im.setColorAt(i, c); });
+        im.visible = f === 0;
+        parent.add(im);
+        return im;
+      });
+      return (t) => { const k = Math.floor(t * rate) % 2; frames[0].visible = !k; frames[1].visible = !!k; };
+    };
+  })();
+
   // Sleigh race round the stadium and the Devil's Drop coaster. Everything that
   // repeats is instanced: sleighs, reindeer, rails, ties, supports, cars.
   const festival = (() => {
@@ -1477,12 +1509,7 @@ export async function startGame() {
           }
           // a blue flame on top of each mast
           const x = p.x + sd.x * 2.4 * k, z = p.z + sd.z * 2.4 * k;
-          for (const [r, h, col, y0] of [[0.32, 1.1, 0x1a6cff, 0], [0.18, 0.7, 0x9ae8ff, 0.05]]) {
-            const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.4), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
-            f.position.set(x, H + h / 2 + y0, z);
-            flames.push(f);
-            group.add(f);
-          }
+          flames.push(voxelFire(group, [{ x, y: H, z, w: 2, h: 9 }], 0.12, 5 + flames.length));
         }
       }
     }
@@ -1538,7 +1565,7 @@ export async function startGame() {
           const order = [...standings].sort((a, b) => b.sd - a.sd);
           board(Math.max(1, Math.floor(order[0].sd / total) + 1), order);
         }
-        flames.forEach((f, i) => { f.scale.set(1 + Math.sin(t * 5 + i) * 0.08, 1 + Math.sin(t * 7 + i * 2) * 0.14, 1); f.rotation.y = t * 0.8 + i; });
+        flames.forEach((f) => f(t));
         // coaster: slow lift and station, gravity everywhere else
         const head = frames[Math.floor(u * N) % N];
         const lifting = head.tg.y > 0.08 && head.p.x < -20;
@@ -1611,22 +1638,15 @@ export async function startGame() {
       const sw = 0.56;
       voxMosaic(shirt, sw, 0.45, (x, y) => 0.455 - 0.2 * (x / 0.3) ** 2 - 1.2 * (y - 0.62) ** 2, 1.8); // proud of the fur's tufts
     }).catch(() => {});
-    // blue flames behind, as in the art (steady sway, no flicker)
-    const flames = [];
-    for (let i = 0; i < 9; i++) {
-      const a = -1.5 + (i / 8) * 3.0, r = 2.3, h = 5 + Math.cos(a * 1.1) * 4.5;
-      for (const [k, col, w] of [[1, 0x1a6cff, 1.25], [0.66, 0x9ae8ff, 0.7]]) {
-        const f = new THREE.Mesh(new THREE.ConeGeometry(w, h * k, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.3), transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }));
-        f.position.set(Math.sin(a) * r, 0.9 + (h * k) / 2, -Math.cos(a) * r - 0.6);
-        f.userData.base = f.position.y;
-        flames.push(f);
-        g.add(f);
-      }
-    }
+    // blue flames behind, as in the art: voxel tongues, tallest in the middle
+    const fire = voxelFire(g, Array.from({ length: 5 }, (_, i) => {
+      const a = -1.35 + (i / 4) * 2.7, r = 2.5;
+      return { x: Math.sin(a) * r, y: 0.9, z: -Math.cos(a) * r - 0.6, w: 1.6, h: Math.round(((4 + Math.cos(a * 1.1) * 4.5) * (i % 2 ? 0.8 : 1)) / 0.28) };
+    }), 0.28, 4);
     return {
       update(t) {
         dressed.update(t);
-        flames.forEach((f, i) => { const k = 1 + Math.sin(t * 3.1 + i * 1.7) * 0.1; f.scale.set(1, k, 1); f.rotation.y = t * 0.6 + i; });
+        fire(t);
       },
     };
   })();
@@ -1646,12 +1666,7 @@ export async function startGame() {
     const add = (g, geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
     const flame = (g, x, y, z, s = 1) => {
-      for (const [r, h, col, y0] of [[0.2 * s, 0.7 * s, 0x1a6cff, 0], [0.11 * s, 0.45 * s, 0x9ae8ff, 0.04 * s]]) {
-        const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.4), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
-        f.position.set(x, y + h / 2 + y0, z);
-        flames.push(f);
-        g.add(f);
-      }
+      flames.push(voxelFire(g, [{ x, y, z, w: 2, h: 9 }], 0.08 * s, 5 + flames.length * 0.7));
     };
     const horn = (g, x, y, z, side, s = 1) => {
       for (let i = 0; i < 5; i++) {
@@ -1753,14 +1768,14 @@ export async function startGame() {
       }
     }).catch(() => {});
     return {
-      update(t) { flames.forEach((f, i) => { f.scale.set(1, 1 + Math.sin(t * 6 + i * 1.3) * 0.12, 1); f.rotation.y = t + i; }); },
+      update(t) { flames.forEach((f) => f(t)); },
     };
   })();
 
   // ---------------------------------------------------------------- Santa Lofi statue
   // The Christmas centrepiece: Santa Lofi, three times life size, riding a
   // sleigh piled with presents behind two leaping reindeer, on a red and gold
-  // plinth. The whole ride hovers and rocks gently as if about to take off.
+  // plinth, lifted just off it as if about to take off.
   const statue = (() => {
     const { pos, scale: K, rot } = world.santa;
     const g = new THREE.Group();
@@ -1778,7 +1793,8 @@ export async function startGame() {
     drum(2.65, 0.36, 0.28, 0xc8303c);
     drum(2.7, 0.08, 0.64, 0xf2b632);
     const ride = new THREE.Group();
-    ride.position.y = 0.72;
+    ride.position.y = 0.72 + 0.35;
+    ride.rotation.x = -0.05;
     g.add(ride);
     const add = (src, s, x, y, z, ry = 0, rx = 0) => {
       const o = src.clone();
@@ -1790,7 +1806,7 @@ export async function startGame() {
       return o;
     };
     add(sources.sleigh, K * 0.95, 0, 0, -0.4);
-    const santa = add(santaGltf.scene, K, 0, 0.32 * K, -0.7);
+    add(santaGltf.scene, K, 0, 0.32 * K, -0.7);
     add(sources.gift_bag_red, K * 1.15, -0.2, 0.3 * K, -2.5, 0.4);
     add(sources.presents_pile_small, K * 0.9, 0.6, 0.3 * K, -2.9, 1.1);
     // a present in Santa's hand (hands hang at about x = +/-30, y = 13 design units)
@@ -1807,11 +1823,9 @@ export async function startGame() {
     g.add(spark);
     return {
       update(t) {
-        ride.position.y = 0.72 + 0.35 + Math.sin(t * 0.9) * 0.18;
-        ride.rotation.x = -0.05 + Math.sin(t * 0.9 + 0.6) * 0.025;
-        ride.rotation.z = Math.sin(t * 0.6) * 0.02;
+        // the sleigh and Santa hold still (only the reindeer's legs and the sparkles move): any slow hover or tilt slides
+        // Santa's fine voxel face across the pixels every frame, and that shimmer read as light-blue flicker in the plaza
         deer.forEach((d, i) => { d.rotation.x = (i < 2 ? -0.3 : -0.52) + Math.sin(t * 3 + i) * 0.08; });
-        santa.rotation.y = Math.sin(t * 0.5) * 0.08;
         for (let i = 0; i < N; i++) {
           const a = (i / N) * Math.PI * 2 + t * 0.4;
           const r = 3.4 + Math.sin(t * 2 + i) * 0.15;
@@ -2294,12 +2308,20 @@ export async function startGame() {
   paradeMusic.loop = true;
   paradeMusic.volume = 0.5;
   let paradeOn = false;
+  // on the Water Express the radio changes for the desert (Tarush Singhal's Desert Theme), loaded only on the first ride
+  let tourMusic = null, tourOn = false;
   const syncMusic = () => {
     musicBtn.textContent = musicOn ? '♪ Music on' : '♪ Music off';
-    const [on, off] = paradeOn ? [paradeMusic, music] : [music, paradeMusic];
-    off.pause();
+    const on = tourOn ? tourMusic : paradeOn ? paradeMusic : music;
+    for (const m of [music, paradeMusic, tourMusic]) if (m && m !== on) m.pause();
     if (musicOn) on.play().catch(() => {});
     else on.pause();
+  };
+  const setTourMusic = (on) => {
+    if (on && !tourMusic) { tourMusic = new Audio('/audio/music-desert.mp3'); tourMusic.loop = true; tourMusic.volume = 0.5; }
+    tourOn = on;
+    if (on) tourMusic.currentTime = 0;
+    syncMusic();
   };
   const setParadeMusic = (on) => {
     paradeOn = on;
@@ -2756,14 +2778,14 @@ export async function startGame() {
   // ---------------------------------------------------------------- the fun
   // snowflakes, minigames, parade and fireworks, shop, chatty friends (src/game/fun)
   const fun = createFun({
-    THREE, scene, camera, controls, renderer, composer, renderPass, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB,
+    THREE, scene, camera, controls, renderer, composer, renderPass, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB, parseGLB: (buf) => gltfLoader.parseAsync(buf, '/models/'),
     lofiModel: (name) => setLofiModel(name), // a one-of-one's own body (the Zeues Yeti: the Big Top guardian's)
     toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt, othersAt: hud.othersAt,
     canvas: renderer.domElement,
     addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),
     wellPulse: () => wellBeacon.pulse(),
-    music: { parade: setParadeMusic },
+    music: { parade: setParadeMusic, tour: setTourMusic },
   });
 
   setupTouch(); // a joystick and buttons on phones and tablets
