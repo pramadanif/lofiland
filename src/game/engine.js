@@ -1594,6 +1594,132 @@ export async function startGame() {
     };
   })();
 
+  // ---------------------------------------------------------------- the Devil's Drop ticket booth and gate
+  // Where the station path leaves the boulevard: a ticket booth in oni red and charcoal, its window
+  // glowing blue, under a temple roof with upturned corners and cream horns, the oni mask of Mystic
+  // Yeti #4695 (the same voxel mosaic as the statue's) on its ridge, red paper lanterns along the eave
+  // and blue-flame torches either side; and a devil's gate over the path into the station, with the
+  // mask over its sign and blue fire on its pillars.
+  const BOOTH = [-3.4, 31.0], GATE = [-5.6, 29.2];
+  const devilBooth = (() => {
+    const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
+    const RED = mat(0xc41e34), CHAR = mat(0x26262e, { roughness: 0.85 }), CREAM = mat(0xf2e4c4), DARKRED = mat(0x7a1020);
+    const glowMat = (c, k = 1.4) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
+    const flames = [];
+    const add = (g, geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+    const flame = (g, x, y, z, s = 1) => {
+      for (const [r, h, col, y0] of [[0.2 * s, 0.7 * s, 0x1a6cff, 0], [0.11 * s, 0.45 * s, 0x9ae8ff, 0.04 * s]]) {
+        const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.4), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+        f.position.set(x, y + h / 2 + y0, z);
+        flames.push(f);
+        g.add(f);
+      }
+    };
+    const horn = (g, x, y, z, side, s = 1) => {
+      for (let i = 0; i < 5; i++) {
+        const r = (0.13 - i * 0.022) * s;
+        add(g, B(r * 2, 0.14 * s, r * 2), i === 4 ? RED : CREAM, x + side * (i * 0.07 + i * i * 0.02) * s, y + i * 0.12 * s, z);
+      }
+    };
+    const sign = (w, h, title, sub) => {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = Math.round(1024 * h / w);
+      const g = c.getContext('2d'), H = c.height;
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const paint = () => {
+        g.fillStyle = '#0e0810'; g.fillRect(0, 0, 1024, H);
+        for (const [col, k] of [['#1a6cff', 0.62], ['#7fe0ff', 0.78]]) {
+          g.fillStyle = col;
+          for (let x = 0; x < 1024; x += 56) { g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + 16, H * k - (x % 168) / 5, x + 28, H * (k + 0.1)); g.quadraticCurveTo(x + 40, H * (k - 0.05) - (x % 112) / 4, x + 56, H); g.fill(); }
+        }
+        g.fillStyle = '#d8283a'; g.fillRect(0, 0, 1024, 12); g.fillRect(0, H - 12, 1024, 12);
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+        g.font = `400 ${Math.round(H * (sub ? 0.42 : 0.56))}px "Lilita One", sans-serif`;
+        g.lineWidth = 14; g.strokeStyle = '#000'; g.strokeText(title, 512, H * (sub ? 0.4 : 0.5));
+        g.fillStyle = '#fff'; g.fillText(title, 512, H * (sub ? 0.4 : 0.5));
+        if (sub) { g.font = `800 ${Math.round(H * 0.2)}px Nunito, sans-serif`; g.lineWidth = 8; g.strokeText(sub, 512, H * 0.78); g.fillStyle = '#ff5a6a'; g.fillText(sub, 512, H * 0.78); }
+        tex.needsUpdate = true;
+      };
+      paint();
+      document.fonts?.load('400 100px "Lilita One"').then(paint).catch(() => {});
+      return new THREE.Mesh(B(w, h, 0.08), [CHAR, CHAR, CHAR, CHAR, new THREE.MeshBasicMaterial({ map: tex }), CHAR]);
+    };
+    const masks = []; // [group, width, x, y, z]: where the oni mask goes, filled once the mosaic loads
+    // -------- the booth (built facing +z, turned to face the path)
+    const booth = new THREE.Group();
+    booth.position.set(BOOTH[0], 0, BOOTH[1]);
+    booth.rotation.y = Math.PI;
+    scene.add(booth);
+    add(booth, B(2.3, 0.16, 1.7), CHAR, 0, 0.08, 0);
+    add(booth, B(1.9, 1.0, 1.3), RED, 0, 0.66, 0); // the counter block
+    for (const x of [-0.97, 0.97]) add(booth, B(0.08, 1.0, 1.34), DARKRED, x, 0.66, 0);
+    add(booth, B(2.06, 0.08, 0.46), CREAM, 0, 1.2, 0.58); // the counter top, reaching out over the front
+    add(booth, B(1.9, 1.1, 0.1), CHAR, 0, 1.75, -0.6); // the back wall, inside a blue glow
+    add(booth, B(1.62, 0.86, 0.02), glowMat(0x2a78ff, 1.1), 0, 1.75, -0.54);
+    for (const x of [-0.89, 0.89]) { add(booth, B(0.12, 1.1, 1.3), RED, x, 1.75, 0); add(booth, B(0.16, 1.14, 0.16), CHAR, x * 0.94, 1.75, 0.62); }
+    const head = sign(2.1, 0.46, 'TICKETS', "DEVIL'S DROP · IF YOU DARE");
+    head.position.set(0, 2.46, 0.68);
+    booth.add(head);
+    // the temple roof: two tiers, a ridge, upturned corners, horns
+    add(booth, B(2.8, 0.14, 2.1), RED, 0, 2.76, 0);
+    add(booth, B(2.3, 0.12, 1.6), CHAR, 0, 2.9, 0);
+    add(booth, B(1.6, 0.14, 0.6), RED, 0, 3.03, 0);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) add(booth, B(0.16, 0.24, 0.16), CREAM, x * 1.36, 2.88, z * 1.0);
+    for (const x of [-1, 1]) horn(booth, x * 0.75, 3.1, -0.1, x, 1.1);
+    masks.push([booth, 0.95, 0, 3.08, 0.32]);
+    // red paper lanterns hanging from the roof's front corners, glowing (clear of the sign)
+    for (const x of [-1.32, 1.32]) {
+      add(booth, B(0.02, 0.18, 0.02), CHAR, x, 2.6, 1.0);
+      add(booth, new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshStandardMaterial({ color: 0xe0283a, emissive: 0xa01020, emissiveIntensity: 0.9, roughness: 0.5 }), x, 2.38, 1.0);
+      add(booth, B(0.16, 0.05, 0.16), CHAR, x, 2.55, 1.0);
+      add(booth, B(0.12, 0.05, 0.12), CHAR, x, 2.22, 1.0);
+    }
+    // blue-flame torches either side of the window
+    for (const x of [-1.35, 1.35]) {
+      add(booth, new THREE.CylinderGeometry(0.06, 0.08, 1.7, 8), CHAR, x, 0.85, 0.75);
+      add(booth, new THREE.CylinderGeometry(0.2, 0.1, 0.18, 8), RED, x, 1.76, 0.75);
+      flame(booth, x, 1.85, 0.75, 1);
+    }
+    // -------- the gate over the path into the station (faces the boulevard, +x)
+    const gate = new THREE.Group();
+    gate.position.set(GATE[0], 0, GATE[1]);
+    gate.rotation.y = Math.PI / 2;
+    scene.add(gate);
+    for (const x of [-1.3, 1.3]) {
+      add(gate, B(0.55, 0.3, 0.55), CHAR, x, 0.15, 0);
+      add(gate, B(0.32, 3.0, 0.32), CHAR, x, 1.8, 0);
+      for (let y = 0.7; y < 3.2; y += 0.6) add(gate, B(0.36, 0.1, 0.36), RED, x, y, 0);
+      add(gate, new THREE.CylinderGeometry(0.26, 0.14, 0.2, 8), RED, x, 3.4, 0);
+      flame(gate, x, 3.5, 0, 1.3);
+    }
+    add(gate, B(3.2, 0.3, 0.34), RED, 0, 3.15, 0);
+    add(gate, B(3.5, 0.14, 0.42), CHAR, 0, 3.36, 0);
+    const gs = sign(2.3, 0.6, "DEVIL'S DROP", null);
+    gs.position.set(0, 2.62, 0.08);
+    gate.add(gs);
+    for (const x of [-1, 1]) horn(gate, x * 1.62, 3.4, 0, x, 1.3);
+    masks.push([gate, 0.9, 0, 3.42, 0.12]);
+    // the oni masks: the statue's mosaic, smaller, flat, facing out
+    fetch('/models/oni_mosaic.json').then((r) => r.json()).then(({ mask }) => {
+      const M = new THREE.Matrix4(), C = new THREE.Color();
+      for (const [g, width, x0, y0, z0] of masks) {
+        const cs = width / mask.cols;
+        const m = new THREE.InstancedMesh(new THREE.BoxGeometry(cs * 1.02, cs * 1.02, cs * 1.4), new THREE.MeshStandardMaterial({ roughness: 0.55 }), mask.cells.length);
+        mask.cells.forEach(([c, r, hex], i) => {
+          m.setMatrixAt(i, M.makeTranslation(x0 + (c + 0.5 - mask.cols / 2) * cs, y0 + (r + 0.5) * cs, z0 - (hex === '1a1416' ? cs * 0.35 : 0)));
+          m.setColorAt(i, C.set(`#${hex}`));
+        });
+        m.castShadow = true;
+        g.add(m);
+      }
+    }).catch(() => {});
+    return {
+      update(t) { flames.forEach((f, i) => { f.scale.set(1, 1 + Math.sin(t * 6 + i * 1.3) * 0.12, 1); f.rotation.y = t + i; }); },
+    };
+  })();
+
   // ---------------------------------------------------------------- Santa Lofi statue
   // The Christmas centrepiece: Santa Lofi, three times life size, riding a
   // sleigh piled with presents behind two leaping reindeer, on a red and gold
@@ -1848,7 +1974,8 @@ export async function startGame() {
   });
 
   // colliders: [ax, az, bx, bz, radius] segments (a circle has a = b)
-  const colliders = [[ONI[0], ONI[1], ONI[0], ONI[1], ONI_R]]; // starting with the oni statue's plinth
+  // starting with the oni statue's plinth, the Devil's Drop ticket booth and its gate's pillars
+  const colliders = [[ONI[0], ONI[1], ONI[0], ONI[1], ONI_R], [BOOTH[0] - 0.5, BOOTH[1], BOOTH[0] + 0.5, BOOTH[1], 0.85], [GATE[0], GATE[1] - 1.3, GATE[0], GATE[1] - 1.3, 0.32], [GATE[0], GATE[1] + 1.3, GATE[0], GATE[1] + 1.3, 0.32]];
   {
     // radius in each model's own units (scaled by the placement)
     const RAD = {
@@ -2647,6 +2774,7 @@ export async function startGame() {
     aimSun(focus.x, focus.z);
     festival.update(t, dt);
     oni.update(t);
+    devilBooth.update(t);
     twinkle.value = t;
     clouds.rotation.y = t * 0.004;
 
