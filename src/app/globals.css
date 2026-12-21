@@ -682,7 +682,8 @@ body.wardrobe-open #hud, body.wardrobe-open #wallet, body.wardrobe-open #quest, 
   #gameBar { transform: translateX(-50%) scale(0.5); transform-origin: top center; top: 3px; }
   #sui { top: 50px; right: 6px; transform: scale(0.5); transform-origin: top right; }
   #quickchat { right: 6px; bottom: 50px; transform: scale(0.5); transform-origin: bottom right; }
-  #judge, #judgeTab { top: 50px; left: 6px; transform: scale(0.5); transform-origin: top left; }
+  #judge, #judgeTab { top: 50px; bottom: auto; left: 6px; transform: scale(0.5); transform-origin: top left; } /* bottom: auto, or the tab stretches into a tall red bar */
+  #ride .ride-top { left: 56%; transform: translateX(-50%) scale(0.62); transform-origin: top center; } /* clear of a ride's own left panel */
   #rideLeave, #arcLeave { transform: scale(0.6); transform-origin: top right; }
   #wardrobe .wl { left: 10px; transform: translateY(-50%) scale(0.56); transform-origin: left center; animation: none; }
   #wardrobe .wr { right: 10px; transform: translateY(-50%) scale(0.56); transform-origin: right center; animation: none; }
