@@ -644,6 +644,12 @@ body.riding #chatBtn, body.riding #quickchat { display: none; }
 @keyframes wxIn { from { opacity: 0; transform: translateX(-30px); } }
 #wxFade { position: fixed; inset: 0; z-index: 45; background: #07060f; opacity: 0; pointer-events: none; transition: opacity 0.45s; }
 #wxFade.on { opacity: 1; }
+#wxFade .wxLoad { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 80vw); text-align: center; color: #fff; font-family: Nunito, system-ui, sans-serif; opacity: 0; transition: opacity 0.3s; }
+#wxFade.loading .wxLoad { opacity: 1; }
+#wxFade .wxLoad b { display: block; font: 400 26px 'Lilita One', sans-serif; letter-spacing: 0.04em; margin-bottom: 12px; }
+#wxFade .wxLoad i { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+#wxFade .wxLoad em { display: block; height: 100%; width: 0; background: #5fc0f0; transition: width 0.15s linear; }
+#wxFade .wxLoad span { display: block; margin-top: 8px; font-weight: 800; font-size: 14px; color: #ffd25a; }
 body.wx-riding #hud, body.wx-riding #wallet, body.wx-riding #quest, body.wx-riding #guide, body.wx-riding #guideArrow, body.wx-riding #mapWrap, body.wx-riding #showChip, body.wx-riding #sui, body.wx-riding #touch, body.wx-riding #prompt, body.wx-riding #banner, body.wx-riding #areaTag, body.wx-riding #music, body.wx-riding #chat, body.wx-riding #chatBtn, body.wx-riding #judge, body.wx-riding #judgeTab, body.wx-riding #bubble, body.wx-riding #toast { visibility: hidden; }
 #wfade { position: fixed; inset: 0; z-index: 45; background: #07060f; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 #wfade.on { opacity: 1; }

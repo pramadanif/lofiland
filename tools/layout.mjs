@@ -48,7 +48,7 @@ export const STATION = { x0: -18.5, x1: -7.5, z: 31, deck: 0.48 }; // deck: heig
 // tunnel in the bay's west wall. The platform is on its south side, the side you walk up from, so the waiting train
 // never hides it; the walk carries on over a level crossing to the engine's water tower on the north side. The line,
 // the platform, the walk and the tower stay clear of props.
-export const RAIL = { z: CLIFF_Z - 6, x0: 4.6, x1: 25.4, tunnelX: 7.7, platform: { x0: 11.2, x1: 24.2, z0: CLIFF_Z - 4.3, z1: CLIFF_Z - 2.2 }, crossingX: 9.6, tower: [13.6, CLIFF_Z - 9.6] };
+export const RAIL = { z: CLIFF_Z - 6, x0: 4.6, x1: 25.4, tunnelX: 7.7, platform: { x0: 11.2, x1: 24.2, z0: CLIFF_Z - 4.3, z1: CLIFF_Z - 2.2 }, crossingX: 9.6, tower: [21, CLIFF_Z - 9.6] };
 const onRail = (x, z) => (Math.abs(z - RAIL.z) < 2.6 && x > RAIL.x0 - 1.2 && x < RAIL.x1)
   || (x > RAIL.platform.x0 - 0.8 && x < RAIL.platform.x1 + 0.6 && z > RAIL.platform.z0 - 0.6 && z < RAIL.platform.z1 + 0.8)
   || (Math.abs(x - RAIL.crossingX) < 1.6 && z < -11 && z > RAIL.tower[1] - 1)
