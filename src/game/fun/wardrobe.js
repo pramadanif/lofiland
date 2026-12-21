@@ -243,8 +243,11 @@ export function createWardrobe(ctx, fun) {
     el.classList.remove('scanning');
   };
 
+  let opening = false; // between the first press and the room showing: a second press (or the auto-open) waits
   async function openWardrobe({ demo: d = false, scanMs = 0 } = {}) {
-    if (open || !ctx.isStarted() || fun.games.active || fun.rideRuntime?.active || fun.arcade?.open) return;
+    if (open || opening || !ctx.isStarted()) return;
+    const why = fun.busy?.();
+    if (why) { ctx.toast('MYSTIC WARDROBE', why, 3); return; }
     const yetis = d ? DEMO : fun.onchain?.yetis || [];
     if (!yetis.length) { ctx.toast('MYSTIC WARDROBE', 'No Mystic Yeti in this wallet yet. Hold one (in the wallet or a kiosk) and Lofi can wear it. Try the demo wallet in the judges\' guide.', 5); return; }
     demo = d;
@@ -254,7 +257,8 @@ export function createWardrobe(ctx, fun) {
     sel = d && !worn ? 0 : Math.max(0, list.findIndex((y) => (y.plain ? worn === '' : y.id === worn))); // a demo opens on its first yeti
     for (const y of yetis) new Image().src = ART(y.number); // the art is full size: start loading it all now
     turn = 0;
-    await fade(true);
+    opening = true;
+    try { await fade(true); } finally { opening = false; }
     t0 = performance.now() / 1000;
     show(true);
     render();
@@ -318,7 +322,7 @@ export function createWardrobe(ctx, fun) {
   }
 
   return {
-    get open() { return open; },
+    get isOpen() { return open; },
     open: openWardrobe,
     demo: () => openWardrobe({ demo: true, scanMs: 1400 }),
     // the first time a wallet turns out to hold more than one yeti, the wardrobe opens by itself

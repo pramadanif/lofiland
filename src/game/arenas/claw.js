@@ -236,7 +236,7 @@ export function createClaw(ctx, games, { center, yaw = Math.PI, input, enter, le
     duration: 0, countdown: false, lockMove: true,
     reward: () => 0,
     canStart() {
-      if (!protos.length || !pile.length) return false;
+      if (!protos.length || !pile.length) { ctx.toast('GIANT CLAW', 'The plushies are still being stocked. Try again in a moment.', 3); return false; } // never a silent no
       if (economy.spend(cost())) return true;
       ctx.toast('GIANT CLAW', `A go costs <b>${cost()} ❄</b>. Collect snowflakes on the paths and in the minigames, then come back!`, 4);
       buzz();

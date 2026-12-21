@@ -72,6 +72,14 @@ export function createFun(ctx) {
   fun.rideRuntime = createRideRuntime(ctx, fun);
   fun.luckyRide = createLucky(ctx, fun); // today's Lucky Ride, drawn on chain by sui::random
   fun.waterExpress = createWaterExpress(ctx, fun); // the train to the wells the Foundation builds
+  // what the player is in the middle of, if anything: every way into a ride, game, the train or a panel asks this
+  // first and says so, rather than silently doing nothing or stacking one on another (whose closers then unlock each
+  // other's movement)
+  fun.busy = () => (fun.waterExpress?.riding ? 'You are on the Water Express.'
+    : fun.rideRuntime?.active ? 'You are on a ride. Esc leaves it.'
+    : fun.games.active ? 'Finish the game you are playing first (Esc leaves it).'
+    : fun.arcade?.open ? 'You are at an arcade cabinet. Esc leaves it.'
+    : fun.wardrobe?.isOpen ? 'Close the Mystic Wardrobe first.' : null);
   // $LOFI holders walk the Den in a ring of gold, Mystic Yeti holders in a
   // ring of violet (both: violet inside the gold)
   const aura = groundRing(ctx.THREE, 0.8, 0xffd25a, 0.18);

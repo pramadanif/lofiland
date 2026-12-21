@@ -165,7 +165,8 @@ export function createRidePass(ctx, fun) {
   }
 
   function toggle(on = !open) {
-    if (on && (fun.games.active || fun.arcade?.open || fun.shop.open || fun.pass?.open || !ctx.isStarted())) return;
+    if (on && (fun.shop.open || fun.pass?.open || !ctx.isStarted())) return;
+    if (on && fun.busy?.()) { ctx.toast('RIDE PASS', fun.busy(), 3); return; }
     open = on;
     el.classList.toggle('hidden', !on);
     fun.lock.move = on;

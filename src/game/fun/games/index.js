@@ -37,9 +37,30 @@ export function createGames(ctx, economy, fireworks, fun) {
   renderPlayed();
 
   let cur = null;
+  // leaving a game early (Esc) or after it throws: its own tidy-up, then the player gets everything back. A game that
+  // fails never freezes the park or keeps Lofi locked in place
+  const abort = (err) => {
+    if (!cur) return;
+    const { g } = cur;
+    if (err) console.error(err);
+    cur = null;
+    try { g.finish?.(); } catch (e) { console.error(e); }
+    fun.lock.move = false;
+    fun.clamp = null;
+    fun.camHold = null;
+    ctx.controls.enabled = true;
+    ctx.cameraBehind();
+    bar.classList.add('hidden');
+    card.classList.add('hidden');
+    big.classList.add('hidden');
+    ctx.toast(g.name, err ? 'That game hit a snag, so you\'re back in the park.' : 'You left the game.', 3);
+  };
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && cur && cur.phase !== 'result') { e.stopImmediatePropagation(); abort(null); } }, true);
   const start = (id) => {
     if (cur) return;
     const g = games[id];
+    const why = fun.busy?.();
+    if (why) { ctx.toast(g.name, why, 3); return; }
     if (g.canStart && !g.canStart()) return; // e.g. the claw costs snowflakes
     cur = { id, g, phase: g.countdown === false ? 'play' : 'count', t: 0, score: 0, combo: 0, best: 0, status: '' };
     fun.lock.move = g.lockMove;
@@ -60,7 +81,7 @@ export function createGames(ctx, economy, fireworks, fun) {
       drop(at) { if (cur.combo >= 3) economy.popup('combo lost', at, 'bad'); cur.combo = 0; thud(); },
     };
     cur.api = api;
-    g.begin(api);
+    try { g.begin(api); } catch (e) { abort(e); return; }
     $('gameName').textContent = g.name;
     bar.classList.toggle('ride', !g.duration);
     $('gameHint').textContent = g.hint;
@@ -100,6 +121,7 @@ export function createGames(ctx, economy, fireworks, fun) {
 
   return {
     get active() { return !!cur; },
+    start, // (tests and the director start a game by id)
     // a game from outside the Den's own set (a community arena) and where to start it
     register(game, { pos, r = 1.2, label }) {
       games[game.id] = game;
@@ -112,42 +134,46 @@ export function createGames(ctx, economy, fireworks, fun) {
         m.ring.visible = m.label.visible = !cur;
       }
       if (!cur) return;
-      cur.t += dt;
-      const { g } = cur;
-      if (cur.phase === 'count') {
-        const n = 3 - Math.floor(cur.t);
-        const text = n > 0 ? String(n) : 'GO!';
-        if (big.textContent !== text) { big.textContent = text; big.classList.remove('hidden', 'beat'); void big.offsetWidth; big.classList.add('beat'); tick(n <= 0); }
-        if (cur.t >= 3.6) { cur.phase = 'play'; cur.t = 0; big.classList.add('hidden'); }
-      }
-      if (cur.phase !== 'result') {
-        const done = g.tick(t, dt, cur.api);
-        if (cur.phase === 'play') {
-          if (g.duration) {
-            const left = Math.max(0, g.duration - cur.t);
-            $('gameTime').textContent = `⏱ ${Math.ceil(left)}`;
-            $('gameTime').classList.toggle('hurry', left < 6);
-            $('gameScore').textContent = `${cur.score}`;
-            const mult = Math.min(4, 1 + Math.floor(cur.combo / 5));
-            $('gameCombo').textContent = mult > 1 ? `x${mult}` : '';
-            if (left <= 0) end();
-          } else {
-            $('gameTime').textContent = cur.status; // a ride has no score, just how it's going
-            $('gameScore').textContent = '';
-            $('gameCombo').textContent = '';
-            if (done === 'done') end();
-          }
-        }
-      } else if (cur.t > 3.4) {
-        card.classList.add('hidden');
-        g.finish();
-        fun.lock.move = false;
-        fun.clamp = null;
-        fun.camHold = null;
-        ctx.controls.enabled = true;
-        ctx.cameraBehind();
-        cur = null;
-      }
+      try { step(t, dt); } catch (e) { abort(e); }
     },
   };
+  // one frame of the game being played (update() runs it inside a guard)
+  function step(t, dt) {
+    cur.t += dt;
+    const { g } = cur;
+    if (cur.phase === 'count') {
+      const n = 3 - Math.floor(cur.t);
+      const text = n > 0 ? String(n) : 'GO!';
+      if (big.textContent !== text) { big.textContent = text; big.classList.remove('hidden', 'beat'); void big.offsetWidth; big.classList.add('beat'); tick(n <= 0); }
+      if (cur.t >= 3.6) { cur.phase = 'play'; cur.t = 0; big.classList.add('hidden'); }
+    }
+    if (cur.phase !== 'result') {
+      const done = g.tick(t, dt, cur.api);
+      if (cur.phase === 'play') {
+        if (g.duration) {
+          const left = Math.max(0, g.duration - cur.t);
+          $('gameTime').textContent = `⏱ ${Math.ceil(left)}`;
+          $('gameTime').classList.toggle('hurry', left < 6);
+          $('gameScore').textContent = `${cur.score}`;
+          const mult = Math.min(4, 1 + Math.floor(cur.combo / 5));
+          $('gameCombo').textContent = mult > 1 ? `x${mult}` : '';
+          if (left <= 0) end();
+        } else {
+          $('gameTime').textContent = cur.status; // a ride has no score, just how it's going
+          $('gameScore').textContent = '';
+          $('gameCombo').textContent = '';
+          if (done === 'done') end();
+        }
+      }
+    } else if (cur.t > 3.4) {
+      card.classList.add('hidden');
+      g.finish();
+      fun.lock.move = false;
+      fun.clamp = null;
+      fun.camHold = null;
+      ctx.controls.enabled = true;
+      ctx.cameraBehind();
+      cur = null;
+    }
+  }
 }
