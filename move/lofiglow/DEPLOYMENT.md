@@ -68,7 +68,8 @@ Created in [`92zDMFbGjGwZN4MCDxzrGqEimqRqVw9eE6e91naizDnK`](https://suiscan.xyz/
 
 The art for all eight wallet images (three keepsakes and five plushies) is stored on Walrus
 testnet as permanent blobs, paid for 53 epochs (until epoch 662, about
-2027-02-04). They were stored with the Walrus CLI:
+2027-02-04), and on 2026-12-21 extended to epoch 669 (about 2027-02-11), the furthest
+Walrus allows ahead. Extend again in January (`walrus extend --blob-obj-id <id> --epochs-extended N`). They were stored with the Walrus CLI:
 
 ```sh
 walrus store art/lantern.png --epochs 53 --permanent
@@ -175,4 +176,15 @@ testnet. The shared tally `MainnetGifts` is
 [`0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce`](https://suiscan.xyz/testnet/object/0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce)
 (opened by `open_mainnet_gifts` with the AdminCap, tx `MoYsncJRGiqxEeKFZKTtgofbp8NAW8zourMyHNWVeRu`).
 It uses the ArenaRegistry's attestor key. 50 Move tests.
+
+## Upgrade 3: the Lucky Ride (2026-12-21)
+
+Version 4 at `0x0f8fca2fcfec6bab349fd8db6cb2472666cfbb3ba75af82695e0d5fe3a750ac3`
+(tx [`8uWYLJ…`](https://suiscan.xyz/testnet/tx/8uWYLJnMVDCRot3aB7FbVPKW67KjFrnPX2eh3NhRvxuW), 1.2 SUI) adds the
+`daily` module: once per UTC day `roll` uses `sui::random` to pick the day's Lucky Ride (one of the six cave
+rides, double snowflakes in the park). The shared `Daily` is
+[`0xf5c7d19631c5c728e581b5ab2350b33644f9a6d2998966c050dd151f85d0dea2`](https://suiscan.xyz/testnet/object/0xf5c7d19631c5c728e581b5ab2350b33644f9a6d2998966c050dd151f85d0dea2)
+(opened with the AdminCap, tx `E6Gx9WtWEenGLUtti7Mw5iP3bAJkt8j5hMHrrvXWAR2S`); the first draw, Walrus Fishing, was
+tx `9yT8x3Xzynqn2EE32ZkfDQCQEGe1vvfq82M5Sngmyt4B`. After that `src/app/api/daily` draws for the first player of
+each day with the gas station's key. 53 Move tests.
 

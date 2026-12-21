@@ -634,6 +634,7 @@ body.riding #chatBtn, body.riding #quickchat { display: none; }
 @keyframes wFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
 .pxbtn.wardrobeBtn { display: inline-block; margin: 0 0 10px; padding: 7px 14px; border: 0; cursor: pointer; font: 600 14px var(--pix); letter-spacing: 0.06em; color: #1b2336; background: #ffd25a; box-shadow: 0 0 0 3px #1b2336, 0 5px 0 3px #1b2336; }
 .pxbtn.wardrobeBtn kbd { margin-left: 6px; padding: 0 5px; font-size: 11px; color: #fff; background: #1b2336; }
+.rp-lucky { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; font: 800 11px Nunito, sans-serif; letter-spacing: 0.06em; color: #1b2336; background: #ffd25a; box-shadow: 0 3px 0 #8a5a06; }
 #wfade { position: fixed; inset: 0; z-index: 45; background: #07060f; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 #wfade.on { opacity: 1; }
 body.wardrobe-open #hud, body.wardrobe-open #wallet, body.wardrobe-open #quest, body.wardrobe-open #guide, body.wardrobe-open #guideArrow, body.wardrobe-open #mapWrap, body.wardrobe-open #showChip, body.wardrobe-open #sui, body.wardrobe-open #touch, body.wardrobe-open #prompt, body.wardrobe-open #banner, body.wardrobe-open #areaTag, body.wardrobe-open #music, body.wardrobe-open #chat, body.wardrobe-open #chatBtn, body.wardrobe-open #judge, body.wardrobe-open #judgeTab, body.wardrobe-open #toast, body.wardrobe-open #bubble { visibility: hidden; }
