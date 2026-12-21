@@ -1567,8 +1567,8 @@ export async function startGame() {
       fig.add(mesh);
     };
     fetch('/models/oni_mosaic.json').then((r) => r.json()).then(({ mask, shirt }) => {
-      // the mask: 0.86 m across, its ringed eyes over his eyes (1.42 m up), upright and only gently curved, so it faces straight ahead
-      const mw = 0.86, mh = (mw / mask.cols) * mask.rows;
+      // the mask: 0.94 m across, its ringed eyes over his eyes (1.42 m up), upright and only gently curved, so it faces straight ahead
+      const mw = 0.94, mh = (mw / mask.cols) * mask.rows;
       voxMosaic(mask, mw, 1.42 - mh * 0.54, (x) => 0.6 - 0.12 * (x / (mw / 2)) ** 2, 1.4);
       // the words on the shirt, across the belly
       const sw = 0.56;

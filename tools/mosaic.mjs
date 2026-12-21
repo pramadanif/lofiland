@@ -6,6 +6,9 @@
 // crop's edges (the black cartoon outline and the red stop the fill); each
 // cell of the grid then takes its most common colour, with the outline winning
 // when a good share of the cell is outline, so the lines stay unbroken.
+// The art draws the mask turned three-quarters to one side; a statue's mask
+// should look straight ahead, so its fuller half (the left: both of that eye,
+// horn and fang) is mirrored about the centre line between the eyes.
 //   node tools/mosaic.mjs
 import { writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
@@ -65,7 +68,10 @@ function mosaic([X, Y, W, H], cols, { fillable, keep, minPiece = 1 }) {
 
 // the background (orange), the white fur, the blue flames
 const bg = ([r, g, b]) => (r > 200 && g > 100 && g < 190 && b < 140) || (r > 165 && g > 165 && b > 165 && Math.max(r, g, b) - Math.min(r, g, b) < 45) || (b > r + 30 && b > 120);
-const mask = mosaic([710, 40, 1000, 1280], 64, { fillable: bg, keep: () => true, minPiece: 40 });
+const turned = mosaic([710, 40, 1000, 1280], 64, { fillable: bg, keep: () => true, minPiece: 40 });
+const AXIS = 36; // between columns 35 and 36: midway between the eyes (columns ~25.5 and ~46)
+const half = turned.cells.filter(([c]) => c < AXIS);
+const mask = { cols: AXIS * 2, rows: turned.rows, cells: [...half, ...half.map(([c, r, col]) => [AXIS * 2 - 1 - c, r, col])] };
 // the shirt's words: only the ink and the red heart stay
 const ink = (p) => luma(p) < 110 || (p[0] > 170 && p[1] < 90 && p[2] < 90);
 const shirt = mosaic([860, 1600, 650, 400], 72, { fillable: (p) => !ink(p), keep: ink });
