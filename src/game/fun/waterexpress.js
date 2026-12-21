@@ -541,7 +541,8 @@ export function createWaterExpress(ctx, fun) {
   const board = async () => {
     if (ride || !ctx.isStarted()) return;
     // never a silent no: say why the train won't take you
-    if (fun.games.active || fun.rideRuntime?.active) { ctx.toast('WATER EXPRESS', 'Finish the game or ride you are on first, then hop aboard.', 4); return; }
+    const why = fun.busy?.();
+    if (why) { ctx.toast('WATER EXPRESS', why, 4); return; }
     if (!engine) { ctx.toast('WATER EXPRESS', 'The train is still pulling in. Try again in a moment.', 4); return; }
     ride = { phase: 'board', t: 0, before: { x: player.pos.x, z: player.pos.z, yaw: player.yaw } };
     fun.lock.move = true;

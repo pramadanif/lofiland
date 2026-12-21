@@ -42,42 +42,61 @@ export function createRideRuntime(ctx, fun) {
     $('rideTime').classList.toggle('hurry', !!s && s.time < 20 * 60);
   };
 
+  let entering = false; // from the press to the ride showing: a second press waits
   async function enter(id) {
     const ride = rideById(id);
-    if (st.active || !ride?.open || !MODULES[id]) return;
-    if (fun.games.active || fun.arcade?.open) return;
+    if (st.active || entering || !ride?.open || !MODULES[id]) return;
+    const why = fun.busy?.();
+    if (why) { ctx.toast(ride.name, why, 3); return; }
+    entering = true;
     fun.rides?.toggle(false);
     fade.classList.add('on');
     st.seed = null;
     fetchSeed(id);
+    // everything from here can fail (a stalled chunk, a ride that throws while it mounts): whatever happens, the fade
+    // comes off and Lofi is back in the Den, with a word about it
     try {
-      if (!loaded[id]) loaded[id] = await MODULES[id]();
+      if (!loaded[id]) loaded[id] = await Promise.race([MODULES[id](), new Promise((_, no) => setTimeout(() => no(new Error(`${id}: timed out loading`)), 20000))]);
+      await new Promise((r) => setTimeout(r, 380));
+      st.ride = ride;
+      st.game = loaded[id].game;
+      if (window.__dbg) window.__dbg.ride = st; // ?debug: tests can drive a ride (st.down) and read its state
+      st.mod = loaded[id].mount(ctx, { el: $('rideHud'), sfx, fun, ride });
+      Object.assign(st, { active: true, phase: 'intro', t: 0, acc: 0, down: 0, latch: 0, prev: 0, result: null });
+      st.s = st.game.create(seeded(1));
+      $('rideName').textContent = ride.name;
+      el.style.setProperty('--rc', ride.color);
+      el.style.setProperty('--ra', ride.accent);
+      $('rideResult').classList.add('hidden');
+      el.classList.remove('hidden');
+      document.body.classList.add('riding');
+      fun.lock.move = true;
+      ctx.controls.enabled = false;
+      st.mod.intro?.();
+      setTop();
     } catch (e) {
       console.error(e);
-      fade.classList.remove('on');
-      ctx.toast(ride.name, 'This ride couldn\'t load. Try again in a moment.', 4);
+      try { st.mod?.dispose?.(); } catch {}
+      backToDen();
+      ctx.toast(ride.name, 'This ride couldn\'t start. Try again in a moment.', 4);
       return;
-    }
-    await new Promise((r) => setTimeout(r, 380));
-    st.ride = ride;
-    st.game = loaded[id].game;
-    if (window.__dbg) window.__dbg.ride = st; // ?debug: tests can drive a ride (st.down) and read its state
-    st.mod = loaded[id].mount(ctx, { el: $('rideHud'), sfx, fun, ride });
-    Object.assign(st, { active: true, phase: 'intro', t: 0, acc: 0, down: 0, latch: 0, prev: 0, result: null });
-    st.s = st.game.create(seeded(1));
-    $('rideName').textContent = ride.name;
-    el.style.setProperty('--rc', ride.color);
-    el.style.setProperty('--ra', ride.accent);
-    $('rideResult').classList.add('hidden');
-    el.classList.remove('hidden');
-    document.body.classList.add('riding');
-    fun.lock.move = true;
-    ctx.controls.enabled = false;
-    st.mod.intro?.();
-    setTop();
+    } finally { entering = false; }
     fade.classList.remove('on');
     last = performance.now();
     requestAnimationFrame(loop);
+  }
+  // put the Den back as it was before the ride: used by every way out
+  function backToDen() {
+    st.active = false;
+    st.mod = null;
+    ctx.renderPass.scene = ctx.scene;
+    ctx.renderPass.camera = ctx.camera;
+    el.classList.add('hidden');
+    document.body.classList.remove('riding');
+    fun.lock.move = false;
+    ctx.controls.enabled = true;
+    ctx.cameraBehind();
+    fade.classList.remove('on');
   }
 
   function start() {
@@ -102,16 +121,8 @@ export function createRideRuntime(ctx, fun) {
     fade.classList.add('on');
     setTimeout(() => {
       st.active = false;
-      st.mod?.dispose?.();
-      st.mod = null;
-      ctx.renderPass.scene = ctx.scene;
-      ctx.renderPass.camera = ctx.camera;
-      el.classList.add('hidden');
-      document.body.classList.remove('riding');
-      fun.lock.move = false;
-      ctx.controls.enabled = true;
-      ctx.cameraBehind();
-      fade.classList.remove('on');
+      try { st.mod?.dispose?.(); } catch (e) { console.error(e); } // a ride that fails to tidy up still lets Lofi out
+      backToDen();
     }, 360);
   }
 
@@ -200,8 +211,18 @@ export function createRideRuntime(ctx, fun) {
   addEventListener('pointercancel', () => { if (!st.active) return; st.down &= ~(BTN.A | (touch?.dir || 0)); touch = null; });
 
   let last = 0;
+  // a ride that throws mid-frame ends the ride (with a word), never freezes the screen on its last frame
   function loop(now) {
     if (!st.active) return;
+    try { frame(now); } catch (e) {
+      console.error(e);
+      ctx.toast(st.ride?.name || 'Ride', 'The ride hit a snag, so you\'re back in the Den.', 4);
+      leave();
+      return;
+    }
+    requestAnimationFrame(loop);
+  }
+  function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     st.t += dt;
@@ -229,7 +250,6 @@ export function createRideRuntime(ctx, fun) {
     st.mod.camera.aspect = innerWidth / innerHeight;
     st.mod.camera.updateProjectionMatrix();
     ctx.composer.render();
-    requestAnimationFrame(loop);
   }
 
   return {

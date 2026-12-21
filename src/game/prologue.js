@@ -30,9 +30,9 @@ export function playPrologue({ musicOn, cinematic }) {
   root.className = 'show';
 
   return (async () => {
-    await cinematic.play(subtitle);
-    removeEventListener('keydown', onKey, true);
-    skipBtn.removeEventListener('click', onSkip);
+    try { await cinematic.play(subtitle); }
+    catch (e) { console.error(e); root.className = 'hidden'; line.textContent = ''; calm.pause(); return; } // a cinematic that fails skips itself
+    finally { removeEventListener('keydown', onKey, true); skipBtn.removeEventListener('click', onSkip); }
     typing++;
     // a white flash out of Lofi's screen and onto the Den
     root.classList.add('flash');

@@ -2963,8 +2963,10 @@ export async function startGame() {
     startEl.classList.add('hidden');
     bubbleEl.classList.add('hidden');
     music.pause();
-    await playPrologue({ musicOn, cinematic });
-    try { localStorage.setItem(PROLOGUE_KEY, '1'); } catch {}
+    try {
+      await playPrologue({ musicOn, cinematic });
+      try { localStorage.setItem(PROLOGUE_KEY, '1'); } catch {}
+    } catch (e) { console.error(e); } // the title comes back whatever happens
     prologueOn = false;
     startEl.classList.remove('hidden');
     bubbleEl.classList.remove('hidden');
