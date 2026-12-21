@@ -13,7 +13,7 @@ import { lookOf } from './look.js';
 import { labelSprite } from './util.js';
 import { pop, whoosh, goldChime } from './audio.js';
 
-const ART = (n) => `https://mysticyetinft.wal.app/images/${n}.png`;
+const ART = (n) => `/api/art/${n}`; // the collection's Walrus Site art, through our CDN (src/app/api/art)
 // the demo wallet: five real Mystic Yetis, with their traits as they are on chain
 const DEMO = [
   { number: 4796, tier: 4, traits: { 'Mystic  Yeti': 'Zeues Yeti' } }, // the golden guardian: the Big Top's statue is after its art
@@ -79,13 +79,13 @@ export function createWardrobe(ctx, fun) {
     const worn = demo ? before?.demoId : fun.onchain?.wearing?.id || '';
     $('.wsub').textContent = demo ? `DEMO WALLET · ${list.length - 1} Mystic Yetis` : `${list.length - 1} Mystic Yeti${list.length === 2 ? '' : 's'} found in your wallet`;
     $('.wlist').innerHTML = list.map((y, i) => `<button type="button" class="wrow ${i === sel ? 'sel' : ''}" data-i="${i}">
-        ${y.plain ? '<span class="wthumb plain">🐾</span>' : `<img class="wthumb" src="${esc(y.image)}" alt="">`}
+        ${y.plain ? '<span class="wthumb plain">🐾</span>' : `<img class="wthumb" src="${esc(ART(y.number))}" alt="">`}
         <span class="wtxt"><b>${esc(y.plain ? 'Plain Lofi' : `#${y.number}`)}</b><small>${esc(y.plain ? 'no yeti' : y.traits['Mystic  Yeti'] || `Tier ${y.tier}`)}</small></span>
         ${(y.plain ? worn === '' : y.id === worn) ? '<em>WEARING</em>' : ''}</button>`).join('');
     $('.wlist .sel')?.scrollIntoView({ block: 'nearest' });
     const y = cur();
     const one = y.traits?.['Mystic  Yeti'];
-    $('.wart img').src = y.plain ? '/lofiland-logo.png' : y.image;
+    $('.wart img').src = y.plain ? '/lofiland-logo.png' : ART(y.number);
     $('.wart').classList.toggle('one', !!one);
     $('.wtier').textContent = y.plain ? 'LOFI' : one ? '1 OF 1' : `TIER ${y.tier}`;
     $('.wname').textContent = y.plain ? 'Plain Lofi' : one ? `${one} · #${y.number}` : y.name;
@@ -252,7 +252,7 @@ export function createWardrobe(ctx, fun) {
     before = { look: fun.look.look, demoId: d ? before?.demoId ?? '' : '' };
     const worn = d ? before.demoId : fun.onchain?.wearing?.id || '';
     sel = d && !worn ? 0 : Math.max(0, list.findIndex((y) => (y.plain ? worn === '' : y.id === worn))); // a demo opens on its first yeti
-    for (const y of yetis) new Image().src = y.image; // the art is full size: start loading it all now
+    for (const y of yetis) new Image().src = ART(y.number); // the art is full size: start loading it all now
     turn = 0;
     await fade(true);
     t0 = performance.now() / 1000;

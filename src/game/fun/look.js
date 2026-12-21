@@ -40,7 +40,7 @@ const OUTFIT = {
 };
 // the one-of-ones carry no trait list, just a name
 const ONE_OF_ONE = {
-  'Zeues Yeti': { fur: 'White', face: 'Gold', gear: 'Guardian Crown', eyes: 'Blank White', acc: 'Guardian Armor' }, // #4796, the golden guardian (the Big Top's statue is after its art)
+  'Zeues Yeti': { fur: 'White', face: 'Gold', gear: 'Guardian Crown', eyes: 'Blank White', acc: 'Guardian Armor', model: 'guardian' }, // #4796, the golden guardian: Lofi takes the Big Top statue's body (built after its art); the look is for everywhere else
   'Sweet Treat Yeti': { fur: 'Pink', face: 'Pink', gear: 'Lofi Plushie Hat', acc: 'Vintage 80s Snow Suit' },
   'Sui Legend Yeti': { fur: 'Blue', gear: 'Blue Headband (SUI OG)', acc: 'Sui Basketball Jersey', eyes: 'Ice Laser' },
   'Silver Surfer Yeti': { fur: 'Silver', acc: 'Lofi Snowboard', eyes: 'Blank White' },
@@ -421,7 +421,7 @@ export function createLook(ctx) {
   const worn = new Map(); // root -> its gear group
   const fit = (root) => {
     worn.get(root)?.removeFromParent();
-    const g = look ? buildGear(THREE, look) : new THREE.Group();
+    const g = look && !(look.model && root === ctx.lofiLod) ? buildGear(THREE, look) : new THREE.Group(); // (a body of its own brings its own crown)
     root.add(g);
     worn.set(root, g);
   };
@@ -437,6 +437,7 @@ export function createLook(ctx) {
     code: () => encode(look),
     set(next) {
       look = next || null;
+      ctx.lofiModel?.(look?.model || null);
       setUniforms(U, look);
       prune();
       for (const root of [...worn.keys()]) fit(root);
