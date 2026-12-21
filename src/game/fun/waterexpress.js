@@ -49,6 +49,32 @@ export function createWaterExpress(ctx, fun) {
     return tex;
   };
   const load = (f) => ctx.loadGLB(`train/${f}`).then((g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g.scene; });
+  // the coach's own wheels are small and hidden under its skirts: lift its body onto two bogies of proper wheels,
+  // which turn as it rolls (spin() takes how far it has gone along its own x)
+  const WR = 0.34;
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, metalness: 0.5, roughness: 0.5 });
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0x9aa0aa, metalness: 0.6, roughness: 0.4 });
+  const onBogies = (coa) => {
+    const g = new THREE.Group(), body = coa.clone(true), wheels = [];
+    body.traverse((o) => { if (/Wheels/.test(o.name)) o.visible = false; });
+    body.position.y = 0.36;
+    g.add(body);
+    const rim = new THREE.CylinderGeometry(WR, WR, 0.1, 16).rotateX(Math.PI / 2), hub = new THREE.CylinderGeometry(0.12, 0.12, 0.13, 8).rotateX(Math.PI / 2);
+    for (const bx of [-2.6, 2.6]) {
+      for (const sz of [-0.82, 0.82]) { const f = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.2, 0.1), wheelMat); f.position.set(bx, WR + 0.04, sz * 1.08); g.add(f); }
+      for (const ax of [-0.6, 0.6]) for (const sz of [-0.82, 0.82]) {
+        const w = new THREE.Group();
+        w.position.set(bx + ax, WR, sz);
+        const r = new THREE.Mesh(rim, wheelMat), h = new THREE.Mesh(hub, hubMat), spoke = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.12), hubMat);
+        r.castShadow = true;
+        w.add(r, h, spoke);
+        g.add(w);
+        wheels.push(w);
+      }
+    }
+    g.userData.spin = (d) => { for (const w of wheels) w.rotation.z = d / WR; };
+    return g;
+  };
   const glbs = Promise.all(['locomotive.glb', 'carriage.glb', 'railroad-straight.glb', 'crossing.glb'].map(load)); // the Quaternius train in its own colours
 
   // ------------------------------------------------ in the park (the bay east of Lofi's cave)
@@ -60,13 +86,15 @@ export function createWaterExpress(ctx, fun) {
   park.add(train);
   let engine = null, coach = null;
   const flashers = [];
+  const booms = []; // the crossing's two booms, on their hinges
+  let boomDown = false;
   const puffs = [];
   glbs.then(([eng, coa, rail, cross]) => {
     engine = eng.clone(true);
     engine.scale.setScalar(TS);
     engine.rotation.y = NOSE > 0 ? Math.PI : 0; // nose to -x
     engine.position.set(parked.engine, 0.14, RZ);
-    coach = coa.clone(true);
+    coach = onBogies(coa);
     coach.scale.setScalar(TS);
     coach.rotation.y = NOSE > 0 ? Math.PI : 0;
     coach.position.set(parked.coach, 0.14, RZ);
@@ -79,21 +107,33 @@ export function createWaterExpress(ctx, fun) {
       r.position.set(x - S, S - 0.02, RZ);
       park.add(r);
     }
-    // the level crossing where the walk crosses the line: a signal each side, facing the walk, the booms across it
-    for (const [sz, rot] of [[-2.4, 0], [2.4, Math.PI]]) {
+    // the level crossing where the walk crosses the line: a signal each side of the line, clear of the tunnel's
+    // pillars, facing whoever walks up to it; its boom stands up and comes down across half the walk as the train goes
+    for (const [x, z, rot] of [[R.crossingX - 1.5, RZ + 3.3, 0], [R.crossingX + 1.35, RZ - 2.4, Math.PI]]) {
       const c = cross.clone(true);
       c.scale.setScalar(2.6);
-      c.position.set(R.crossingX + (sz > 0 ? -1.1 : 1.1), 0.44 * 2.6, RZ + sz);
+      c.position.set(x, 0.44 * 2.6, z);
       c.rotation.y = rot;
       park.add(c);
-      for (const lx of [-0.28, 0.28]) {
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), lit(0xff2a2a, 2.2));
-        lamp.position.set(c.position.x + Math.cos(rot) * lx, 2.25, c.position.z - Math.sin(rot) * lx + (sz > 0 ? -0.2 : 0.2));
+      // the boom is its own primitive, reaching +x from a hinge on the post: hang it on a pivot
+      const arm = [];
+      c.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); if (o.geometry.boundingBox.min.x > 0.1) arm.push(o); } });
+      if (arm.length) {
+        const pivot = new THREE.Group();
+        pivot.position.set(0.11, -0.166, 0.012);
+        arm[0].parent.add(pivot);
+        for (const o of arm) { o.position.sub(pivot.position); pivot.add(o); }
+        pivot.rotation.z = Math.PI / 2;
+        booms.push(pivot);
+      }
+      for (const lx of [-0.15, 0.09]) { // in the signal's own space: on the lenses at the two ends of its lamp bar
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), lit(0xff2a2a, 2.2));
+        lamp.position.set(lx, 0.078, 0.075);
         lamp.visible = false;
-        park.add(lamp);
+        c.add(lamp);
         flashers.push({ lamp, k: lx > 0 ? 1 : 0 });
       }
-      ctx.addCollider?.(c.position.x, c.position.z, 0.4);
+      ctx.addCollider?.(x, z, 0.4);
     }
   }).catch((e) => console.warn('Water Express:', e));
   // smoke from the engine's chimney
@@ -104,16 +144,16 @@ export function createWaterExpress(ctx, fun) {
     puffs.push(p);
   }
 
-  // the platform: a deck with a yellow edge on the line's side, a canopy on posts, a bench, the line's sign
+  // the platform, on the walk's side of the line: a deck with a yellow edge, a canopy on posts, benches, the line's sign over the front
   {
     const P = R.platform, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, w = P.x1 - P.x0, d = P.z1 - P.z0;
     const box = (bw, bh, bd, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), flat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; park.add(m); return m; };
     box(w, 0.5, d, 0xb9c2cf, cx, 0.25, cz);
-    box(w, 0.52, 0.22, 0xffd25a, cx, 0.26, P.z1 - 0.11);
-    for (const x of [P.x0 + 1, cx, P.x1 - 1]) for (const z of [P.z0 + 0.3, P.z1 - 0.5]) box(0.16, 2.9, 0.16, 0x2c3e66, x, 1.95, z);
-    box(w + 0.6, 0.18, d + 0.8, 0xe0283a, cx, 3.45, cz + 0.1);
-    box(w + 0.7, 0.12, d + 0.9, 0xf4f8fe, cx, 3.6, cz + 0.1); // snow on the canopy
-    for (const x of [cx - 3, cx + 3]) { box(1.6, 0.12, 0.45, 0x7a4a2a, x, 0.85, P.z0 + 0.45); for (const dx of [-0.6, 0.6]) box(0.1, 0.35, 0.1, 0x3a2414, x + dx, 0.67, P.z0 + 0.45); }
+    box(w, 0.52, 0.22, 0xffd25a, cx, 0.26, P.z0 + 0.11); // the yellow edge, on the line's (north) side
+    for (const x of [P.x0 + 1, cx, P.x1 - 1]) for (const z of [P.z1 - 0.3, P.z0 + 0.5]) box(0.16, 2.9, 0.16, 0x2c3e66, x, 1.95, z);
+    box(w + 0.6, 0.18, d + 0.8, 0xe0283a, cx, 3.45, cz - 0.1);
+    box(w + 0.7, 0.12, d + 0.9, 0xf4f8fe, cx, 3.6, cz - 0.1); // snow on the canopy
+    for (const x of [cx - 3, cx + 3]) { box(1.6, 0.12, 0.45, 0x7a4a2a, x, 0.85, P.z1 - 0.55); for (const dx of [-0.6, 0.6]) box(0.1, 0.35, 0.1, 0x3a2414, x + dx, 0.67, P.z1 - 0.55); }
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.0), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 270, (g, W, H) => {
       g.fillStyle = '#1b2336'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#5fc0f0'; g.fillRect(0, H - 22, W, 22);
@@ -125,7 +165,7 @@ export function createWaterExpress(ctx, fun) {
     sign.position.set(cx, 4.25, P.z1 + 0.42);
     park.add(sign);
     for (const sx of [-1.7, 1.7]) box(0.12, 0.8, 0.12, 0x2c3e66, cx + sx, 3.95, P.z1 + 0.38);
-    for (const x of [P.x0 + 1, cx, P.x1 - 1]) ctx.addCollider?.(x, P.z1 - 0.5, 0.3);
+    for (const x of [P.x0 + 1, cx, P.x1 - 1]) for (const z of [P.z1 - 0.3, P.z0 + 0.5]) ctx.addCollider?.(x, z, 0.3);
     // the buffer stop at the line's east end
     box(0.4, 0.5, 2.6, 0xe0283a, R.x1 - 0.4, 0.75, RZ);
     box(0.2, 0.5, 2.4, 0xffd25a, R.x1 - 0.65, 0.75, RZ);
@@ -135,13 +175,45 @@ export function createWaterExpress(ctx, fun) {
     welcome.position.set(R.crossingX + 1.6, 2.6, -14.2);
     park.add(welcome);
   }
+  // the engine's water tower across the line, where the walk ends: a stave tank banded in iron on a timber trestle,
+  // a snowy cone roof, a spout swung out over the track
+  if (R.tower) {
+    const [tx, tz] = R.tower, wood = flat(0x7a4a2a), dark = flat(0x2a2c34), g = new THREE.Group();
+    g.position.set(tx, 0, tz);
+    park.add(g);
+    const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    for (const [a, b] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) add(new THREE.BoxGeometry(0.22, 3.2, 0.22), wood, a, 1.6, b);
+    for (const y of [1.1, 2.3]) { add(new THREE.BoxGeometry(1.8, 0.12, 0.12), wood, 0, y, -0.8); add(new THREE.BoxGeometry(1.8, 0.12, 0.12), wood, 0, y, 0.8); add(new THREE.BoxGeometry(0.12, 0.12, 1.8), wood, -0.8, y, 0); add(new THREE.BoxGeometry(0.12, 0.12, 1.8), wood, 0.8, y, 0); }
+    add(new THREE.CylinderGeometry(1.25, 1.25, 0.2, 16), wood, 0, 3.3, 0);
+    add(new THREE.CylinderGeometry(1.15, 1.15, 1.9, 16), flat(0x9a6034), 0, 4.35, 0);
+    for (const y of [3.75, 4.35, 4.95]) add(new THREE.CylinderGeometry(1.18, 1.18, 0.09, 16), dark, 0, y, 0);
+    add(new THREE.ConeGeometry(1.4, 0.8, 16), dark, 0, 5.7, 0);
+    add(new THREE.ConeGeometry(1.2, 0.6, 16), flat(0xf4f8fe), 0, 5.85, 0);
+    const spout = add(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 8), dark, 0, 3.6, 1.6);
+    spout.rotation.x = Math.PI / 2 - 0.35;
+    ctx.addCollider?.(tx, tz, 1.3);
+  }
   // the tunnel mouth in the bay's west wall: a stone arch round a dark opening, facing the line
   {
-    const x = R.tunnelX, stone = flat(0x6a7280, { roughness: 0.95 }), dark = new THREE.MeshBasicMaterial({ color: 0x07080c });
+    const x = R.tunnelX, dark = new THREE.MeshBasicMaterial({ color: 0x07080c });
     const box = (bw, bh, bd, m, xx, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), m); b.position.set(xx, y, z); b.castShadow = b.receiveShadow = true; park.add(b); return b; };
     box(1.8, 4.6, 3.8, dark, x - 0.9, 2.3, RZ); // the dark mouth, deep enough to swallow the engine's nose
-    for (const sz of [-1, 1]) box(1.3, 5.6, 1.0, stone, x + 0.2, 2.8, RZ + sz * 2.4);
-    box(1.3, 1.1, 5.8, stone, x + 0.2, 5.6, RZ);
+    // the pillars and the lintel laid in rough stone blocks over dark mortar, in Lofiland's voxel look
+    const mortar = flat(0x3a404a, { roughness: 1 });
+    for (const sz of [-1, 1]) box(1.2, 5.6, 0.9, mortar, x + 0.2, 2.8, RZ + sz * 2.4);
+    box(1.2, 1.0, 5.7, mortar, x + 0.2, 5.6, RZ);
+    const blocks = [];
+    for (const sz of [-1, 1]) for (let r = 0; r < 7; r++) for (let k = 0; k < 2; k++) blocks.push([x + 0.2, 0.36 + r * 0.72, RZ + sz * 2.4 + (k - 0.5) * 0.5 + (r % 2 ? 0.08 : -0.08), 1.3, 0.66, 0.46]);
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) blocks.push([x + 0.2, 5.33 + r * 0.54, RZ - 2.6 + k * 1.04 + (r ? 0.3 : 0), 1.3, 0.5, 0.98]);
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), flat(0xffffff, { roughness: 0.95 }), blocks.length);
+    const m4 = new THREE.Matrix4(), col = new THREE.Color();
+    blocks.forEach(([bx, by, bz, w, h, d], i) => {
+      m4.compose(new THREE.Vector3(bx, by, Math.min(RZ + 2.85, Math.max(RZ - 2.85, bz))), new THREE.Quaternion(), new THREE.Vector3(w, h, d));
+      im.setMatrixAt(i, m4);
+      im.setColorAt(i, col.setHex(0x6a7280).multiplyScalar(0.82 + ((i * 37) % 11) / 40));
+    });
+    im.castShadow = im.receiveShadow = true;
+    park.add(im);
     box(1.5, 0.25, 6.2, flat(0xf4f8fe), x + 0.2, 6.25, RZ);
     const name = labelSprite(THREE, 'WATER EXPRESS · to Umerkot', { w: 3.2, color: '#ffffff', bg: 'rgba(27, 35, 54, 0.9)' });
     name.position.set(x + 0.6, 7.1, RZ);
@@ -149,7 +221,7 @@ export function createWaterExpress(ctx, fun) {
   }
 
   // ------------------------------------------------ the desert (built on the first ride)
-  let desert = null, dTrain = null, dEngine = null;
+  let desert = null, dTrain = null, dEngine = null, dCoach = null, screenTick = null, villageTick = null;
   const D_LEN = 150; // the desert line runs along x from -75 to +75
   const buildDesert = async () => {
     const [eng, coa, rail] = await glbs;
@@ -242,20 +314,71 @@ export function createWaterExpress(ctx, fun) {
       g.add(sign);
       for (const sx of [-2.6, 2.6]) box(0.18, 3.4, 0.18, 0x6a4a2a, bx - 4.5 + sx, 1.7, bz - 1.3);
     }
-    // ---- the last board before the tunnel home: what the Foundation has done, and where a gift goes
+    // ---- the village screen: an LED board on a steel frame, cycling the Foundation's numbers, its photos, and the ask
     {
-      const ex = 68, b = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.4), new THREE.MeshBasicMaterial({ map: canvasTex(1280, 680, (gg, W, H) => {
-        gg.fillStyle = '#1b2336'; gg.fillRect(0, 0, W, H);
-        gg.fillStyle = '#5fc0f0'; gg.fillRect(0, 0, W, 18);
+      const sx = 60.5, sz = -8, SW = 6.4, SH = 3.6, sy = 4.4;
+      const steel = flat(0x3a3e48, { metalness: 0.5, roughness: 0.5 });
+      const part = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+      part(SW + 0.5, SH + 0.5, 0.45, flat(0x16181e), sx, sy, sz - 0.25); // the cabinet and its bezel
+      for (const lx of [-2.2, 2.2]) {
+        part(0.28, sy - SH / 2 + 0.1, 0.28, steel, sx + lx, (sy - SH / 2) / 2, sz - 0.3);
+        part(0.9, 0.25, 0.9, flat(0xb9c2cf), sx + lx, 0.12, sz - 0.3);
+        for (let k = 0; k < 2; k++) { const br = part(0.08, 1.3, 0.08, steel, sx + lx, 0.8 + k * 1.1, sz - 0.3); br.rotation.z = k ? -0.6 : 0.6; }
+      }
+      part(SW + 0.7, 0.14, 0.6, steel, sx, sy + SH / 2 + 0.3, sz - 0.2); // a hood over the top
+      const imgs = PHOTOS.map(([file]) => { const im = new Image(); im.src = `/water-express/${file}`; return im; });
+      let slide = 0, photo = 0;
+      const fit = (gg, text, size, font, maxW) => { let px = size; do { gg.font = `${font.replace('#', px)}`; px -= 4; } while (gg.measureText(text).width > maxW && px > 16); };
+      const draw = (gg, W, H) => {
+        gg.fillStyle = '#06080e'; gg.fillRect(0, 0, W, H);
         gg.textAlign = 'center'; gg.textBaseline = 'middle';
-        gg.font = '400 84px "Lilita One", sans-serif'; gg.fillStyle = '#ffffff'; gg.fillText('LOFI FOUNDATION', W / 2, 110);
-        gg.font = '400 120px "Lilita One", sans-serif'; gg.fillStyle = '#ffd25a'; gg.fillText('~$250K · 12 WELLS', W / 2, 270);
-        gg.font = '800 52px Nunito, sans-serif'; gg.fillStyle = '#bfe6ff'; gg.fillText('25,000+ people with clean water, 2 more wells nearly done', W / 2, 410);
-        gg.font = '800 54px Nunito, sans-serif'; gg.fillStyle = '#ffffff'; gg.fillText('A gift from Lofiland goes straight to the Foundation', W / 2, 540);
-      }), toneMapped: false }));
-      b.position.set(ex - 8, 4.2, -6.5);
-      g.add(b);
-      for (const sx of [-3.1, 3.1]) box(0.2, 2.6, 0.2, 0x3a3e48, ex - 8 + sx, 1.3, -6.6);
+        const k = slide % 4;
+        if (k === 1 && imgs[photo].complete && imgs[photo].naturalWidth) { // a photo, filling the screen, with its caption
+          const im = imgs[photo], r = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+          gg.drawImage(im, (W - im.naturalWidth * r) / 2, (H - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r);
+          gg.fillStyle = 'rgba(6, 8, 14, 0.78)'; gg.fillRect(0, H - 130, W, 130);
+          gg.fillStyle = '#ffd25a'; fit(gg, PHOTOS[photo][1], 60, '400 #px "Lilita One", sans-serif', W - 80); gg.fillText(PHOTOS[photo][1], W / 2, H - 82);
+          gg.fillStyle = '#bfe6ff'; fit(gg, PHOTOS[photo][2], 36, '800 #px Nunito, sans-serif', W - 80); gg.fillText(PHOTOS[photo][2], W / 2, H - 32);
+        } else {
+          const lines = [
+            [['LOFI FOUNDATION', '#5fc0f0', 70], ['~$250K raised', '#ffd25a', 150], ['12 wells built · 2 more nearly done', '#ffffff', 58]],
+            null,
+            [['CLEAN WATER', '#5fc0f0', 70], ['25,000+ people', '#ffd25a', 150], ['in Pakistan, Ghana, Nigeria and Niger', '#ffffff', 54]],
+            [['NEXT STOP', '#5fc0f0', 70], ['the next well', '#ffd25a', 140], ['A gift from Lofiland goes straight to the Foundation', '#ffffff', 50]],
+          ][k];
+          lines.forEach(([t, c, px], i) => { gg.fillStyle = c; fit(gg, t, px, i === 1 ? '400 #px "Lilita One", sans-serif' : '800 #px Nunito, sans-serif', W - 100); gg.fillText(t, W / 2, [150, 360, 560][i]); });
+        }
+        gg.fillStyle = 'rgba(0, 0, 0, 0.28)'; // the LED grid
+        for (let x = 0; x < W; x += 8) gg.fillRect(x, 0, 2, H);
+        for (let y = 0; y < H; y += 8) gg.fillRect(0, y, W, 2);
+      };
+      const tex = canvasTex(1280, 720, draw);
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+      screen.position.set(sx, sy, sz + 0.0);
+      g.add(screen);
+      let next = 0;
+      screenTick = (t) => {
+        if (t < next) return;
+        next = t + 4;
+        slide++;
+        if (slide % 4 === 1) photo = (photo + 1) % imgs.length;
+        const c = tex.image, gg = c.getContext('2d');
+        draw(gg, c.width, c.height);
+        tex.needsUpdate = true;
+      };
+    }
+    // the children's football, and smoke from the cooking fire
+    {
+      const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), flat(0xf4f4f4));
+      ball.castShadow = true;
+      g.add(ball);
+      const smoke = Array.from({ length: 6 }, () => { const p = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false })); g.add(p); return p; });
+      villageTick = (t) => {
+        const f = 0.5 - 0.5 * Math.cos(t * 1.7), up = Math.abs(Math.sin(t * 1.7));
+        ball.position.set(45.1 + f * 3.1, 0.13 + up * 0.7, 4.35 + Math.sin(t * 0.9) * 0.15);
+        ball.rotation.set(t * 3, t * 2, 0);
+        smoke.forEach((p, i) => { const k = (t * 0.3 + i / smoke.length) % 1; p.position.set(63.2 + Math.sin(i * 2.1) * 0.15 * k + k * 0.4, 0.6 + k * 2.6, -4.2); p.scale.setScalar(0.6 + k * 1.6); p.material.opacity = 0.55 * (1 - k); });
+      };
     }
     // the train in the desert: its own engine and coach, nose to +x
     dTrain = new THREE.Group();
@@ -264,7 +387,7 @@ export function createWaterExpress(ctx, fun) {
     dEngine.scale.setScalar(TS);
     dEngine.rotation.y = NOSE > 0 ? 0 : Math.PI; // nose to +x
     dEngine.position.set(3.3, 0.14, 0);
-    const dCoach = coa.clone(true);
+    dCoach = onBogies(coa);
     dCoach.scale.setScalar(TS);
     dCoach.rotation.y = NOSE > 0 ? 0 : Math.PI;
     dCoach.position.set(-3.3, 0.14, 0);
@@ -319,17 +442,22 @@ export function createWaterExpress(ctx, fun) {
   };
   const focus = new THREE.Vector3();
   const camPark = (cam) => {
-    // from the walk south of the line, watching the train pull out over the crossing and into the tunnel
+    // from the walk, watching the train pull out over the crossing and into the tunnel
     const nose = train.position.x + parked.engine - 3.2;
     const k = Math.min(1, ride.t / 7);
-    cam.position.set(R.crossingX + 9 - k * 5, 3.0 + k * 0.8, RZ + 9 - k * 2);
+    cam.position.set(R.crossingX + 0.6 - k * 1.2, 2.6 + k * 0.5, RZ + 7.5 - k * 1.5); // the walk west of the platform, clear of its canopy
     cam.lookAt(Math.max(R.tunnelX - 1, nose - 1.5), 1.6, RZ);
   };
   const camDesert = (cam) => {
     const x = dTrain.position.x, y = DES[1];
     if (x < -20) { cam.position.set(x + 7, y + 3.4, 5.6); cam.lookAt(x - 5, y + 1.8, -6.5); } // beside the train (between it and the houses), Umerkot and the facility beyond
     else if (x < 30) { cam.position.set(x + 1.5, y + 3.0, 2.6); cam.lookAt(x + 6, y + 4.6, -6.2); } // out of the window, at the photos
-    else { cam.position.set(x + 11, y + 6.8, 7.5); cam.lookAt(x + 3, y + 1.2, -5.5); } // the village and its well, from above the line
+    else { // the village, close enough to see what everyone is doing; then the camera stays at its east end and watches
+      // the train go into the tunnel, never following it past the mesa into nothing
+      const cx = Math.min(x, 50), k = Math.min(1, Math.max(0, (x - 50) / 16));
+      cam.position.set(cx + 8, y + 6.4, 5.8); // high and ahead, so the engine runs in below the village instead of across it
+      cam.lookAt(Math.min(x + 8, 67), y + 0.9, -4.2 + k * 3.2);
+    }
   };
   const camHold = (cam) => { if (!ride) return; if (ride.phase === 'desert') camDesert(cam); else camPark(cam); };
 
@@ -397,6 +525,11 @@ export function createWaterExpress(ctx, fun) {
           p.material.opacity = 0.75 * (1 - k);
         });
       }
+      coach?.userData.spin?.(-train.position.x);
+      if (desert?.visible) { dCoach?.userData.spin?.(dTrain.position.x); screenTick?.(t); villageTick?.(t); }
+      // the booms come down while the train pulls across the walk, and stand back up once it is gone
+      for (const b of booms) b.rotation.z += ((boomDown ? 0 : Math.PI / 2) - b.rotation.z) * Math.min(1, dt * 2.5);
+      boomDown = false;
       if (!ride) { for (const f of flashers) f.lamp.visible = false; return; }
       ride.t += dt;
       if (ride.phase === 'depart') {
@@ -404,7 +537,8 @@ export function createWaterExpress(ctx, fun) {
         train.position.x = -0.5 * Math.min(ride.t, 9) ** 2 * 0.42;
         flashT += dt;
         const tail = train.position.x + parked.coach + 3.2;
-        for (const f of flashers) f.lamp.visible = tail > R.crossingX - 1 && ((flashT * 2.4) % 2 < 1) === !!f.k; // until the last coach is over
+        boomDown = tail > R.crossingX - 1;
+        for (const f of flashers) f.lamp.visible = boomDown && ((flashT * 2.4) % 2 < 1) === !!f.k; // until the last coach is over
         if (tail < R.tunnelX + 0.5 && !ride.leaving) {
           ride.leaving = true;
           fade(true, 600).then(() => {
@@ -425,7 +559,7 @@ export function createWaterExpress(ctx, fun) {
         fun.camFocus = focus;
         const s = STOPS.findLastIndex((st) => dTrain.position.x >= st[0]);
         if (s !== ride.stop) { ride.stop = s; if (s >= 0) caption(...STOPS[s].slice(1)); }
-        if (dTrain.position.x > D_LEN / 2 - 4 && !ride.leaving2) { ride.leaving2 = true; finish(); }
+        if (dTrain.position.x > 68.5 && !ride.leaving2) { ride.leaving2 = true; finish(); }
       }
     },
   };

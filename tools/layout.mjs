@@ -44,15 +44,15 @@ export const RACE = { center: [18, 47], half: 5, radius: 6, width: 3.2 };
 export const GRANDSTAND = { x0: 12, x1: 24, z: 38.6, tiers: 3, step: [0.45, 0.8] }; // front edge z, tier rise/depth
 export const SCOREBOARD = { pos: [4.3, 47], rot: -Math.PI / 2, w: 2.6, h: 1.4, y: 2.2 }; // faces the boulevard
 export const STATION = { x0: -18.5, x1: -7.5, z: 31, deck: 0.48 }; // deck: height of the kit's platform tiles
-// the Water Express (src/game/fun/waterexpress.js): a line from its platform east of Lofi's cave, north across the
-// loop walk (a level crossing there) into a tunnel in the ice cliff; the strip and the platform stay clear of props
 // the Water Express (src/game/fun/waterexpress.js), in the bay: the line runs west along it from a buffer stop to a
-// tunnel in the bay's west wall, the platform on its north side; a walk comes up from the loop and crosses the line at
-// a level crossing to reach the platform. The line, the platform and the walk stay clear of props.
-export const RAIL = { z: CLIFF_Z - 6, x0: 4.6, x1: 25.4, tunnelX: 7.7, platform: { x0: 11.2, x1: 24.2, z0: CLIFF_Z - 9.8, z1: CLIFF_Z - 7.7 }, crossingX: 9.6 };
+// tunnel in the bay's west wall. The platform is on its south side, the side you walk up from, so the waiting train
+// never hides it; the walk carries on over a level crossing to the engine's water tower on the north side. The line,
+// the platform, the walk and the tower stay clear of props.
+export const RAIL = { z: CLIFF_Z - 6, x0: 4.6, x1: 25.4, tunnelX: 7.7, platform: { x0: 11.2, x1: 24.2, z0: CLIFF_Z - 4.3, z1: CLIFF_Z - 2.2 }, crossingX: 9.6, tower: [13.6, CLIFF_Z - 9.6] };
 const onRail = (x, z) => (Math.abs(z - RAIL.z) < 2.6 && x > RAIL.x0 - 1.2 && x < RAIL.x1)
   || (x > RAIL.platform.x0 - 0.8 && x < RAIL.platform.x1 + 0.6 && z > RAIL.platform.z0 - 0.6 && z < RAIL.platform.z1 + 0.8)
-  || (Math.abs(x - RAIL.crossingX) < 1.6 && z < -11 && z > RAIL.platform.z0 - 0.5);
+  || (Math.abs(x - RAIL.crossingX) < 1.6 && z < -11 && z > RAIL.tower[1] - 1)
+  || Math.hypot(x - RAIL.tower[0], z - RAIL.tower[1]) < 2.4;
 export const KIT = 1.6; // Kenney Coaster Kit units -> metres
 export const STAGE = [0, 61]; // the plaza at the end of the boulevard
 // the Glow Wheel (tools/wheel.mjs), east of the stage, its boarding steps
@@ -218,7 +218,8 @@ export const PATHS = [
   { name: 'loop', pts: ringPts, w: RING.w },
   { name: 'main', pts: [[0, PLAZA.radius - 0.5], [0, 27]], w: PATH_HALF },
   { name: 'cave', pts: [[0, -PLAZA.radius + 0.5], [0, CLIFF_Z - 1]], w: PATH_HALF },
-  { name: 'express', pts: [[RAIL.crossingX, -11.9], [RAIL.crossingX, CLIFF_Z - 8.6], [RAIL.platform.x0 + 0.4, CLIFF_Z - 8.6]], w: PATH_HALF }, // up to the Water Express
+  { name: 'express', pts: [[RAIL.crossingX, -11.9], [RAIL.crossingX, RAIL.tower[1]], [RAIL.tower[0] - 1.4, RAIL.tower[1]]], w: PATH_HALF }, // up to the Water Express, over the crossing to the tower
+  { name: 'expressDeck', pts: [[RAIL.crossingX, CLIFF_Z - 3.25], [RAIL.platform.x0 + 0.4, CLIFF_Z - 3.25]], w: PATH_HALF }, // onto the platform
   { name: 'west', pts: [[-PLAZA.radius + 0.5, 0], [ZONES.snowball[2], 0]], w: PATH_HALF },
   { name: 'east', pts: [[PLAZA.radius - 0.5, 0], [ZONES.rink[0], 0]], w: PATH_HALF },
   { name: 'wellPlaza', pts: [WELL, WELL], w: WELL_PLAZA },
