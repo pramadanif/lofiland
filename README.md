@@ -95,7 +95,7 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
      └── presence ───────── who's in the park + quick chat (Cloudflare Durable Object, or /api/presence)
      │
      ▼
-  ┌──────────────── Sui testnet: Move package `lofiglow` (6 modules, 53 tests) ────────────────┐
+  ┌──────────────── Sui testnet: Move package `lofiglow` (7 modules, 53 tests) ────────────────┐
   │ arena    registry · top-10 boards · ed25519 + nonce check · soulbound Arena Badge          │
   │ den      the shared Well of Light · soulbound Glow Lantern                                 │
   │ plush    Giant Claw prizes as transferable NFTs · Kiosk TransferPolicy                     │
@@ -103,9 +103,11 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
   │ donate   record_mainnet_gift: verifies the server's signature, records the digest once,    │
   │          mints a soulbound Patron Lantern                                                  │
   │ gallery  Display V2 for every object, art on Walrus                                        │
+  │ daily    the Lucky Ride of the day, drawn by sui::random                                   │
   └────────────────────────────────────────────────────────────────────────────────────────────┘
   Sui mainnet (read, and gifts): Mystic Yetis (wallet + kiosks) · $LOFI balance · Lofi Foundation's address
   Walrus: the NFT art (keepsakes and plushies)
+  DeepBook (mainnet indexer): SUI/USDC, pricing every gift and $LOFI · SuiNS: .sui names on the boards
 ```
 
 ## Trust model
@@ -135,7 +137,7 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
 
 | Piece | How Lofiland uses it |
 |---|---|
-| **Move 2024** | 6 modules, 50 unit tests, shared objects, soulbound (`key`-only) and transferable NFTs, ed25519 verification, two compatible package upgrades |
+| **Move 2024** | 7 modules, 53 unit tests, shared objects, soulbound (`key`-only) and transferable NFTs, ed25519 verification, three compatible package upgrades |
 | **Sponsored transactions** | `/api/sponsor` co-signs as gas owner for an allow-list of our own calls; a 0-SUI wallet can play the whole on-chain loop |
 | **Google sign-in** | Slush in dApp Kit: zkLogin addresses with no extension and no seed phrase |
 | **Walrus** | the art of every keepsake and plush (Display V2 points at Walrus blobs); Mystic Yeti art from the collection's Walrus Site |
@@ -180,7 +182,7 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
 
 ## Security & testing
 
-- **50 Move unit tests**, happy and negative paths: forged, expired, reused and tampered signatures,
+- **53 Move unit tests**, happy and negative paths: forged, expired, reused and tampered signatures,
   another sender, caps, upgrade costs, the tycoon clock. Run `sui move test` in `move/lofiglow`.
   The test signatures are made by `move/lofiglow/scripts/` with the exact message layout the server
   signs, so the off-chain signer and the Move verifier are checked against each other.
