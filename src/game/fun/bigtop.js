@@ -14,7 +14,7 @@
 import { labelSprite, bakeStatic } from './util.js';
 
 const PAIR = '0xd6918afa64d432b84b48088d165b0dda0b7459463a7d66365f7ff890cae22d2d';
-const SHOWS = [
+export const SHOWS = [
   { key: 'swap', title: '$LOFI', line: 'Swap SUI for $LOFI', tag: 'Fair-launched on Sui. 1% of every trade funds clean water.', color: '#ffc83a', host: 'aftermath.finance',
     label: 'Swap SUI → $LOFI on Aftermath ↗', url: 'https://aftermath.finance/trade?from=SUI&to=LOFI' },
   { key: 'chart', title: 'THE CHART', line: 'LOFI / SUI, live', tag: 'Price, volume and holders of the Lofi pool on Cetus.', color: '#5fc0f0', host: 'geckoterminal.com',
@@ -114,8 +114,8 @@ function bulb(g, x, y) {
   g.fill();
 }
 
-// a tablet's screen: what it opens, and how
-function drawTablet(g, w, h, s, extra) {
+// a tablet's screen: what it opens, and how (the Well of Light has one too, src/game/fun/foundation.js)
+export function drawTablet(g, w, h, s, extra) {
   g.fillStyle = '#0d1630';
   g.fillRect(0, 0, w, h);
   g.fillStyle = s.color;
