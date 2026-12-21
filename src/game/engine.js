@@ -497,6 +497,41 @@ export async function startGame() {
     proxy.castShadow = true;
     lofiLod.add(proxy); // inside the LOD group so it breathes and hides with the body
   }
+  // a body swap for a one-of-one with its own model: wearing the Zeues Yeti (#4796), Lofi takes the Big Top
+  // guardian's body (tools/lofi.mjs, buildGuardian: Lofi's own shape, so the same rig swings its arms and legs)
+  const lofiNear = lofiGltf.scene, bodies = new Map();
+  let bodyOn = null;
+  const setLofiModel = (name) => {
+    if (name === bodyOn) return;
+    bodyOn = name;
+    for (const c of lofiNear.children) if (!c.userData.body) c.visible = !name;
+    for (const [k, b] of bodies) b.visible = k === name;
+    if (!name || bodies.has(name)) return;
+    bodies.set(name, null);
+    loadGLB(`lofi_${name}.glb`).then((g) => {
+      const m = g.scene;
+      m.userData.body = true;
+      m.updateMatrixWorld(true);
+      m.traverse((o) => {
+        if (!o.isMesh) return;
+        const S = resOf(o);
+        addRig(o.geometry, S);
+        o.material = rigMaterial(o.material.clone(), { uSwing: lofiSwing, uSide: lofiSide, uRigRes: { value: S } }, `body-${name}${S}`);
+        o.receiveShadow = true;
+      });
+      // the guardian's eyes glow, as on the statue
+      const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff4c0).multiplyScalar(1.8), toneMapped: false });
+      for (const sx of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.065, 0.02), eyeMat);
+        eye.position.set(sx * 0.15, 1.418, 0.392);
+        eye.rotation.z = sx * -0.12;
+        m.add(eye);
+      }
+      bodies.set(name, m);
+      m.visible = bodyOn === name;
+      lofiNear.add(m);
+    }).catch(() => bodies.delete(name));
+  };
   lofi.position.set(world.lofi[0], 0, world.lofi[1]);
   scene.add(lofi);
 
@@ -2714,6 +2749,7 @@ export async function startGame() {
   // snowflakes, minigames, parade and fireworks, shop, chatty friends (src/game/fun)
   const fun = createFun({
     THREE, scene, camera, controls, renderer, composer, renderPass, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB,
+    lofiModel: (name) => setLofiModel(name), // a one-of-one's own body (the Zeues Yeti: the Big Top guardian's)
     toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt, othersAt: hud.othersAt,
     canvas: renderer.domElement,
     addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
