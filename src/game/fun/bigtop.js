@@ -1,7 +1,7 @@
 // The Lofi Big Top: a circus tent in the middle of the Arena District, and
 // the home of everything Lofi. Outside: red and cream stripes, a scalloped
 // valance, Lofi's flag on the peak and strings of lights down to the
-// promenade lamps. Inside, under a ceiling of stripes and lights, a golden
+// promenade lamps. Inside, under a ceiling of stripes and lights, a guardian
 // Lofi stands in the circus ring, and round the wall hangs a gallery of
 // lit posters like a cinema lobby, one for each part of the Lofi world,
 // each showing the real thing (public/showcase/). Below every poster a
@@ -285,23 +285,25 @@ export function createBigTop(ctx, fun) {
     const sand = new THREE.Mesh(new THREE.CircleGeometry(3.75, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t.tex, roughness: 1 }));
     add(sand, cx, 0.07, cz);
   }
-  // the golden Lofi on a circus drum
+  // the Guardian Lofi on a circus drum: Lofi in a gold crown-mask, armour and a white cape (tools/lofi.mjs, buildGuardian)
   add(new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 1.0, 24), new THREE.MeshStandardMaterial({ map: stripes('#2c5ea8', '#fff3dc', 12), roughness: 0.6 })), cx, 0.5, cz);
   add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.12, 24), gold), cx, 1.04, cz);
   add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.12, 24), gold), cx, 0.06, cz);
-  // the full-detail Lofi up close, the lighter one from across the park
-  Promise.all([ctx.loadGLB('lofi.glb'), ctx.loadGLB('lofi_far.glb')]).then(([near, far]) => {
-    const goldM = new THREE.MeshStandardMaterial({ color: 0xffcf40, metalness: 0.3, roughness: 0.3, emissive: 0x7a4f00 });
-    const lod = new THREE.LOD();
-    for (const [g, dist] of [[near, 0], [far, 16]]) {
-      const m = g.scene.clone(true);
-      m.traverse((o) => { if (o.isMesh) { o.material = goldM; o.castShadow = true; } });
-      lod.addLevel(m, dist);
+  ctx.loadGLB('lofi_guardian.glb').then((g) => {
+    const m = g.scene;
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material.metalness = 0; o.material.roughness = 0.45; o.material.emissive?.set(0x2a2010); } }); // a touch of glow: the tent is dim
+    // glowing eyes, like the art: two lit slits over his own (eyes at ±0.15 m, 1.42 m up, on the face)
+    const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff4c0).multiplyScalar(1.8), toneMapped: false });
+    for (const sx of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.065, 0.02), eyeMat);
+      eye.position.set(sx * 0.15, 1.418, 0.392);
+      eye.rotation.z = sx * -0.12;
+      m.add(eye);
     }
-    lod.scale.setScalar(1.6);
-    lod.position.set(cx, 1.1, cz);
-    lod.rotation.y = DOOR; // greeting you at the door
-    scene.add(lod);
+    m.scale.setScalar(1.6);
+    m.position.set(cx, 1.1, cz);
+    m.rotation.y = DOOR; // greeting you at the door
+    scene.add(m);
   }).catch(() => {});
   const motto = labelSprite(THREE, 'WE ARE ALL LOFI', { w: 4.2 });
   motto.position.set(cx, 5.6, cz);

@@ -17,3 +17,5 @@ The Walrus and the friends at the Lofi Arcade's door (the monitor-headed robot, 
 | [Crisp Cozy Free](https://anipixels.itch.io/crisp-cozy-free) | Anipixels | Free for commercial use |
 | [Cozy Jingles](https://hiimspaceyyy.itch.io/cozy-jingles) | Cozy Jingles by Spaceyyy | Free for commercial use |
 | [Coaster Kit](https://kenney.nl/assets/coaster-kit) | Kenney (www.kenney.nl) | CC0 1.0 (the blue swatches of its colour atlas are recoloured red) |
+
+- The Guardian Lofi statue in the Lofi Big Top is a voxel model made for this game (tools/lofi.mjs, `buildGuardian`), after Lofi the Yeti's own golden-guardian Lofi art. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made hackathon entry.
