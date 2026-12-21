@@ -1,86 +1,135 @@
-<p align="center"><img src="public/lofiland-logo.png" alt="Lofiland" width="180"></p>
+<p align="center"><img src="public/lofiland-logo.png" alt="Lofiland" width="200"></p>
 
-# 🎢 Lofiland
+<h1 align="center">Lofiland</h1>
 
-**A multiplayer voxel theme park starring Lofi the Yeti, built on Sui.** Fifteen scored games, rides and
-an arcade in one shared world you walk with other players, free, with no wallet. When you want it, it all
-goes on chain: scores that are **replayed by the server before they're signed** and checked by Move,
-keepsakes you own, a mine that keeps digging while you're away, your own **Mystic Yeti** worn by Lofi, and
-**real SUI gifts to Lofi Foundation on mainnet**, shown live on a videotron in the park. Every light in
-Lofiland stands for clean water.
+<p align="center"><b>Lofi the Yeti's multiplayer voxel theme park, built on Sui.</b><br>
+Fifteen scored games and rides in one shared world, free to play with no wallet, and a steam train to the<br>
+water wells Lofi Foundation builds. Every light in Lofiland stands for clean water.</p>
 
-> **▶️ Play:** _live link added at deploy_ · for judges, add **`?judge`** to the link: straight into the park, no wallet, no gas.
-> **🎬 Demo video:** _added at submission_ · **Code:** https://github.com/pramadanif/lofiglow
-> Built for **CLAY Hackathon III** (Lofi × Sui, mini-game track) on the Sui stack: Move, Walrus, sponsored gas, Google sign-in.
+<table align="center">
+<tr><td>▶️ <b>Play (judges)</b></td><td><a href="https://lofiland.vercel.app/?judge"><b>lofiland.vercel.app/?judge</b></a>: straight into the park with a one-click guide. No wallet, no gas, desktop or phone.</td></tr>
+<tr><td>🎬 <b>Demo video</b></td><td><i>added at submission</i></td></tr>
+<tr><td>📊 <b>Live on Sui</b></td><td><a href="https://lofiland.vercel.app/api/stats">/api/stats</a>: wallets that have played on chain, scores posted, gifts made from inside the park</td></tr>
+<tr><td>💧 <b>Lofi Foundation, live</b></td><td><a href="https://lofiland.vercel.app/api/foundation">/api/foundation</a>: every SUI and USDC gift its mainnet address has received</td></tr>
+<tr><td>📦 <b>Move package</b></td><td><a href="https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892"><code>0xe8b5…b892</code></a> on testnet: 7 modules, 53 tests, 4 versions</td></tr>
+</table>
 
 <p align="center"><img src="docs/screenshots/park.jpg" alt="Lofiland from above: the Big Top, the Glow Wheel, the Devil's Drop, the Well of Light and the lands round Santa Plaza" width="900"></p>
 
+Built for **CLAY Hackathon III** (Lofi × Sui, mini-game track) on the Sui stack: Move, `sui::random`, sponsored
+gas, Google sign-in through Slush, Walrus, DeepBook, SuiNS, Kiosk, and real gifts on mainnet.
+
 ---
+
+## Judges: two minutes
+
+Open **[lofiland.vercel.app/?judge](https://lofiland.vercel.app/?judge)**. The title and prologue are skipped and a
+card of one-click stops sits on the left:
+
+| Stop | What you'll see |
+|---|---|
+| 🎥 **Fly over Lofiland** | A two-minute camera tour of the whole park (Esc stops it). |
+| 🏔️ **Six cave rides** | The Ride Pass: pick any of the six; every run is recorded so the server can replay it before signing its score. |
+| 🚂 **Water Express** | A steam train through the ice cliff to the wells Lofi Foundation builds: Umerkot, the village wells, Indonesia. About two minutes. |
+| 💧 **Foundation, live** | The Well of Light and its videotron, reading every gift to Lofi Foundation's address on mainnet. |
+| 🎪 **Lofi Big Top** | All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi. |
+| 🐾 **Mystic Yeti wardrobe** | Lofi wears the Mystic Yeti you hold, read from mainnet; try it with a demo wallet of five real yetis. |
+| ⛓️ **Scores on Sui** | The on-chain boards. Connect a wallet (Google through Slush works) and post a score: gas is on us. |
+
+<table>
+<tr><td width="50%"><img src="docs/screenshots/judges-guide.jpg" alt="The judges' guide card over the park"></td><td width="50%"><img src="docs/screenshots/water-express-station.jpg" alt="Lofi on the Water Express platform: the steam train, the level crossing and the water tower"></td></tr>
+<tr><td><b>The judges' guide</b> (<code>?judge</code>)</td><td><b>The Water Express</b> waits in a bay of the ice cliff</td></tr>
+</table>
 
 ## Why it's different
 
-Most entries are one minigame with a leaderboard. Lofiland is a place.
+Most entries are one minigame with a leaderboard. Lofiland is a place, and it is about something.
 
-- 🎡 **A whole park, not one minigame.** 6 cave rides, 4 arcade cabinets, 5 minigames, a coaster, a Ferris
-  wheel, a giant claw, a parade with fireworks and the Lofi Big Top, in one world, with other players
+- 🎡 **A whole park.** 6 cave rides, 4 arcade cabinets, minigames and community arenas, a coaster, a Ferris
+  wheel, a giant claw, a parade with fireworks, the Lofi Big Top and a train, in one world, with other players
   walking it beside you.
-- 🔐 **No wallet to play; Google sign-in and zero gas to go on chain.** Slush signs in with Google, and the
-  game sponsors its own transactions, so a brand-new wallet holding 0 SUI posts scores and mints keepsakes.
-- ✅ **Scores you can trust.** Every arcade round and every ride run is recorded and **replayed on the
-  server with the game's own code** before an ed25519 attestation is signed; the Move contract checks the
-  signature, the sender, the expiry and a single-use nonce derived from the round.
-- 💧 **Real gifts to Lofi Foundation.** A gift is real SUI sent on **mainnet**, straight from the player's
-  wallet to the Foundation's published address (the game never holds it). The server finds that
-  transaction on mainnet and the contract mints a soulbound **Patron Lantern** on testnet, once per gift.
-  A **videotron** by the Well of Light shows everything the Foundation's address has received, live.
-- 🐾 **Your Mystic Yeti, worn by Lofi.** A connected wallet's Mystic Yetis are read on mainnet, kiosks
-  included; Lofi takes on the chosen yeti's fur, face, head gear, eyes, mouth and outfit, in the park, in
-  the rides and for other players.
-- ⛏️ **A mine that lives on Sui.** Cave Tycoon gives each player a non-transferable `Mine` whose crystals
-  add up from the network clock even while they're away.
-- 🧩 **Built to grow.** A new minigame is one file plus one line in a registry; it gets a plot in the
-  Arena District, a gate sign and a leaderboard on Sui, and anyone can propose it on chain ([ARENAS.md](ARENAS.md)).
-- 🤝 **Played together.** Presence shows everyone in the park; **T** sends safe quick-chat lines (no typing,
-  nothing to moderate) and an **invite link** drops a friend right next to you.
+- 💧 **Real gifts, real wells.** A gift is real SUI on **mainnet**, straight from the player's wallet to Lofi
+  Foundation's published address (the game never holds it); the contract mints a soulbound **Patron Lantern**
+  once per gift. The **Water Express** then takes you to the places those gifts go, built from the Foundation's
+  own photos and posts.
+- 🔐 **No wallet to play; Google and zero gas to go on chain.** Slush signs in with Google and the game sponsors
+  its own transactions, so a brand-new wallet holding 0 SUI posts scores and mints keepsakes.
+- ✅ **Scores you can trust.** Every arcade round and ride run is **replayed on the server with the game's own
+  rules** before an ed25519 attestation is signed; Move checks the signature, the sender, the expiry and a
+  single-use nonce.
+- 🎲 **Fair by Sui.** Once a day `sui::random` picks the Lucky Ride that pays double, and nobody, the game
+  included, chooses it.
+- 🐾 **Your Mystic Yeti, worn by Lofi.** A wallet's Mystic Yetis are read on mainnet, kiosks included; Lofi takes
+  on the chosen yeti's look in the park, in the rides and for other players.
+- 🤝 **Played together.** Presence shows everyone in the park; **T** sends safe quick-chat lines and an
+  **invite link** drops a friend right next to you.
+- 🧩 **Built to grow.** A new minigame is one file and one registry line; it gets a plot, a gate sign and a
+  board on Sui, and anyone can propose one on chain ([ARENAS.md](ARENAS.md)).
 
-## Try it (60-second tour)
+## The Water Express: to where the gifts go
 
-1. Open the game with **`?judge`**. It skips the prologue and opens in the park with a card of one-click stops.
-2. **Fly over Lofiland**: a 2-minute camera tour of the whole park (Esc stops it).
-3. **Ride SUI Surfers**: one of the six cave rides. Your run is recorded for the server to replay.
-4. **Scores on Sui**: the on-chain leaderboards. Connect a wallet (Google through Slush works) and post a score: gas is on us. It lands on Suiscan with your soulbound Arena Badge.
-5. **Lofi Foundation, live**: a held shot of the Well of Light and the videotron reading the Foundation's mainnet gifts.
-6. **Mystic Yeti**: try a demo look, or connect a wallet holding a Mystic Yeti and Lofi wears yours.
+A steam train waits at a platform in a bay of the ice cliff. Board it, the crossing's booms come down, and it
+runs into a tunnel and out into three places Lofi Foundation works, each built from the Foundation's own photos
+and the founder's own posts:
 
-Without `?judge`, press Enter on the title screen: the prologue plays once, then the menu.
+1. **Umerkot, Sindh, Pakistan.** Women rolling green **H2O Wheels**, children at the taps of the **Lofi × Tayaba
+   solar water facility**, and a gallery of the Foundation's photos from Umerkot, Kharan and Jacobabad.
+2. **The village wells in Ghana, Nigeria and Niger.** A borehole with its hand pump, people carrying water home,
+   pounding fufu, cooking and playing football, and an LED screen with the Foundation's numbers.
+3. **Indonesia, near Komodo National Park.** The well Lofi Foundation built with **Komodo Water** on an island
+   where villages had no running water: the pump that passed its test, the solar frame going up, and the public
+   bathrooms Komodo Water built beside it. Then a board: *Next stop, Benin.*
 
-| | |
+Back at the platform the gift card opens. Twenty-nine people go about their day along the way; the whole trip
+loads in the background, about 5.5 MB compressed, while you walk to the station.
+
+> *"A lot of talk about RWAs (real world assets) in 2026. Let's start talking about RWI (real world impact) in
+> 2027."* (@eyezenhour, Lofi's founder, on the Indonesia well, Dec 2026)
+
+<table>
+<tr><td width="50%"><img src="docs/screenshots/water-express-umerkot.jpg" alt="The train passing the Lofi × Tayaba solar water facility in Umerkot"></td><td width="50%"><img src="docs/screenshots/water-express-village.jpg" alt="A village well: the hand pump, people carrying water, pounding fufu, and an LED screen"></td></tr>
+<tr><td><b>Umerkot</b>: the Lofi × Tayaba H2O Solar Facility</td><td><b>The village wells</b>: Ghana, Nigeria and Niger</td></tr>
+<tr><td><img src="docs/screenshots/water-express-indonesia.jpg" alt="An island kampung near Komodo National Park: the well, the solar frame, the public bathrooms, boats and the sea"></td><td><img src="docs/screenshots/big-top-frostfi.jpg" alt="The FrostFi poster in the Lofi Big Top"></td></tr>
+<tr><td><b>Indonesia</b>: the well built with Komodo Water</td><td><b>The Lofi Big Top</b>: FrostFi, coming soon</td></tr>
+</table>
+
+## Lofi's world, inside the park
+
+Lofiland is a love letter to what the Lofi team has built, and every piece of it leads to the real thing:
+
+| | In the park |
 |---|---|
-| <img src="docs/screenshots/judges-guide.jpg" alt="The judges' guide card over the park"> | <img src="docs/screenshots/well-videotron.jpg" alt="The Well of Light with the Lofi Foundation videotron"> |
-| **The judges' guide** (`?judge`) | **The Well of Light** and the live Lofi Foundation videotron |
-| <img src="docs/screenshots/mystic-yeti-look.jpg" alt="Lofi wearing a Mystic Yeti look: gold fur, crown, ice lasers, cigar and chain"> | <img src="docs/screenshots/devils-drop.jpg" alt="The Devil's Drop coaster round the oni statue of Mystic Yeti #4695"> |
-| **A Mystic Yeti look**, read from the holder's wallet on mainnet | **The Devil's Drop**, round a statue of Mystic Yeti #4695 |
-| <img src="docs/screenshots/big-top-guardian.jpg" alt="The Guardian Lofi statue inside the Lofi Big Top"> | <img src="docs/screenshots/surfers-mascot.jpg" alt="Mystic Yeti #3565 boardsliding on top of the SUI Surfers cave"> |
-| **The Lofi Big Top**, home of everything Lofi | **SUI Surfers**' cave, with Mystic Yeti #3565 on its rail |
+| 💧 **Lofi Foundation** | ~$250K raised, 12 wells (+2 nearly done), 25,000+ people with clean water: on the Well of Light, the videotron and the village screen. Gifts go straight to its address on mainnet. |
+| 🚂 **Its wells** | Umerkot with Tayaba, the village wells, Indonesia with Komodo Water, Benin next: the Water Express. |
+| 🪙 **$LOFI** | Its price read on chain from the Cetus pool and turned into dollars at DeepBook's SUI/USDC rate; a live LOFI/SUI chart; swap on Aftermath from the Big Top; holders get a gold aura, the Golden Flurry Beanie and a cheaper Giant Claw. |
+| 🐾 **Mystic Yetis** | Worn by Lofi (wallet and kiosks, read on mainnet); mascots over the caves and a 9 m statue built from holders' own art; daily snowflakes by tier. |
+| 🎪 **The Big Top** | Lit posters and tablets for $LOFI, the chart, the Foundation, the Mystic Yetis, merch, ambassadors, CLAY, FrostFi and lofitheyeti.com. |
+| 🔨 **CLAY** | The Arena SDK and the open plots in the Arena District, for the next builders. |
 
 ## What's in the park
 
-- **The Mystic Games rides** (six caves in the hills; **G** opens the Ride Pass):
-  - **SUI Surfers**: a three-minute board run down a snowy railway: ramp onto parked trains, dodge engines head-on, grind rails, collect Sui drops.
-  - **Yeti Kart**: three laps of the Glacier Raceway against five Mystic Yetis, with drift boosts.
-  - **Walrus Fishing**: row out with the Walrus, cast, strike and reel against the line's tension; 19 fish fill the Fishdex.
-  - **Cave Tycoon**: two minutes digging for crystals and gold under falling boulders, above your own mine on Sui.
-  - **Mystic Dungeon**: a turn-based roguelike ten floors deep with relics and the Ancient Yeti.
-  - **Jeet Escape**: a stealth breakout through eight prison rooms past penguin guards' torchlight.
-- **The Lofi Arcade**: real cabinets with their own 2D games on live screens: Lofi Leap, Snowball Storm, Ice Runner, Water Works.
-- **The Arena District**: three community arenas (Snowman Stack, Penguin Round-Up, Ice Fishing) on walled plots, eight plots in all, built with the [Arena SDK](ARENAS.md).
-- **The Water Express**: a steam train from a bay in the ice cliff, over a level crossing and through a tunnel to Umerkot in the Thar desert, where the Lofi × Tayaba solar water facility stands, past a gallery of the Foundation's own photos, to a village borehole like theirs in Ghana, Nigeria and Niger; back home, the gift card opens.
-- **The park itself**: the **Devil's Drop** coaster (themed on Mystic Yeti #4695's oni mask, with a 9 m statue of it in the middle), the Glow Wheel, the Giant Claw for plushies, the Flurry Parade and fireworks on a schedule, Mystic Yeti mascots over the caves (Mummy Yeti #4197 on Mystic Dungeon, jailbird #2873 on Jeet Escape, Lofi in his miner's helmet on Cave Tycoon, #2086 at the wheel of a kart on Yeti Kart), the Gift Shop's hats and a daily gift, the sleigh race, and Lofi's friends who tell you what to try next.
-- **The Lofi Big Top**: a circus tent whose lit posters each lead to the real Lofi world: swap for $LOFI (live price), the LOFI/SUI chart, give to Lofi Foundation, the Mystic Yetis, the merch shop, the ambassadors.
-- **The Well of Light**: light it on chain for a soulbound Glow Lantern; every light moves the whole community toward the next milestone, which changes the world for everyone (an aurora first).
-- **Lofiland Pass (Tab)**: your wallet, Mystic Yetis, plushies, every board's top ten, the district, and the Well's totals.
-- **Holder perks**, read on mainnet and never spent: $LOFI holders get a gold aura and the Golden Flurry Beanie; Mystic Yeti holders see Lofi wear their yeti and get up to +30 ❄ a day by tier; both get the Giant Claw for 10 ❄ instead of 15.
+- **The Mystic Games rides** (six caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a board run
+  down a snowy railway), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the
+  Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike) and
+  **Jeet Escape** (a stealth breakout past penguin guards).
+- **The Lofi Arcade**: real cabinets with their own 2D games: Lofi Leap, Snowball Storm, Ice Runner, Water Works.
+- **The Arena District**: community arenas (Snowman Stack, Penguin Round-Up, Ice Fishing) on walled plots,
+  built with the [Arena SDK](ARENAS.md), and the **Giant Claw** for plushies.
+- **The Water Express** to the Foundation's wells, above.
+- **The park itself**: the **Devil's Drop** coaster round a statue of Mystic Yeti #4695, the Glow Wheel,
+  Snowball Smash and Gift Catch, the Flurry Parade and fireworks, the Gift Shop and a daily gift, the sleigh
+  race, and Lofi's friends who tell you what to try next.
+- **The Well of Light**: light it on chain for a soulbound Glow Lantern; every light moves the community
+  toward the next milestone, which changes the world for everyone.
+- **Lofiland Pass (Tab)**: your wallet, Mystic Yetis, plushies, every board's top ten and the Well's totals.
 - **Share a moment (K)**: a framed card of the scene, ready to post on X.
+
+<table>
+<tr><td width="50%"><img src="docs/screenshots/well-videotron.jpg" alt="The Well of Light with the Lofi Foundation videotron"></td><td width="50%"><img src="docs/screenshots/mystic-yeti-look.jpg" alt="Lofi wearing a Mystic Yeti look"></td></tr>
+<tr><td><b>The Well of Light</b> and the live Foundation videotron</td><td><b>A Mystic Yeti look</b>, read from the holder's wallet on mainnet</td></tr>
+<tr><td><img src="docs/screenshots/devils-drop.jpg" alt="The Devil's Drop coaster round the oni statue of Mystic Yeti #4695"></td><td><img src="docs/screenshots/surfers-mascot.jpg" alt="Mystic Yeti #3565 boardsliding on top of the SUI Surfers cave"></td></tr>
+<tr><td><b>The Devil's Drop</b>, round a statue of Mystic Yeti #4695</td><td><b>SUI Surfers</b>' cave, with Mystic Yeti #3565 on its rail</td></tr>
+</table>
 
 ## Architecture
 
@@ -92,7 +141,9 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
      ├── /api/attest ────── replays the round with the game's own rules (arcade kit, ride rules, arenas),
      │                      or reads a gift on Sui mainnet, then signs ed25519 over exactly the bytes Move rebuilds
      ├── /api/sponsor ───── co-signs as gas owner, only for an allow-list of our own Move calls, capped per address and IP
+     ├── /api/daily ─────── draws the day's Lucky Ride with sui::random for the first player of each UTC day
      ├── /api/foundation ── reads every SUI/USDC gift to Lofi Foundation's address on mainnet (GraphQL)
+     ├── /api/stats ─────── counts Lofiland's own events on chain: wallets, scores, lights, mines, plushies, gifts
      └── presence ───────── who's in the park + quick chat (Cloudflare Durable Object, or /api/presence)
      │
      ▼
@@ -139,15 +190,15 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
 | Piece | How Lofiland uses it |
 |---|---|
 | **Move 2024** | 7 modules, 53 unit tests, shared objects, soulbound (`key`-only) and transferable NFTs, ed25519 verification, three compatible package upgrades |
+| **`sui::random`** | the Lucky Ride of the day: once per UTC day `daily::roll` lets Sui's random beacon pick one of the six cave rides, which pays double ❄ ([`daily.move`](move/lofiglow/sources/daily.move)); nobody, the game included, chooses it |
 | **Sponsored transactions** | `/api/sponsor` co-signs as gas owner for an allow-list of our own calls; a 0-SUI wallet can play the whole on-chain loop |
 | **Google sign-in** | Slush in dApp Kit: zkLogin addresses with no extension and no seed phrase |
 | **Walrus** | the art of every keepsake and plush (Display V2 points at Walrus blobs); Mystic Yeti art from the collection's Walrus Site |
-| **DeepBook** | SUI/USDC from DeepBook's mainnet indexer prices every gift in dollars (the gift card, the Foundation videotron); $LOFI's price is read on chain from its Cetus pool and turned into dollars at DeepBook's rate (DeepBook has no LOFI pool) |
+| **DeepBook** | SUI/USDC from DeepBook's mainnet indexer prices every gift in dollars; $LOFI's price is read on chain from its Cetus pool and turned into dollars at DeepBook's rate (DeepBook has no LOFI pool) |
 | **SuiNS** | leaderboards show a player's `.sui` name (read on mainnet; the same address plays on testnet) |
-| **`sui::random`** | the Lucky Ride of the day: once per UTC day `daily::roll` lets Sui's random beacon pick one of the six cave rides, which pays double ❄ ([`daily.move`](move/lofiglow/sources/daily.move)); nobody, the game included, chooses it |
-| **Kiosk** | a `TransferPolicy<Plush>` so plushies trade on Kiosk marketplaces |
+| **Kiosk** | a `TransferPolicy<Plush>` so plushies trade on Kiosk marketplaces; Mystic Yetis are found inside holders' kiosks |
 | **Display V2** | every Lofiland object shows its name, art and traits in wallets and explorers |
-| **gRPC and GraphQL** | gRPC for the game's reads and writes; GraphQL for mainnet: Mystic Yetis in kiosks, the Foundation's gifts, transactions by digest |
+| **gRPC and GraphQL** | gRPC for the game's reads and writes; GraphQL for mainnet (Mystic Yetis in kiosks, the Foundation's gifts) and for the event counts behind `/api/stats` |
 | **Clock** | Cave Tycoon mines dig on the network clock; attestations expire against it |
 | **Mainnet + testnet in one kit** | dApp Kit with both networks: the game signs on testnet, a gift signs on mainnet |
 
@@ -158,15 +209,17 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
 | Package (types and events: original) | [`0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892) |
 | Package v2 (Cave Tycoon calls) | [`0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766`](https://suiscan.xyz/testnet/object/0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766) |
 | Package v3 (mainnet-gift calls) | [`0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270`](https://suiscan.xyz/testnet/object/0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270) |
+| Package v4 (`daily`: the Lucky Ride) | [`0x0f8fca2fcfec6bab349fd8db6cb2472666cfbb3ba75af82695e0d5fe3a750ac3`](https://suiscan.xyz/testnet/object/0x0f8fca2fcfec6bab349fd8db6cb2472666cfbb3ba75af82695e0d5fe3a750ac3) |
 | ArenaRegistry (shared, 15 boards) | [`0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc`](https://suiscan.xyz/testnet/object/0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc) |
 | Den: the Well of Light (shared) | [`0x09732bc9e086c6e3c2304def92b5f6147183ec916dc2a438114b20433f4eddc1`](https://suiscan.xyz/testnet/object/0x09732bc9e086c6e3c2304def92b5f6147183ec916dc2a438114b20433f4eddc1) |
+| Daily: the Lucky Ride (shared) | [`0xf5c7d19631c5c728e581b5ab2350b33644f9a6d2998966c050dd151f85d0dea2`](https://suiscan.xyz/testnet/object/0xf5c7d19631c5c728e581b5ab2350b33644f9a6d2998966c050dd151f85d0dea2) |
 | PlushMachine (shared) | [`0xc0122af370011de127b9563768dfcc574867b41f9ba0ec818ec9d927e43fc3eb`](https://suiscan.xyz/testnet/object/0xc0122af370011de127b9563768dfcc574867b41f9ba0ec818ec9d927e43fc3eb) |
 | Tycoon (shared) | [`0xfc1cd509c1c818d1b9b9711488a8cd82d956b0a4519a05e3abc47cd6f9a632d4`](https://suiscan.xyz/testnet/object/0xfc1cd509c1c818d1b9b9711488a8cd82d956b0a4519a05e3abc47cd6f9a632d4) |
 | MainnetGifts (shared) | [`0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce`](https://suiscan.xyz/testnet/object/0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce) |
 | Lofi Foundation (mainnet, published on donate.lofifoundation.com) | [`0xb1a99b2135e594ed62506352a79362a146dda11398cacb187cb42533b66ce69c`](https://suiscan.xyz/mainnet/account/0xb1a99b2135e594ed62506352a79362a146dda11398cacb187cb42533b66ce69c) |
 
 > A compatible Sui upgrade keeps the **original** package id for type tags and events, but gives new and
-> changed functions a **new** id to call, hence three package ids above. Details and every object id are in
+> changed functions a **new** id to call, hence four package ids above. Details and every object id are in
 > [move/lofiglow/DEPLOYMENT.md](move/lofiglow/DEPLOYMENT.md).
 
 **Verified on chain**
@@ -180,34 +233,57 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
 - All eight wallet images switched to **Walrus** blobs in one transaction: [`DhwuYi…pKy`](https://suiscan.xyz/testnet/tx/DhwuYi8Fb4eCPMwDbfT8jkPFFd7nQzPzJ8tfe2uBApKy)
 - Cave Tycoon added in a compatible upgrade: [`8hZu1r…9jUK`](https://suiscan.xyz/testnet/tx/8hZu1rcH2BfMgV2Pf58XrMMY3kQosEEm6U579RFD9jUK)
 - Mainnet gifts added in a compatible upgrade: [`9N8iVa…trHS`](https://suiscan.xyz/testnet/tx/9N8iVa4B6jbqs1bDt8DMmgqsZpc23DbxytTfA4PQtrHS)
+- The Lucky Ride added (`sui::random`) and its first draw: [`8uWYLJ…xuW`](https://suiscan.xyz/testnet/tx/8uWYLJnMVDCRot3aB7FbVPKW67KjFrnPX2eh3NhRvxuW) · [`9yT8x3…yt4B`](https://suiscan.xyz/testnet/tx/9yT8x3Xzynqn2EE32ZkfDQCQEGe1vvfq82M5Sngmyt4B)
+
+## Built not to break
+
+A judge gets one try, so nothing in Lofiland is allowed to hang or fail silently:
+
+- **Every way in says why when it can't.** One check (`fun.busy()`) knows whether you're on a ride, in a game, on
+  the train, at a cabinet or in the wardrobe; every ride, game, panel and the train asks it and tells you why
+  it won't open, instead of stacking one on another.
+- **Every way out works.** Esc leaves any ride or minigame. A ride or game that throws while starting, playing or
+  leaving puts you back in the park with a note; a ride's code that stalls loading times out after 20 s.
+- **The train always arrives.** The desert downloads once in the background with its bytes counted; boarding
+  early shows a progress bar; a stalled download is retried twice and then lets you off; a watchdog ends any leg
+  of the trip that runs too long.
+- **QA pass (Dec 21):** all 18 games (6 cave rides, 8 minigames and arenas, 4 arcade cabinets) were started,
+  played and left with Esc on desktop and on a phone in landscape: no errors, nothing left locked or faded.
+- **Light.** Voxel scenes are meshed greedily with colours in bands so faces merge; the desert, the village and
+  Indonesia ship in about 5.5 MB compressed and load only when you near the station. Phones get lighter shadows.
 
 ## Security & testing
 
 - **53 Move unit tests**, happy and negative paths: forged, expired, reused and tampered signatures,
-  another sender, caps, upgrade costs, the tycoon clock. Run `sui move test` in `move/lofiglow`.
+  another sender, caps, upgrade costs, the tycoon clock, the daily draw. Run `sui move test` in `move/lofiglow`.
   The test signatures are made by `move/lofiglow/scripts/` with the exact message layout the server
   signs, so the off-chain signer and the Move verifier are checked against each other.
 - **Replays**: the browser and `/api/attest` run the same rule files, so a round replays exactly.
 - **Mainnet gifts** were checked end to end without spending: the server signed a real past gift to the
   Foundation, the live testnet contract accepted it for the right donor and refused another sender and an
   inflated amount, and the mainnet transfer was dry-run.
-- **No secrets in the repo**: keys live in `.env.local` (ignored); the git history has been scanned.
+- **No secrets in the repo**: keys live in `.env.local` (ignored) and as encrypted environment variables on the
+  host; the git history has been scanned.
 
 ## How it answers CLAY's criteria
 
 | Criterion | Lofiland |
 |---|---|
-| **Novel, scales long term** | A whole park with an Arena SDK and an on-chain registry anyone can propose to; open plots wait in the district; community milestones change the world as more people join. |
-| **Onboards users / adds to TVL** | Free with no wallet; Google sign-in and zero gas for the first on-chain step; quick chat and invite links bring friends; the Big Top leads to $LOFI, the Mystic Yetis and the ambassadors; holder perks give reasons to hold; gifts are real SUI on mainnet. |
-| **Uses Sui's resources well** | Move with soulbound and transferable objects, ed25519 attestations over replayed rounds, sponsored transactions, Kiosk, Display V2, Walrus, the Clock, gRPC and GraphQL, mainnet reads of kiosks and coins, testnet and mainnet in one wallet kit. |
-| **Integrity and passion** | Lofi Foundation's water mission runs through it: the prologue, the Well of Light, real gifts with no custody, a live videotron of the Foundation's totals. Free to play, no pay-to-win; its limits are written down. |
-| **X factor** | A 3D prologue cinematic, rides and an arcade inside the 3D world, Mystic Yetis worn by Lofi, statues and mascots built from the holders' own art, an aurora the community unlocks together. |
+| **Novel, scales long term** | A whole park with an Arena SDK and an on-chain registry anyone can propose to; open plots wait in the district; the Water Express gains a stop each time the Foundation finishes a well. |
+| **Onboards users / adds to TVL** | Free with no wallet; Google sign-in and zero gas for the first on-chain step; invite links and quick chat; the Big Top leads to $LOFI (priced on chain), the Mystic Yetis and the ambassadors; holder perks; gifts are real SUI on mainnet; [live numbers](https://lofiland.vercel.app/api/stats) anyone can check. |
+| **Uses Sui's resources well** | Move with soulbound and transferable objects, ed25519 attestations over replayed rounds, `sui::random`, sponsored transactions, Kiosk, Display V2, Walrus, DeepBook, SuiNS, the Clock, gRPC and GraphQL, mainnet reads, testnet and mainnet in one wallet kit. |
+| **Integrity and passion** | Lofi Foundation's water mission runs through it: the prologue, the Well of Light, real gifts with no custody, a live videotron, and a train to the wells built from the Foundation's own photos (Umerkot, the villages, Indonesia with Komodo Water). Free to play, no pay-to-win; its limits are written down. |
+| **X factor** | A 3D prologue, rides and an arcade inside the 3D world, Mystic Yetis worn by Lofi, statues and mascots from holders' own art, 29 people living their day along the railway, an aurora the community unlocks together. |
 
 ## Roadmap
 
-- **Now (CLAY III):** the park, 15 scored games, the Sui layer on testnet, real gifts on mainnet, Mystic Yeti looks, quick chat and invites, the judges' guide.
-- **Next, January:** public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize pot that also sends a share to Lofi Foundation; ride replays stored on Walrus so the best runs can be watched.
-- **Then:** the Arena SDK opened to community builders (open plots approved on chain); Mystic Yeti and $LOFI holder seasons; the whole Sui layer on mainnet once the gas sponsor is funded; Lofi Foundation wells shown in the park as they're built.
+- **Now (CLAY III):** the park, 15 scored games, the Sui layer on testnet, real gifts on mainnet, the Water
+  Express to three of the Foundation's places, Mystic Yeti looks, quick chat and invites, the judges' guide.
+- **Next, January:** public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize
+  pot that also sends a share to Lofi Foundation; ride replays stored on Walrus so the best runs can be watched.
+- **Then:** a Benin stop on the Water Express when its well is built; the Arena SDK opened to community builders
+  (open plots approved on chain); Mystic Yeti and $LOFI holder seasons; FrostFi in the Big Top once it launches;
+  the whole Sui layer on mainnet once the gas sponsor is funded.
 
 ## Run locally
 
@@ -217,6 +293,10 @@ pnpm dev                                  # http://localhost:3000 (add ?judge fo
 
 # Move package: build and test
 cd move/lofiglow && sui move test         # 53 tests
+
+# Voxel assets (already built into public/models)
+node tools/build.mjs habitat              # the park
+node tools/build.mjs desert               # the Water Express's desert, village and Indonesia
 ```
 
 The game runs with no configuration. Posting scores and claiming plushies need `ATTESTOR_SECRET_KEY` in
@@ -231,31 +311,35 @@ autopilot (for recording) · `?join=<id>` land next to a friend · `?debug` stat
 
 A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 
-- **Env vars:** `ATTESTOR_SECRET_KEY` and `SPONSOR_SECRET_KEY` (without them the game still runs; posting and sponsored gas switch off).
+- **Env vars:** `ATTESTOR_SECRET_KEY` and `SPONSOR_SECRET_KEY` (without them the game still runs; posting and
+  sponsored gas switch off).
 - **Round seeds** are stateless (sealed with an HMAC), so they work on serverless hosts.
-- **Presence and quick chat:** on serverless hosts deploy [`workers/presence`](workers/presence) (a Cloudflare Worker with a SQLite-backed Durable Object: `npx wrangler deploy`, the game's origins in `ALLOWED_ORIGINS`) and set `NEXT_PUBLIC_PRESENCE_URL`.
+- **Presence and quick chat:** on serverless hosts deploy [`workers/presence`](workers/presence) (a Cloudflare
+  Worker with a SQLite-backed Durable Object: `npx wrangler deploy`, the game's origins in `ALLOWED_ORIGINS`)
+  and set `NEXT_PUBLIC_PRESENCE_URL`.
 
 ## Repo layout
 
 | Path | What |
 |---|---|
 | `src/game/engine.js` | The three.js game: the scene, Lofi and his friends, the festival rides, the Devil's Drop and its statue, the Well of Light, the HUD logic. |
-| `src/game/fun/` | Snowflakes and Glow Level, minigames, parade and fireworks, Gift Shop, guide, Lofiland Pass, milestones, share cards, the Big Top, Mystic Yeti looks (`look.js`), quick chat, presence, the Foundation videotron, and the on-chain glue (`onchain.js`). |
+| `src/game/fun/` | Snowflakes and Glow Level, minigames, parade and fireworks, Gift Shop, guide, Lofiland Pass, milestones, share cards, the Big Top, Mystic Yeti looks and the wardrobe, quick chat, presence, the Foundation videotron, the **Water Express** (`waterexpress.js`), and the on-chain glue (`onchain.js`). |
 | `src/game/rides/` | The six Mystic Games rides: caves, Ride Pass, runtime, and one folder per ride whose rules the server replays. |
 | `src/game/arcade/` | The Lofi Arcade: the hall, the 2D kit every cabinet shares, the games. |
 | `src/game/arenas/` | The Arena SDK, the Arena District, the Giant Claw, the community arenas. |
 | `src/game/judge.js`, `director.js` | The judges' guide and the director mode. |
 | `src/sui/` | Wallet, Sui reads and writes (`chain.js`), deployment ids. |
-| `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `foundation` (the Foundation's mainnet gifts), `presence`. |
+| `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `daily` (the Lucky Ride), `foundation` (the Foundation's mainnet gifts), `stats` (Lofiland's numbers on chain), `art`, `presence`. |
 | `workers/presence/` | Presence and quick chat as a Cloudflare Durable Object. |
 | `move/lofiglow/` | The Move package, its 53 tests, its NFT art and deployment notes. |
-| `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the world (`layout.mjs`, `habitat.mjs`), the NFT mosaics (`mosaic.mjs`). |
+| `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the park (`layout.mjs`, `habitat.mjs`), the Water Express's places and people (`desert.mjs`), the NFT mosaics (`mosaic.mjs`), the logo (`logo.html`). |
 
 ## Credits
 
 Lofi the Yeti and the Mystic Yetis belong to Lofi the Yeti and to their holders; Lofiland is a fan-made
-entry for the CLAY Hackathon, not affiliated with or endorsed by Lofi. Every third-party asset (CC0 voxel
-packs, Kenney's coaster kit, music and sound) and its licence is listed in [CREDITS.md](CREDITS.md).
+entry for the CLAY Hackathon, not affiliated with or endorsed by Lofi. The Water Express's photos are Lofi
+Foundation × Tayaba's own. Every third-party asset (CC0 voxel packs, Kenney's kits, Quaternius's train, the
+crossing, music and sound) and its licence is listed in [CREDITS.md](CREDITS.md).
 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Arena SDK: [ARENAS.md](ARENAS.md).
 
 **Every light stands for clean water.** [donate.lofifoundation.com](https://donate.lofifoundation.com/)
