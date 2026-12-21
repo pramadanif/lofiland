@@ -558,6 +558,7 @@ export function createArcade(ctx, fun) {
   const _dir = new THREE.Vector3();
   return {
     get open() { return st.open; },
+    play: (i) => cabs[i] && open(cabs[i]), // (tests and the director sit at cabinet i)
     runOf: (slug) => runs[slug] || null,
     games,
     update(t, dt) {
