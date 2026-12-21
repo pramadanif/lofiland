@@ -107,9 +107,9 @@ export function createWaterExpress(ctx, fun) {
       r.position.set(x - S, S - 0.02, RZ);
       park.add(r);
     }
-    // the level crossing where the walk crosses the line: a signal each side of the line, clear of the tunnel's
-    // pillars, facing whoever walks up to it; its boom stands up and comes down across half the walk as the train goes
-    for (const [x, z, rot] of [[R.crossingX - 1.5, RZ + 3.3, 0], [R.crossingX + 1.35, RZ - 2.4, Math.PI]]) {
+    // the level crossing where the walk crosses the line: a signal each side of the line on the walk's west edge, clear
+    // of the tunnel's pillars; each boom stands up and comes down across the walk as the train goes
+    for (const [x, z, rot] of [[R.crossingX - 1.5, RZ + 3.3, 0], [R.crossingX - 1.5, RZ - 3.3, 0]]) {
       const c = cross.clone(true);
       c.scale.setScalar(2.6);
       c.position.set(x, 0.44 * 2.6, z);
@@ -149,7 +149,7 @@ export function createWaterExpress(ctx, fun) {
     const P = R.platform, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, w = P.x1 - P.x0, d = P.z1 - P.z0;
     const box = (bw, bh, bd, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), flat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; park.add(m); return m; };
     box(w, 0.5, d, 0xb9c2cf, cx, 0.25, cz);
-    box(w, 0.52, 0.22, 0xffd25a, cx, 0.26, P.z0 + 0.11); // the yellow edge, on the line's (north) side
+    box(w + 0.02, 0.52, 0.26, 0xffd25a, cx, 0.26, P.z0 + 0.11); // the yellow edge, on the line's (north) side, standing proud of the deck so their faces never fight
     for (const x of [P.x0 + 1, cx, P.x1 - 1]) for (const z of [P.z1 - 0.3, P.z0 + 0.5]) box(0.16, 2.9, 0.16, 0x2c3e66, x, 1.95, z);
     box(w + 0.6, 0.18, d + 0.8, 0xe0283a, cx, 3.45, cz - 0.1);
     box(w + 0.7, 0.12, d + 0.9, 0xf4f8fe, cx, 3.6, cz - 0.1); // snow on the canopy
@@ -168,7 +168,7 @@ export function createWaterExpress(ctx, fun) {
     for (const x of [P.x0 + 1, cx, P.x1 - 1]) for (const z of [P.z1 - 0.3, P.z0 + 0.5]) ctx.addCollider?.(x, z, 0.3);
     // the buffer stop at the line's east end
     box(0.4, 0.5, 2.6, 0xe0283a, R.x1 - 0.4, 0.75, RZ);
-    box(0.2, 0.5, 2.4, 0xffd25a, R.x1 - 0.65, 0.75, RZ);
+    box(0.2, 0.46, 2.4, 0xffd25a, R.x1 - 0.65, 0.73, RZ);
     ctx.addCollider?.(R.x1 - 0.4, RZ, 1.2);
     // a sign at the foot of the walk, and lanterns up it
     const welcome = labelSprite(THREE, 'WATER EXPRESS ↑  ride to the wells', { w: 3.6, color: '#1b2336', bg: 'rgba(255, 210, 90, 0.95)' });
@@ -395,9 +395,19 @@ export function createWaterExpress(ctx, fun) {
     desert = g;
   };
 
-  // the desert loads quietly once someone walks up to the station, so boarding never waits on it
-  let desertLoad = null;
-  const ensureDesert = () => (desertLoad ??= buildDesert().catch((e) => { desertLoad = null; throw e; }));
+  // the desert's voxels are the park's heaviest file (~4.5 MB over the wire): fetch them in the background once the game
+  // has settled (on desktops) or someone nears the station, counting the bytes, so boarding seldom waits; when it does,
+  // the fade shows how far along it is. The model then loads from the browser's cache.
+  const DESERT_BYTES = 17.1e6; // desert.glb unpacked, for the progress bar when the response is compressed
+  let dlGot = 0, prefetch = null, desertLoad = null;
+  const prefetchDesert = () => (prefetch ??= fetch('/models/desert.glb').then(async (r) => {
+    if (!r.ok || !r.body) throw new Error(`desert.glb ${r.status}`);
+    const rd = r.body.getReader();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; dlGot += value.length; }
+    dlGot = DESERT_BYTES;
+  }).catch((e) => { prefetch = null; dlGot = 0; throw e; }));
+  const ensureDesert = () => (desertLoad ??= prefetchDesert().then(buildDesert).catch((e) => { desertLoad = null; throw e; }));
+  const loadPct = () => Math.min(99, Math.round((dlGot / DESERT_BYTES) * 100));
 
   // ------------------------------------------------ the ride
   const capEl = document.createElement('div');
@@ -407,6 +417,7 @@ export function createWaterExpress(ctx, fun) {
   document.body.append(capEl);
   const fadeEl = document.createElement('div');
   fadeEl.id = 'wxFade';
+  fadeEl.innerHTML = '<div class="wxLoad"><b>Loading the desert</b><i><em></em></i><span></span></div>';
   document.body.append(fadeEl);
   const fade = (on, ms = 450) => new Promise((r) => { fadeEl.style.transitionDuration = `${ms}ms`; fadeEl.classList.toggle('on', on); setTimeout(r, ms + 20); });
   const caption = (kicker, title, line) => {
@@ -442,11 +453,11 @@ export function createWaterExpress(ctx, fun) {
   };
   const focus = new THREE.Vector3();
   const camPark = (cam) => {
-    // from the walk, watching the train pull out over the crossing and into the tunnel
+    // from across the line, watching the train pull out over the crossing and into the tunnel
     const nose = train.position.x + parked.engine - 3.2;
     const k = Math.min(1, ride.t / 7);
-    cam.position.set(R.crossingX + 0.6 - k * 1.2, 2.6 + k * 0.5, RZ + 7.5 - k * 1.5); // the walk west of the platform, clear of its canopy
-    cam.lookAt(Math.max(R.tunnelX - 1, nose - 1.5), 1.6, RZ);
+    cam.position.set(16.5 - k * 2, 3.4 + k * 0.3, RZ - 4.6); // across the line on the north walk: the train, the platform behind it, the tunnel ahead
+    cam.lookAt(Math.max(R.tunnelX - 1, nose - 2), 1.3, RZ);
   };
   const camDesert = (cam) => {
     const x = dTrain.position.x, y = DES[1];
@@ -467,7 +478,27 @@ export function createWaterExpress(ctx, fun) {
     fun.lock.move = true;
     document.body.classList.add('wx-riding');
     await fade(true);
-    await ensureDesert();
+    if (!desert) { // still on its way: say so on the fade, and if it fails, step back off the train
+      const bar = fadeEl.querySelector('em'), pct = fadeEl.querySelector('span');
+      const show = () => { bar.style.width = `${loadPct()}%`; pct.textContent = `${loadPct()}%`; };
+      show();
+      fadeEl.classList.add('loading');
+      const timer = setInterval(show, 150);
+      try { await ensureDesert(); }
+      catch (e) {
+        console.warn('Water Express:', e);
+        clearInterval(timer);
+        fadeEl.classList.remove('loading');
+        fun.lock.move = false;
+        document.body.classList.remove('wx-riding');
+        ride = null;
+        await fade(false);
+        ctx.toast('WATER EXPRESS', 'The desert did not load this time. Try boarding again.', 5);
+        return;
+      }
+      clearInterval(timer);
+      fadeEl.classList.remove('loading');
+    }
     ctx.lofi.visible = false;
     fun.pin = [player.pos.x, player.pos.z];
     fun.camHold = camHold;
@@ -504,12 +535,13 @@ export function createWaterExpress(ctx, fun) {
     act: () => board(),
   });
 
-  let flashT = 0;
+  let flashT = 0, retryAt = 0;
+  const FINE = !matchMedia('(pointer: coarse)').matches; // desktops fetch the desert early; phones wait until they near the station
   return {
     get riding() { return !!ride; },
     board,
     update(t, dt) {
-      if (!desertLoad && Math.hypot(player.pos.x - (R.platform.x0 + R.platform.x1) / 2, player.pos.z - R.z) < 26) ensureDesert();
+      if (!desertLoad && t > retryAt && (Math.hypot(player.pos.x - (R.platform.x0 + R.platform.x1) / 2, player.pos.z - R.z) < 40 || (FINE && t > 15 && ctx.isStarted()))) { retryAt = t + 30; ensureDesert().catch(() => {}); }
       // the chimney smokes, more when the train is moving
       const moving = ride && (ride.phase === 'depart' || ride.phase === 'desert');
       const src = ride?.phase === 'desert' && dEngine ? dEngine : engine;
