@@ -378,8 +378,8 @@ export function createCaves(ctx, fun, pass) {
     } else if (ride.id === 'mystic-dungeon' || ride.id === 'jeet-escape' || ride.id === 'cave-tycoon') {
       // over three more caves, a Mystic Yeti that fits the ride, dressed from its own traits (src/game/fun/look.js):
       //   Mystic Dungeon: the one-of-one Mummy Yeti #4197, on a stone dais between torches, by a treasure chest
-      //   Jeet Escape: #2873 in the orange jumpsuit, bandana and cigar, slipping past a broken wall and bent bars,
-      //     a ball and chain at his foot and a guard's searchlight sweeping
+      //   Jeet Escape: #2873 in the orange jumpsuit, bandana and cigar, locked in a cell with a ball and chain at
+      //     his foot and a guard's searchlight sweeping
       //   Cave Tycoon: no Mystic Yeti wears a miner's helmet, so it's Lofi himself in the hard hat and headlamp he
       //     wears in the ride, swinging a pickaxe by a pile of crystals and a mine cart full of gold
       const NFT = {
@@ -430,21 +430,58 @@ export function createCaves(ctx, fun, pass) {
         top.add(gold);
         t.rune = rune;
       } else if (ride.id === 'jeet-escape') {
-        // the broken prison wall behind, grey blocks with a hole knocked through
-        for (const [x, y, w, h] of [[-1.55, 0.45, 0.7, 0.9], [-1.55, 1.2, 0.6, 0.6], [-0.9, 0.3, 0.6, 0.6], [1.6, 0.45, 0.7, 0.9], [1.65, 1.15, 0.5, 0.5]]) box(w, h, 0.4, 0x8a8f98, x, y, -0.7);
-        // bent bars
-        for (let k = 0; k < 4; k++) { const bar = box(0.06, 1.6, 0.06, 0x3a3e48, 1.0 + k * 0.18, 0.8, -0.45); bar.rotation.z = k === 1 ? 0.35 : k === 2 ? -0.3 : 0; }
+        // locked in a cell: a stone floor, iron bars all round under a riveted roof, a padlocked door at the front,
+        // a JEET JAIL plank on top, the ball and chain at his foot and the guard's searchlight sweeping over it all
+        const CW = 2.5, CD = 2.1, CH = 3.0, iron = { metalness: 0.5, roughness: 0.45 };
+        box(CW + 0.3, 0.2, CD + 0.3, 0x6e7380, 0, -0.1, 0);
+        box(CW + 0.3, 0.16, CD + 0.3, 0x2e323c, 0, CH + 0.08, 0, iron);
+        for (const y of [0.06, 1.55, CH - 0.06]) {
+          for (const z of [-CD / 2, CD / 2]) box(CW + 0.08, 0.08, 0.08, 0x2e323c, 0, y, z, iron);
+          for (const x of [-CW / 2, CW / 2]) box(0.08, 0.08, CD, 0x2e323c, x, y, 0, iron);
+        }
+        const pts = [];
+        for (let n = 0; n <= 10; n++) pts.push([-CW / 2 + (n * CW) / 10, CD / 2], [-CW / 2 + (n * CW) / 10, -CD / 2]);
+        for (let n = 1; n < 8; n++) pts.push([CW / 2, -CD / 2 + (n * CD) / 8], [-CW / 2, -CD / 2 + (n * CD) / 8]);
+        const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, CH, 6), flat(0x3a3e48, iron), pts.length);
+        const BM = new THREE.Matrix4();
+        pts.forEach(([x, z], n) => { BM.makeTranslation(x, CH / 2, z); bars.setMatrixAt(n, BM); });
+        top.add(bars);
+        // the door: thicker stiles, and a gold padlock on its latch
+        for (const x of [-0.5, 0.5]) box(0.1, CH, 0.1, 0x2e323c, x, CH / 2, CD / 2 + 0.02, iron);
+        box(0.24, 0.26, 0.1, 0xffc83a, 0.5, 1.32, CD / 2 + 0.1, { metalness: 0.6, roughness: 0.35 });
+        const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.022, 6, 10, Math.PI), flat(0xc8ccd4, iron));
+        shackle.position.set(0.5, 1.45, CD / 2 + 0.1);
+        top.add(shackle);
+        // JEET JAIL, on a plank over the door
+        box(1.8, 0.48, 0.08, 0x7a4a2a, 0, CH + 0.44, CD / 2 - 0.12);
+        const sc = document.createElement('canvas');
+        sc.width = 512; sc.height = 128;
+        const sg = sc.getContext('2d'), stex = new THREE.CanvasTexture(sc);
+        stex.colorSpace = THREE.SRGBColorSpace;
+        const drawSign = () => {
+          sg.clearRect(0, 0, 512, 128);
+          sg.font = `400 92px ${FONT}`; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+          sg.lineWidth = 10; sg.strokeStyle = '#1b2336'; sg.strokeText('JEET JAIL', 256, 70);
+          sg.fillStyle = '#ffb02a'; sg.fillText('JEET JAIL', 256, 70);
+          stex.needsUpdate = true;
+        };
+        drawSign();
+        document.fonts?.load(`400 92px ${FONT}`).catch(() => {}).then(drawSign);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.425), new THREE.MeshBasicMaterial({ map: stex, transparent: true }));
+        sign.position.set(0, CH + 0.44, CD / 2 - 0.075);
+        top.add(sign);
         // ball and chain
         const ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), flat(0x2a2a30, { metalness: 0.4, roughness: 0.5 }));
-        ball.position.set(0.75, 0.2, 0.7);
+        ball.position.set(0.75, 0.2, 0.55);
         top.add(ball);
-        for (let k = 0; k < 4; k++) box(0.07, 0.07, 0.07, 0x5a5e68, 0.55 - k * 0.12, 0.12, 0.6 - k * 0.06);
-        // the guard's searchlight, sweeping
-        box(0.3, 0.3, 0.3, 0x2a2e38, -1.6, 1.75, -0.7);
+        for (let n = 0; n < 4; n++) box(0.07, 0.07, 0.07, 0x5a5e68, 0.55 - n * 0.12, 0.12, 0.45 - n * 0.06);
+        // the guard's searchlight on its post, sweeping
+        box(0.12, CH + 0.6, 0.12, 0x2a2e38, -CW / 2 - 0.35, (CH + 0.6) / 2, -0.6);
+        box(0.34, 0.3, 0.34, 0x2a2e38, -CW / 2 - 0.35, CH + 0.7, -0.6);
         const beam = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
         beam.geometry.translate(0, -1.6, 0);
         const pivot = new THREE.Group();
-        pivot.position.set(-1.6, 1.75, -0.7);
+        pivot.position.set(-CW / 2 - 0.35, CH + 0.7, -0.6);
         pivot.add(beam);
         top.add(pivot);
         t.beam = pivot;
@@ -675,7 +712,7 @@ export function createCaves(ctx, fun, pass) {
           w.fig.position.y = Math.sin(t * 1.1) * 0.03;
           w.rune.rotation.y = t * 0.4;
         } else if (w.kind === 'jeet-escape') {
-          w.fig.position.y = Math.abs(Math.sin(t * 1.4)) * 0.06; // tiptoeing
+          w.fig.position.y = Math.abs(Math.sin(t * 1.4)) * 0.06; // pacing his cell
           w.fig.rotation.y = 0.3 + Math.sin(t * 0.7) * 0.25; // looking over his shoulder
           w.beam.rotation.set(0.9, 0, Math.sin(t * 0.6) * 0.7); // the searchlight sweeps the yard
         } else {

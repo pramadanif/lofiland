@@ -7,8 +7,10 @@
 // from this game. It is read once a minute; when a new gift lands, the
 // well's beam flares, the screen says so and the player gets a toast. The
 // screen is on both faces, for the boulevard and for the Big Top side. The
-// Den Pass's WELL tab reads the same numbers.
+// Den Pass's WELL tab reads the same numbers. Under it, on the ring walk, stands
+// the Big Top's Lofi Foundation tablet, a size up: E gives, lit or not.
 import { goldChime } from './audio.js';
+import { SHOWS, drawTablet } from './bigtop.js';
 
 const POLL_MS = 60_000;
 const W = 2048, H = 900;
@@ -26,6 +28,7 @@ export function createFoundation(ctx, fun) {
   // ---- the videotron, east of the well past its ring walk (the coaster has the west), facing the boulevard
   const SW = 5.6, SH = (SW * H) / W, BOTTOM = 2.4, B = 0.22; // screen size, its bottom edge, frame thickness
   const [wx, wz] = world.well, GX = wx + 11.5, GZ = wz + 6.5;
+  const WELL_RING = 8.6; // the walk round the well (tools/layout.mjs)
   const face = Math.atan2(-(wx - GX), -(wz - 13 - GZ)); // its front (local -z) looks at the boulevard's end
   const group = new THREE.Group();
   group.position.set(GX, 0, GZ);
@@ -139,8 +142,54 @@ export function createFoundation(ctx, fun) {
     say(foot, W / 2, 770, fit(foot, '800 #px Nunito, sans-serif', 84, W - 200), gold ? '#ffd25a' : '#bfe6ff', 12);
     tex.needsUpdate = true;
   };
+  // ---- the giving tablet, as in the Lofi Big Top, on its stand at the ring walk's edge below the videotron,
+  // tilted to whoever comes round the walk; it shows the Foundation's live total too
+  const SHOW = SHOWS.find((x) => x.key === 'foundation');
+  const tc = document.createElement('canvas');
+  tc.width = 256;
+  tc.height = 172;
+  const tg = tc.getContext('2d');
+  const ttex = new THREE.CanvasTexture(tc);
+  ttex.colorSpace = THREE.SRGBColorSpace;
+  ttex.anisotropy = tex.anisotropy;
+  const drawTab = () => { drawTablet(tg, 256, 172, SHOW, data ? { text: `${fmt(data.sui)} SUI given so far`, color: '#ffd25a' } : null); ttex.needsUpdate = true; };
+  drawTab();
+  const dir = Math.atan2(GX - wx, GZ - wz), at = (r) => [wx + Math.sin(dir) * r, wz + Math.cos(dir) * r];
+  const [tx, tz] = at(WELL_RING + 1.25);
+  const stand = new THREE.Group();
+  stand.position.set(tx, 0, tz);
+  stand.rotation.y = dir + Math.PI; // its screen to the walk and the well
+  stand.scale.setScalar(1.35);
+  scene.add(stand);
+  {
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 0.6, roughness: 0.35 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8), new THREE.MeshStandardMaterial({ color: 0x1b2336, roughness: 0.7 }));
+    pole.position.y = 0.5;
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.06, 16), gold);
+    foot.position.y = 0.03;
+    const slab = new THREE.Group();
+    slab.position.y = 1.08;
+    slab.rotation.x = -0.75;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.56, 0.05), new THREE.MeshStandardMaterial({ color: 0x141a2a, roughness: 0.7 }));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.5), new THREE.MeshBasicMaterial({ map: ttex, toneMapped: false }));
+    screen.position.z = 0.03;
+    slab.add(body, screen);
+    stand.add(pole, foot, slab);
+  }
+  ctx.addCollider?.(tx, tz, 0.35);
+  ctx.interact({
+    pos: at(WELL_RING + 0.2), r: 1.3,
+    label: () => SHOW.label,
+    act: () => {
+      if (fun.onchain) fun.onchain.donate();
+      else window.open('https://donate.lofifoundation.com/', '_blank', 'noopener');
+      ctx.toast(SHOW.title, SHOW.say, 4);
+    },
+  });
+
   // the board's fonts aren't used by the page itself, so they only load when asked for
   Promise.all(['400 100px "Lilita One"', '800 60px Nunito'].map((f) => document.fonts?.load(f))).catch(() => {}).then(() => { if (data) { draw(); group.visible = true; } });
+  document.fonts?.load('700 30px "Pixelify Sans"').catch(() => {}).then(drawTab);
 
   const poll = async () => {
     busy = true;
@@ -161,6 +210,7 @@ export function createFoundation(ctx, fun) {
         }
       }
       draw();
+      drawTab();
       group.visible = true;
     } catch { last = performance.now() - POLL_MS + 15_000; } finally { busy = false; }
   };
