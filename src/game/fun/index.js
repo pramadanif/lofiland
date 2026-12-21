@@ -24,6 +24,7 @@ import { createPresence } from './presence.js';
 import { createLook } from './look.js';
 import { createQuickChat } from './quickchat.js';
 import { createWardrobe } from './wardrobe.js';
+import { createLucky } from '../rides/lucky.js';
 import { createFoundation } from './foundation.js';
 import { createArcade } from '../arcade/hall.js';
 import { createCaves } from '../rides/caves.js';
@@ -68,6 +69,7 @@ export function createFun(ctx) {
   fun.caves = createCaves(ctx, fun, fun.rides);
   fun.rides.attach(fun.caves);
   fun.rideRuntime = createRideRuntime(ctx, fun);
+  fun.luckyRide = createLucky(ctx, fun); // today's Lucky Ride, drawn on chain by sui::random
   // $LOFI holders walk the Den in a ring of gold, Mystic Yeti holders in a
   // ring of violet (both: violet inside the gold)
   const aura = groundRing(ctx.THREE, 0.8, 0xffd25a, 0.18);
@@ -106,6 +108,7 @@ export function createFun(ctx) {
     }
     fun.look.update(t);
     fun.wardrobe.update(dt);
+    fun.luckyRide.update(t);
     fun.chat.update();
     fun.foundation.update(t, dt);
     fun.guide.update(t, playing);

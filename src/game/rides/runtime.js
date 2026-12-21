@@ -121,7 +121,8 @@ export function createRideRuntime(ctx, fun) {
     const best = fun.economy.st.best[ride.id] || 0, record = score > best;
     fun.economy.st.best[ride.id] = Math.max(best, score);
     if (!fun.economy.st.played.includes(ride.id)) fun.economy.st.played.push(ride.id);
-    const reward = Math.max(1, Math.min(80, Math.round(score / 40)));
+    const lucky = fun.lucky?.id === ride.id; // today's Lucky Ride (src/game/rides/lucky.js) pays double
+    const reward = Math.max(1, Math.min(80, Math.round(score / 40))) * (lucky ? 2 : 1);
     fun.economy.earn(reward, null, true);
     if (st.run) runs[ride.id] = { ...st.run, held: st.rec.held };
     else delete runs[ride.id];

@@ -95,7 +95,7 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
      └── presence ───────── who's in the park + quick chat (Cloudflare Durable Object, or /api/presence)
      │
      ▼
-  ┌──────────────── Sui testnet: Move package `lofiglow` (6 modules, 50 tests) ────────────────┐
+  ┌──────────────── Sui testnet: Move package `lofiglow` (6 modules, 53 tests) ────────────────┐
   │ arena    registry · top-10 boards · ed25519 + nonce check · soulbound Arena Badge          │
   │ den      the shared Well of Light · soulbound Glow Lantern                                 │
   │ plush    Giant Claw prizes as transferable NFTs · Kiosk TransferPolicy                     │
@@ -141,6 +141,7 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
 | **Walrus** | the art of every keepsake and plush (Display V2 points at Walrus blobs); Mystic Yeti art from the collection's Walrus Site |
 | **DeepBook** | SUI/USDC from DeepBook's mainnet indexer prices every gift in dollars (the gift card, the Foundation videotron); $LOFI's price is read on chain from its Cetus pool and turned into dollars at DeepBook's rate (DeepBook has no LOFI pool) |
 | **SuiNS** | leaderboards show a player's `.sui` name (read on mainnet; the same address plays on testnet) |
+| **`sui::random`** | the Lucky Ride of the day: once per UTC day `daily::roll` lets Sui's random beacon pick one of the six cave rides, which pays double ❄ ([`daily.move`](move/lofiglow/sources/daily.move)); nobody, the game included, chooses it |
 | **Kiosk** | a `TransferPolicy<Plush>` so plushies trade on Kiosk marketplaces |
 | **Display V2** | every Lofiland object shows its name, art and traits in wallets and explorers |
 | **gRPC and GraphQL** | gRPC for the game's reads and writes; GraphQL for mainnet: Mystic Yetis in kiosks, the Foundation's gifts, transactions by digest |
@@ -212,7 +213,7 @@ pnpm install
 pnpm dev                                  # http://localhost:3000 (add ?judge for the guide)
 
 # Move package: build and test
-cd move/lofiglow && sui move test         # 50 tests
+cd move/lofiglow && sui move test         # 53 tests
 ```
 
 The game runs with no configuration. Posting scores and claiming plushies need `ATTESTOR_SECRET_KEY` in
@@ -244,7 +245,7 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 | `src/sui/` | Wallet, Sui reads and writes (`chain.js`), deployment ids. |
 | `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `foundation` (the Foundation's mainnet gifts), `presence`. |
 | `workers/presence/` | Presence and quick chat as a Cloudflare Durable Object. |
-| `move/lofiglow/` | The Move package, its 50 tests, its NFT art and deployment notes. |
+| `move/lofiglow/` | The Move package, its 53 tests, its NFT art and deployment notes. |
 | `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the world (`layout.mjs`, `habitat.mjs`), the NFT mosaics (`mosaic.mjs`). |
 
 ## Credits
