@@ -3,7 +3,7 @@
 export default function ShareCard() {
   return (
     <div id="share" className="pxbox hidden">
-      <div className="who">SHARE A MOMENT</div>
+      <div className="who">YOUR LOFILAND TICKET</div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img alt="Your Lofiland moment" />
       <div className="actions">
@@ -11,7 +11,7 @@ export default function ShareCard() {
         <button type="button" data-act="save">SAVE IMAGE</button>
         <button type="button" data-act="close" className="close">CLOSE</button>
       </div>
-      <small>Saving and attaching the image makes the post shine.</small>
+      <small>Save the ticket and attach it to your post: it shines on X.</small>
     </div>
   );
 }
