@@ -20,6 +20,7 @@ const S = 1.3; // the Kenney rails' scale to Lofiland's (Lofi is ~1.9 m)
 const TS = 0.8; // the Quaternius engine and coach (modelled in metres, 8 m long) at Lofiland's size
 const NOSE = -1; // the engine model's nose (its cowcatcher) points along its -x
 const DES = new Float32Array([0, -120, 0]); // where the desert is built
+const INDO_Z = 200; // the Indonesia stop, this far along z in the same group (INDO_Z in tools/desert.mjs)
 const PHOTOS = [
   ['photo-1.jpg', 'H2O Wheels in action', 'Umerkot, Sindh, Pakistan'],
   ['photo-2.jpg', 'Killi Shaheedabad H2O Solar Facility', 'Kharan, Balochistan: first-ever clean water for 1,100 people'],
@@ -221,7 +222,7 @@ export function createWaterExpress(ctx, fun) {
   }
 
   // ------------------------------------------------ the desert (built on the first ride)
-  let desert = null, dTrain = null, dEngine = null, dCoach = null, screenTick = null, villageTick = null, residents = [];
+  let desert = null, dTrain = null, dEngine = null, dCoach = null, screenTick = null, villageTick = null, indoTick = null, residents = [];
   const D_LEN = 150; // the desert line runs along x from -75 to +75
   const buildDesert = async (bytes) => {
     const [eng, coa, rail] = await glbs;
@@ -252,7 +253,7 @@ export function createWaterExpress(ctx, fun) {
     let figMat = null;
     residents = meta.map((m, i) => {
       const grp = new THREE.Group();
-      grp.position.set(m.x, 0, m.z);
+      grp.position.set(m.x, m.move?.y || 0, m.z);
       grp.rotation.y = FACE[m.face];
       const poses = [];
       for (let k = 0; k < m.poses; k++) {
@@ -419,6 +420,70 @@ export function createWaterExpress(ctx, fun) {
         smoke.forEach((p, i) => { const k = (t * 0.3 + i / smoke.length) % 1; p.position.set(63.2 + Math.sin(i * 2.1) * 0.15 * k + k * 0.4, 0.6 + k * 2.6, -4.2); p.scale.setScalar(0.6 + k * 1.6); p.material.opacity = 0.55 * (1 - k); });
       };
     }
+    // ---- Indonesia, an island kampung near Komodo National Park: its own tropical sky, the sea, the line, the signs
+    {
+      const I = new THREE.Group();
+      I.position.z = INDO_Z;
+      g.add(I);
+      const isky = new THREE.Mesh(new THREE.SphereGeometry(72, 32, 16), new THREE.ShaderMaterial({
+        side: THREE.BackSide, fog: false,
+        uniforms: { top: { value: new THREE.Color(0x2f86e0) }, horizon: { value: new THREE.Color(0xd8f0f2) } },
+        vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+        fragmentShader: 'uniform vec3 top, horizon; varying vec3 vP; void main(){ gl_FragColor = vec4(mix(horizon, top, smoothstep(-0.02, 0.55, vP.y)), 1.); }',
+      }));
+      isky.renderOrder = -1;
+      I.add(isky);
+      // the sea north of the beach: turquoise over the shallows, deeper blue beyond (two flat planes: no voxels)
+      for (const [w, d, z, y, c] of [[140, 70, -52, 0, 0x1e96b8], [140, 6, -19.5, 0.01, 0x5ccfd0]]) {
+        const sea = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.05 }));
+        sea.rotation.x = -Math.PI / 2;
+        sea.position.set(0, y, z);
+        sea.receiveShadow = true;
+        I.add(sea);
+      }
+      for (let x = -46; x < 46; x += LEN) {
+        const r = rail.clone(true);
+        r.scale.setScalar(S);
+        r.rotation.y = Math.PI / 2;
+        r.position.set(x + S, S - 0.02, 0);
+        I.add(r);
+      }
+      const board = (w, h, px, draw, x, y, z, ry = 0) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: canvasTex(px, Math.round((px * h) / w), draw), toneMapped: false }));
+        m.position.set(x, y, z);
+        m.rotation.y = ry;
+        I.add(m);
+        return m;
+      };
+      // at the well: whose it is, and how far along
+      board(3.2, 1.05, 1100, (gg, W, H) => {
+        gg.fillStyle = '#fffdf6'; gg.fillRect(0, 0, W, H);
+        gg.fillStyle = '#2c7be0'; gg.fillRect(0, 0, W, 16); gg.fillStyle = '#e0283a'; gg.fillRect(0, H - 16, W, 16);
+        gg.textAlign = 'center'; gg.textBaseline = 'middle';
+        gg.font = '400 62px "Lilita One", sans-serif'; gg.fillStyle = '#1b2336'; gg.fillText('LOFI FOUNDATION × KOMODO WATER', W / 2, 92);
+        gg.font = '800 44px Nunito, sans-serif'; gg.fillStyle = '#2c7be0'; gg.fillText('Sumur air bersih · a clean water well', W / 2, 180);
+        gg.font = '800 36px Nunito, sans-serif'; gg.fillStyle = '#5b6884'; gg.fillText('Indonesia · near Komodo National Park', W / 2, 254);
+      }, -9.6, 2.5, -4.9, 0.35);
+      for (const sx of [-1.4, 1.4]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.5, 0.12), flat(0x6a4a2a)); post.position.set(-9.6 + sx * Math.cos(0.35), 1.25, -5.0 - sx * Math.sin(0.35)); I.add(post); }
+      // over the bathrooms' doors
+      board(3.4, 0.55, 800, (gg, W, H) => {
+        gg.fillStyle = '#2a7ab8'; gg.fillRect(0, 0, W, H);
+        gg.textAlign = 'center'; gg.textBaseline = 'middle';
+        gg.font = '800 40px Nunito, sans-serif'; gg.fillStyle = '#ffffff'; gg.fillText('MCK UMUM · built by Komodo Water', W / 2, H / 2 + 2);
+      }, 6.5, 2.25, -8.5);
+      // the end of the line: next stop, Benin (its flag: a green band, yellow over red)
+      board(5.2, 2.6, 1000, (gg, W, H) => {
+        gg.fillStyle = '#1b2336'; gg.fillRect(0, 0, W, H);
+        gg.fillStyle = '#008751'; gg.fillRect(40, 40, 140, 200); gg.fillStyle = '#fcd116'; gg.fillRect(180, 40, 240, 100); gg.fillStyle = '#e8112d'; gg.fillRect(180, 140, 240, 100);
+        gg.textAlign = 'left'; gg.textBaseline = 'middle';
+        gg.font = '800 40px Nunito, sans-serif'; gg.fillStyle = '#5fc0f0'; gg.fillText('NEXT STOP', 460, 80);
+        gg.font = '400 92px "Lilita One", sans-serif'; gg.fillStyle = '#ffd25a'; gg.fillText('BENIN', 460, 170);
+        gg.textAlign = 'center'; gg.font = '800 34px Nunito, sans-serif'; gg.fillStyle = '#ffffff';
+        gg.fillText('Where Lofi Foundation wants to build next.', W / 2, 340);
+        gg.fillText('A gift from Lofiland goes straight to the Foundation.', W / 2, 410);
+      }, 35, 3.6, -4.6, -0.35);
+      for (const sx of [-2.3, 2.3]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.4, 0.18), flat(0x3a3e48)); post.position.set(35 + sx * Math.cos(0.35), 1.2, -4.65 + sx * Math.sin(0.35)); I.add(post); }
+    }
     // the train in the desert: its own engine and coach, nose to +x
     dTrain = new THREE.Group();
     g.add(dTrain);
@@ -437,7 +502,7 @@ export function createWaterExpress(ctx, fun) {
   // the desert's voxels are the park's heaviest file (~4.5 MB over the wire): fetch them in the background once the game
   // has settled (on desktops) or someone nears the station, counting the bytes, so boarding seldom waits; when it does,
   // the fade shows how far along it is. The model then loads from the browser's cache.
-  const DESERT_BYTES = 19.6e6; // desert.glb unpacked, for the progress bar when the response is compressed
+  const DESERT_BYTES = 21.85e6; // desert.glb unpacked, for the progress bar when the response is compressed
   let dlGot = 0, prefetch = null, desertLoad = null;
   // one fetch, its bytes counted for the bar and handed straight to the parser; a download that stalls
   // (no bytes for 12 s) is dropped and tried again, twice, so a hiccup never leaves the screen waiting forever
@@ -501,6 +566,11 @@ export function createWaterExpress(ctx, fun) {
     [30, 'VILLAGE WELLS', 'Ghana, Nigeria and Niger', 'Boreholes by Lofi Foundation: ' + VILLAGES + '.'],
     [58, 'YOUR GIFT', '~$250K raised · 12 wells, 2 more nearly done', 'A gift from Lofiland goes straight to the Foundation\'s address.'],
   ];
+  const STOPS_INDO = [
+    [-60, 'INDONESIA', 'An island by the Komodo dragons', 'Near Komodo National Park, where villages had no running water. Lofi Foundation × Komodo Water: the pump has passed its test, the solar panels are going up.'],
+    [3, 'KOMODO WATER', 'Public bathrooms beside the well', 'Built by Lofi Foundation\'s partner on this job, alongside the well, for the whole kampung.'],
+    [20, 'NEXT STOP', 'Benin Republic', 'Where Lofi Foundation wants to build next. A gift from Lofiland goes straight to the Foundation.'],
+  ];
   let ride = null; // { phase, t, before }
   const indoors = { fog: null, color: null, points: [] };
   const goDesert = (on) => {
@@ -540,7 +610,14 @@ export function createWaterExpress(ctx, fun) {
       cam.lookAt(_look.x, y + _look.y, _look.z);
     }
   };
-  const camHold = (cam) => { if (!ride) return; if (ride.phase === 'desert') camDesert(cam); else camPark(cam); };
+  const camIndo = (cam) => {
+    // from the line's south side, high enough to see the well, the bathrooms and the boats over the train;
+    // at the end it waits and turns to the Benin board
+    const x = dTrain.position.x, y = DES[1], cx = Math.min(x, 18);
+    cam.position.set(cx + 11, y + 8.5, INDO_Z + 10); // ahead of the train and high: it runs in along the bottom, the kampung fills the frame
+    cam.lookAt(Math.min(x + 11, 32), y + 0.2, INDO_Z - 17); // over the kampung to the beach, the sea and the islands
+  };
+  const camHold = (cam) => { if (!ride) return; if (ride.phase === 'desert') camDesert(cam); else if (ride.phase === 'indo') camIndo(cam); else camPark(cam); };
 
   const board = async () => {
     if (ride || !ctx.isStarted()) return;
@@ -600,7 +677,7 @@ export function createWaterExpress(ctx, fun) {
     await fade(false);
     chime();
     fun.onchain?.donate?.();
-    ctx.toast('WATER EXPRESS', 'That was Umerkot and the village wells. Next: Lofi\'s well in Indonesia with Komodo Water, then Benin. A gift goes straight to Lofi Foundation.', 7);
+    ctx.toast('WATER EXPRESS', 'Umerkot, the village wells, and Indonesia\'s well with Komodo Water; next, Benin. A gift goes straight to Lofi Foundation.', 7);
   };
 
   ctx.interact({
@@ -617,8 +694,9 @@ export function createWaterExpress(ctx, fun) {
     update(t, dt) {
       if (!desertLoad && t > retryAt && (Math.hypot(player.pos.x - (R.platform.x0 + R.platform.x1) / 2, player.pos.z - R.z) < 40 || (FINE && t > 15 && ctx.isStarted()))) { retryAt = t + 30; ensureDesert().catch(() => {}); }
       // the chimney smokes, more when the train is moving
-      const moving = ride && (ride.phase === 'depart' || ride.phase === 'desert');
-      const src = ride?.phase === 'desert' && dEngine ? dEngine : engine;
+      const far = ride?.phase === 'desert' || ride?.phase === 'indo';
+      const moving = ride && (ride.phase === 'depart' || far);
+      const src = far && dEngine ? dEngine : engine;
       if (src) {
         src.updateMatrixWorld();
         const tip = new THREE.Vector3(NOSE * 2.2, 3.7, 0).applyMatrix4(src.matrixWorld);
@@ -626,13 +704,13 @@ export function createWaterExpress(ctx, fun) {
           const k = ((t * (moving ? 0.9 : 0.35)) + i / puffs.length) % 1;
           p.visible = true;
           const drift = moving ? k * 1.8 : 0; // the smoke trails behind a moving train
-          p.position.set(tip.x + (ride?.phase === 'desert' ? -drift : drift), tip.y + k * 2.2, tip.z + Math.sin(i * 1.7) * 0.25 * k);
+          p.position.set(tip.x + (far ? -drift : drift), tip.y + k * 2.2, tip.z + Math.sin(i * 1.7) * 0.25 * k);
           p.scale.setScalar(0.4 + k * 1.1);
           p.material.opacity = 0.75 * (1 - k);
         });
       }
       coach?.userData.spin?.(-train.position.x);
-      if (desert?.visible) { dCoach?.userData.spin?.(dTrain.position.x); screenTick?.(t); villageTick?.(t); }
+      if (desert?.visible) { dCoach?.userData.spin?.(dTrain.position.x); screenTick?.(t); villageTick?.(t); indoTick?.(t); }
       // the booms come down while the train pulls across the walk, and stand back up once it is gone
       for (const b of booms) b.rotation.z += ((boomDown ? 0 : Math.PI / 2) - b.rotation.z) * Math.min(1, dt * 2.5);
       boomDown = false;
@@ -640,7 +718,7 @@ export function createWaterExpress(ctx, fun) {
       ride.t += dt;
       // the watchdog: whatever goes wrong (a throw, a tab left in the background), a ride always moves on and always
       // ends with Lofi back on the platform, never stuck on a black screen or a train that won't leave
-      if (!ride.ending && ((ride.phase === 'depart' && ride.t > 25) || (ride.phase === 'desert' && ride.t > 150))) { ride.ending = true; finish(); return; }
+      if (!ride.ending && ((ride.phase === 'depart' && ride.t > 25) || (ride.phase === 'desert' && ride.t > 150) || (ride.phase === 'indo' && ride.t > 100))) { ride.ending = true; finish(); return; }
       if (ride.phase === 'depart') {
         // pull out north: ease away, cross the walk with the lights flashing, into the tunnel
         train.position.x = -0.5 * Math.min(ride.t, 9) ** 2 * 0.42;
@@ -668,7 +746,24 @@ export function createWaterExpress(ctx, fun) {
         fun.camFocus = focus;
         const s = STOPS.findLastIndex((st) => dTrain.position.x >= st[0]);
         if (s !== ride.stop) { ride.stop = s; if (s >= 0) caption(...STOPS[s].slice(1)); }
-        if (dTrain.position.x > 68.5 && !ride.ending) { ride.ending = true; finish(); }
+        if (dTrain.position.x > 68.5 && !ride.leaving2) { // into the east tunnel, and out in Indonesia
+          ride.leaving2 = true;
+          fade(true, 600).then(() => {
+            if (!ride || ride.ending) return;
+            dTrain.position.set(-40, 0, INDO_Z);
+            if (scene.fog) scene.fog.color.set(0xd6ecef);
+            Object.assign(ride, { phase: 'indo', t: 0, stop: -1 });
+            fade(false, 600);
+          }).catch((e) => { console.warn('Water Express:', e); if (ride && !ride.ending) { ride.ending = true; finish(); } });
+        }
+      } else if (ride.phase === 'indo') {
+        const px = dTrain.position.x, slow = px > -12 && px < 14 ? 0.5 : 1; // easing past the well and the bathrooms
+        dTrain.position.x += (2.3 + Math.min(1, ride.t / 3) * 0.6) * slow * dt;
+        focus.set(dTrain.position.x + DES[0], DES[1], DES[2] + INDO_Z);
+        fun.camFocus = focus;
+        const s = STOPS_INDO.findLastIndex((st) => dTrain.position.x >= st[0]);
+        if (s !== ride.stop) { ride.stop = s; if (s >= 0) caption(...STOPS_INDO[s].slice(1)); }
+        if (dTrain.position.x > 36 && !ride.ending) { ride.ending = true; finish(); }
       }
     },
   };

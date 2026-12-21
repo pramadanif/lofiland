@@ -1,5 +1,6 @@
 // The Sui panel: connect a wallet (Slush lets you sign in with Google, no
-// extension), the Den's lights as counted on chain, and the one thing you
+// extension), the Den's lights and Lofiland's own numbers as counted on chain
+// (players, scores, gifts via the park), and the one thing you
 // can do on chain right now (press P). Plus the Well of Light's donation
 // card. Driven by src/game/fun/onchain.js.
 export default function SuiPanel() {
@@ -17,6 +18,18 @@ export default function SuiPanel() {
         <div className="row">
           <span>Yetis online</span>
           <b id="suiOnline">1</b>
+        </div>
+        <div className="row" title="Different wallets that have played on chain">
+          <span>Players on Sui</span>
+          <b id="suiPlayers">…</b>
+        </div>
+        <div className="row" title="Scores posted to the on-chain boards">
+          <span>Scores on Sui</span>
+          <b id="suiScores">…</b>
+        </div>
+        <div className="row" title="Gifts to Lofi Foundation from inside Lofiland: real SUI on mainnet">
+          <span>Given via Lofiland</span>
+          <b id="suiGiven">…</b>
         </div>
         <div id="suiGas" className="row gas hidden">⛽ gas is on us</div>
         <div id="suiHolder" className="row holder hidden">$LOFI holder · claw 10 ❄</div>
