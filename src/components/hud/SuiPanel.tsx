@@ -38,6 +38,7 @@ export default function SuiPanel() {
           <button type="button" data-sui="5">5 SUI</button>
           <button type="button" data-sui="10">10 SUI</button>
         </div>
+        <small className="price" />
         <small>Mainnet only for gifts: playing, scores and keepsakes stay free on testnet.</small>
         <button type="button" className="close">close</button>
       </div>

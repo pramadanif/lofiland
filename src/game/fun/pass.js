@@ -65,12 +65,14 @@ export function createPass(ctx, fun) {
     try { r = await chain()?.board(board); } catch {}
     if (my !== token) return null;
     const me = chain()?.address();
+    const ns = r ? (await chain()?.chain?.suinsNames(r.top.map((e) => e.player)).catch(() => ({}))) || {} : {};
+    if (my !== token) return null;
     if (!r) return `${head}<p class="dim">Couldn't reach Sui just now. Try again in a moment.</p>`;
     const rows = r.top.length
-      ? r.top.map((e, i) => `<tr class="${me && e.player === me ? 'you' : ''}"><td>${i + 1}</td><td class="mono">${short(e.player)}${me && e.player === me ? ' (you)' : ''}</td><td>${e.score}</td></tr>`).join('')
+      ? r.top.map((e, i) => `<tr class="${me && e.player === me ? 'you' : ''}"><td>${i + 1}</td><td class="mono">${ns[e.player] ? `<b class="suins">${esc(ns[e.player])}</b>` : short(e.player)}${me && e.player === me ? ' (you)' : ''}</td><td>${e.score}</td></tr>`).join('')
       : '<tr><td colspan="3" class="dim">No scores yet. Be the first!</td></tr>';
     return `${head}<table><thead><tr><th>#</th><th>player</th><th>score</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="dim">${r.plays} plays on chain · scores are signed by the game server and checked by the Move contract</p>`;
+      <p class="dim">${r.plays} plays on chain · scores are signed by the game server and checked by the Move contract · .sui names from SuiNS</p>`;
   };
 
   const DISTRICT = () => {

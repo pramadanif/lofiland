@@ -93,7 +93,7 @@ function drawBoard(g, w, h, ride, top) {
   if (!ride.open) {
     g.fillStyle = '#cfe3ff';
     g.fillText('Being built for the', w / 2, 86);
-    g.fillText('Mystic Games', w / 2, 112);
+    g.fillText('Cave Rides', w / 2, 112);
     g.fillStyle = ride.accent;
     g.fillText('Press G for the Ride Pass', w / 2, 160);
     return;

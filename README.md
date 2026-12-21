@@ -139,6 +139,8 @@ Without `?judge`, press Enter on the title screen: the prologue plays once, then
 | **Sponsored transactions** | `/api/sponsor` co-signs as gas owner for an allow-list of our own calls; a 0-SUI wallet can play the whole on-chain loop |
 | **Google sign-in** | Slush in dApp Kit: zkLogin addresses with no extension and no seed phrase |
 | **Walrus** | the art of every keepsake and plush (Display V2 points at Walrus blobs); Mystic Yeti art from the collection's Walrus Site |
+| **DeepBook** | SUI/USDC from DeepBook's mainnet indexer prices every gift in dollars (the gift card, the Foundation videotron); $LOFI's price is read on chain from its Cetus pool and turned into dollars at DeepBook's rate (DeepBook has no LOFI pool) |
+| **SuiNS** | leaderboards show a player's `.sui` name (read on mainnet; the same address plays on testnet) |
 | **Kiosk** | a `TransferPolicy<Plush>` so plushies trade on Kiosk marketplaces |
 | **Display V2** | every Lofiland object shows its name, art and traits in wallets and explorers |
 | **gRPC and GraphQL** | gRPC for the game's reads and writes; GraphQL for mainnet: Mystic Yetis in kiosks, the Foundation's gifts, transactions by digest |

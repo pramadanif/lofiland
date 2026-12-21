@@ -86,7 +86,7 @@ export function createFoundation(ctx, fun) {
   group.add(bulbs);
 
   // the first read goes out at once; until it's back (Sui mainnet can take ~10 s), the last totals this browser saw stand in
-  let data = null, last = -Infinity, busy = false, news = null, newsUntil = 0;
+  let data = null, last = -Infinity, busy = false, news = null, newsUntil = 0, price = 0;
   const KEEP = 'lofiland.foundation';
   try { data = JSON.parse(localStorage.getItem(KEEP)); } catch {}
   const amount = (x) => `${x.amount < 10 ? x.amount.toFixed(2) : fmt(x.amount)} ${x.coin}`;
@@ -136,7 +136,8 @@ export function createFoundation(ctx, fun) {
     g.textAlign = 'center';
     const big = `${fmt(data.sui)} SUI`;
     say(big, W / 2, 410, fit(big, '400 #px "Lilita One", sans-serif', 250, W - 200), '#ffffff', 22);
-    say(`+ $${fmt(data.usdc)} in USDC`, W / 2, 590, '400 116px "Lilita One", sans-serif', '#ffd25a', 16);
+    const usd = price ? ` · $${fmt(data.sui * price + data.usdc)} in all` : ''; // SUI at DeepBook's price
+    say(`+ $${fmt(data.usdc)} in USDC${usd}`, W / 2, 590, fit(`+ $${fmt(data.usdc)} in USDC${usd}`, '400 #px "Lilita One", sans-serif', 116, W - 220), '#ffd25a', 16);
     // the footer: how many gifts, or the one that just landed
     const foot = gold ? `✨ NEW GIFT JUST NOW: +${amount(news)} ✨` : `${fmt(data.gifts)} gifts for clean-water wells`;
     say(foot, W / 2, 770, fit(foot, '800 #px Nunito, sans-serif', 84, W - 200), gold ? '#ffd25a' : '#bfe6ff', 12);
@@ -209,6 +210,7 @@ export function createFoundation(ctx, fun) {
           ctx.toast('WELL OF LIGHT', `A gift just reached Lofi Foundation on Sui: ${amount(fresh)}. That's clean water, live.`, 5);
         }
       }
+      price = (await fun.onchain?.chain?.suiPrice?.().catch(() => 0)) || price;
       draw();
       drawTab();
       group.visible = true;

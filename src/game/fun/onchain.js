@@ -127,7 +127,17 @@ export function createOnchain(ctx, fun) {
   };
 
   // the donation card at the well
-  const openDonate = (title = 'LOFI FOUNDATION') => { donateEl.querySelector('.who').textContent = title; donateEl.classList.remove('hidden'); };
+  // the card shows what a gift is worth in dollars, at DeepBook's SUI/USDC price
+  const openDonate = (title = 'LOFI FOUNDATION') => {
+    donateEl.querySelector('.who').textContent = title;
+    donateEl.classList.remove('hidden');
+    chain.suiPrice().then((p) => {
+      if (!p) return;
+      for (const b of donateEl.querySelectorAll('[data-sui]')) b.innerHTML = `${b.dataset.sui} SUI <small>≈ $${(b.dataset.sui * p).toFixed(2)}</small>`;
+      const line = donateEl.querySelector('.price');
+      if (line) line.textContent = `1 SUI ≈ $${p.toFixed(2)}, the last trade on DeepBook's SUI/USDC pool`;
+    });
+  };
   donateEl.querySelector('.close').addEventListener('click', () => donateEl.classList.add('hidden'));
   for (const b of donateEl.querySelectorAll('[data-sui]'))
     b.addEventListener('click', () => {
