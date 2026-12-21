@@ -102,7 +102,8 @@ export function createOnchain(ctx, fun) {
       // the one they wore last time with this wallet, else the rarest
       const pref = wearPrefs()[who];
       wear(pref === 'none' ? null : (yetis.find((y) => y.id === pref) || yetis[0]).id, false);
-      if (pref !== 'none') ctx.toast('MYSTIC YETI', `${yetis.length === 1 ? 'Your' : `You hold ${yetis.length} Mystic Yetis. Your`} ${st.wearing.name} is on Lofi now: its fur, face, gear and outfit. Change it in the Den Pass (Tab).`, 6);
+      if (pref !== 'none') ctx.toast('MYSTIC YETI', `${yetis.length === 1 ? 'Your' : `You hold ${yetis.length} Mystic Yetis. Your`} ${st.wearing.name} is on Lofi now: its fur, face, gear and outfit. Press Y for the Mystic Wardrobe.`, 6);
+      fun.wardrobe?.found(who, yetis.length);
     }
     render();
   });

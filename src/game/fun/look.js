@@ -11,7 +11,7 @@
 
 // ---------------------------------------------------------------- traits
 // fur: [colour A, colour B, pattern]; patterns are in LOOK_FRAG's lookPat
-const P = { solid: 0, rainbow: 1, tiedye: 2, circuit: 3, spots: 4, sheen: 5, waves: 6, cosmic: 7, stripes: 8, check: 9, camo: 10, dots: 11, glitch: 12 };
+const P = { solid: 0, rainbow: 1, tiedye: 2, circuit: 3, spots: 4, sheen: 5, waves: 6, cosmic: 7, stripes: 8, check: 9, camo: 10, dots: 11, glitch: 12, toga: 13, plate: 14 };
 const FUR = {
   Gray: [0x9aa0aa, 0, P.solid], Pink: [0xffa8cc, 0, P.solid], 'Light Purple': [0xc6aefc, 0, P.solid], Orange: [0xffa04a, 0, P.solid],
   Fuscia: [0xff4fb4, 0, P.solid], Blue: [0x6aa6ff, 0, P.solid], White: [0xffffff, 0, P.solid], Beige: [0xf0d8b0, 0, P.solid],
@@ -22,7 +22,7 @@ const FUR = {
   // for the one-of-ones
   Silver: [0xc8ced8, 0xffffff, P.sheen], Marble: [0xeeeae4, 0x9a968e, P.spots], Night: [0x2a2a36, 0x5a6aa0, P.sheen], Fire: [0xff4a1a, 0xffd23a, P.waves], Rainbow: [0xffffff, 0, P.rainbow], Mummy: [0xe6c88a, 0x7a5a30, P.stripes],
 };
-const FACE = { Purple: 0x9a6ae6, Blue: 0x4a8fe0, Pink: 0xf07ab8, Sage: 0x9ab8a6, Bone: 0xd8d4c8 }; // (Sage: the surfer mascot's face, as in its art)
+const FACE = { Purple: 0x9a6ae6, Blue: 0x4a8fe0, Pink: 0xf07ab8, Sage: 0x9ab8a6, Bone: 0xd8d4c8, Angel: 0x8fb0c8, Gold: 0xf0d48e }; // (Sage: the surfer mascot's face, as in its art)
 // outfits: [body colour, second colour, pattern, covers the legs too, prop]
 const OUTFIT = {
   'Fanny PacK': [0, 0, 0, false, 'fanny'], 'Lofi Hoodie': [0x3a78e0, 0x2a5ab0, P.solid, false, 'hood'],
@@ -35,10 +35,12 @@ const OUTFIT = {
   'Caveman Overall': [0xc88a3a, 0x5a3418, P.spots, true, null], 'Walrus Protocol Shirt': [0x2bb8a6, 0, P.solid, false, null],
   'Monkey Suit': [0x1c1c22, 0, P.solid, true, 'bow'], 'Astronaut Suit': [0xf2f4f8, 0xb8c0cc, P.stripes, true, null],
   'Demon Slayer Robe': [0x2a8a5a, 0x15151a, P.check, false, null], 'Akatsuki Cloak': [0x15151c, 0xd8283a, P.dots, true, null],
+  'Angel Robe': [0xf8fafc, 0xf0b840, P.toga, false, 'wings'],
+  'Guardian Armor': [0xf2f2f4, 0xe8b84a, P.plate, false, null], // the Zeues Yeti's: engraved gold plate and a blue gem over white fur // the Angel Yeti's: a white robe, a gold sash, wings (last, so presence codes keep their numbers)
 };
 // the one-of-ones carry no trait list, just a name
 const ONE_OF_ONE = {
-  'Zeues Yeti': { fur: 'BAYC Gold', gear: 'Storm Cloud', eyes: 'Ice Laser' },
+  'Zeues Yeti': { fur: 'White', face: 'Gold', gear: 'Guardian Crown', eyes: 'Blank White', acc: 'Guardian Armor' }, // #4796, the golden guardian (the Big Top's statue is after its art)
   'Sweet Treat Yeti': { fur: 'Pink', face: 'Pink', gear: 'Lofi Plushie Hat', acc: 'Vintage 80s Snow Suit' },
   'Sui Legend Yeti': { fur: 'Blue', gear: 'Blue Headband (SUI OG)', acc: 'Sui Basketball Jersey', eyes: 'Ice Laser' },
   'Silver Surfer Yeti': { fur: 'Silver', acc: 'Lofi Snowboard', eyes: 'Blank White' },
@@ -61,8 +63,9 @@ const ONE_OF_ONE = {
   'Bubble Yeti': { fur: 'Pink', gear: 'Fishbowl' },
   'Batman Yeti': { fur: 'Night', eyes: 'Blank White', acc: 'Monkey Suit' },
   'Mummy Yeti': { fur: 'Mummy', face: 'Bone', eyes: 'Blank White', mouth: 'Bone Mouth' },
+  'Angel Yeti': { fur: 'White', face: 'Angel', gear: 'Halo', acc: 'Angel Robe' },
 };
-const GEAR = ['None', 'Red Yin And Yang Bandana', 'Blue Headband (SUI OG)', 'Gray Yin And Yang Bandana', 'Lofi Plushie Hat', 'Lofi Bucket Hat', 'Viking Helmet', 'Halo', 'Tie Dye Bandana', 'Snakeskin Bucket Hat', 'Russian Toboggan', 'Cheetah Bucket Hat', 'Fishbowl', 'Cowboy Hat', 'Crown', 'Storm Cloud', 'Make Crypto Great Again Hat', 'Satallite Dish', 'Spinner Hat', 'Arrow Head', 'Mushrooms', 'Headphones', 'MF Doom Mask', 'Obito Mask', 'Hanya Mask'];
+const GEAR = ['None', 'Red Yin And Yang Bandana', 'Blue Headband (SUI OG)', 'Gray Yin And Yang Bandana', 'Lofi Plushie Hat', 'Lofi Bucket Hat', 'Viking Helmet', 'Halo', 'Tie Dye Bandana', 'Snakeskin Bucket Hat', 'Russian Toboggan', 'Cheetah Bucket Hat', 'Fishbowl', 'Cowboy Hat', 'Crown', 'Storm Cloud', 'Make Crypto Great Again Hat', 'Satallite Dish', 'Spinner Hat', 'Arrow Head', 'Mushrooms', 'Headphones', 'MF Doom Mask', 'Obito Mask', 'Hanya Mask', 'Guardian Crown']; // (the last is the Zeues Yeti's, not a trait: listed so presence can send it)
 const EYES = ['Normal', 'Squinting', 'Money Signs', 'Green Laser', 'Ice Laser', 'Blank White', 'Bloodshot', 'Eye Patch', 'Crossed', 'Snow Goggles', 'Clout Goggles', 'Lofi Snow Goggles', 'Cyclops Glasses', 'Cosmic', 'Matrix Code', 'SMPTE Color Bar', 'Sharingan', 'Mandala', 'Third eye', 'DBZ Scouter'];
 const MOUTH = ['None', 'Cigar', 'Ice Breath', 'Grillz', 'Bone Mouth', 'Fish Mouth', 'Zipper'];
 const FURS = Object.keys(FUR), FACES = Object.keys(FACE), OUTFITS = ['None', ...Object.keys(OUTFIT)];
@@ -149,6 +152,18 @@ const LOOK_COMMON = `
     if (pat < 9.5) { vec3 q = floor(p * 8.0); return mix(A, B, mod(q.x + q.y + q.z, 2.0)); } // checks
     if (pat < 10.5) { float n = lookHash(p * 5.0) * 0.6 + lookHash(p * 11.0) * 0.4; return n < 0.36 ? A : n < 0.68 ? B : A * 0.6; } // camo
     if (pat < 11.5) return mix(A, B, step(0.78, lookHash(p * 12.0)));                         // dots / flowers
+    if (pat > 13.5 && pat < 14.5) { // the Zeues Yeti's plate: engraved gold over the chest and shoulders, a blue gem, white fur elsewhere
+      float front = step(0.0, p.z);
+      float gold = max(front * step(abs(p.x), 0.4) * step(0.6, p.y) * step(p.y, 1.38), step(1.12, p.y) * step(0.28, abs(p.x)));
+      vec3 g = B * (0.82 + 0.28 * sin(p.y * 46.0 + abs(p.x) * 30.0));
+      float gem = front * step(abs(p.x) + abs(p.y - 1.0), 0.075);
+      return mix(mix(A, g, gold), vec3(0.55, 0.85, 1.0) * 1.6, gem);
+    }
+    if (pat < 13.5 && pat > 12.5) { // toga: soft folds in the cloth, and a gold drape from one shoulder across to the other hip
+      float d = abs(p.y - 0.92 - 1.15 * p.x) / 1.52;
+      vec3 robe = A * (0.9 + 0.1 * sin(p.x * 34.0 + p.z * 20.0));
+      return mix(robe, B * (0.85 + 0.25 * sin(p.y * 40.0 + p.x * 12.0)), 1.0 - smoothstep(0.07, 0.09, d));
+    }
     // glitch: black, with bright coloured pixels, a little taller than wide
     vec3 q = p * vec3(11.0, 8.0, 11.0);
     float h = lookHash(q), k = lookHash(q + 7.3);
@@ -231,6 +246,16 @@ export function buildGear(THREE, look) {
       for (const s of [-1, 1]) for (let k = 0; k < 6; k++) box(0.13 - k * 0.012, 0.13 - k * 0.012, 0.13 - k * 0.012, s * (0.44 + k * 0.07), CROWN - 0.02 + k * k * 0.022, 0.02, 0xf2e8cc);
       break;
     case 'Halo': { const h = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.05, 6, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe28a, toneMapped: false })); h.position.y = CROWN + 0.32; g.add(h); break; }
+    case 'Guardian Crown':
+      // the Zeues Yeti's (#4796): a gold band, a ring of tall tapering spikes, the front one tallest, a blue gem
+      ring(0.42, CROWN - 0.02, 16, 0.2, 0.12, 0.06, 0xe8b84a);
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2, h = k === 0 ? 0.3 : k % 2 ? 0.1 : 0.17, x = Math.sin(a) * 0.4, z = 0.02 + Math.cos(a) * 0.4;
+        box(0.13, h, 0.06, x, CROWN + 0.04 + h / 2, z, 0xf0c050, 0, a, 0);
+        box(0.07, 0.07, 0.05, x, CROWN + 0.06 + h, z, 0xffe08a, 0, a, Math.PI / 4); // a little diamond on each point
+      }
+      lit(0.1, 0.12, 0.04, 0, CROWN + 0.08, 0.45, 0x8fd8ff);
+      break;
     case 'Crown':
       box(0.62, 0.14, 0.62, 0, CROWN + 0.07, 0.02, 0xf2b632);
       for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; box(0.1, 0.16, 0.1, Math.cos(a) * 0.27, CROWN + 0.21, 0.02 + Math.sin(a) * 0.27, 0xf2b632); }
@@ -343,6 +368,17 @@ export function buildGear(THREE, look) {
     case 'hood': box(0.7, 0.16, 0.24, 0, 1.12, -0.32, 0x2a5ab0); break;
     case 'fanny': box(0.36, 0.16, 0.12, 0, 0.56, 0.4, 0x2a2e38); ring(0.38, 0.6, 16, 0.16, 0.04, 0.04, 0x15151a, box, 0); break;
     case 'board': box(0.3, 1.3, 0.05, 0, 0.9, -0.42, 0x3a78e0, 0, 0, 0.5); box(0.32, 0.2, 0.06, 0.12, 1.1, -0.43, 0xffffff, 0, 0, 0.5); break;
+    case 'wings':
+      // two wings, each a fan of feathers spreading from the shoulder blade and swept back, the longest in the middle,
+      // with a shorter, paler layer in front so the wing has depth
+      for (const sd of [-1, 1]) for (const [layer, k, zf, c1, c2] of [[0, 1, -0.5, 0xffffff, 0xe6ecf5], [1, 0.62, -0.44, 0xf6f9fd, 0xf6f9fd]]) {
+        const angs = [1.1, 0.82, 0.54, 0.26, -0.02, -0.3], lens = [0.6, 0.76, 0.84, 0.8, 0.7, 0.56], ry = -sd * 0.38;
+        angs.forEach((a, f) => {
+          const L = lens[f] * k, ox = 0.3 + Math.cos(a) * L / 2, oy = 1.28 + Math.sin(a) * L / 2;
+          box(L * 0.92, 0.21 - layer * 0.04, 0.06, sd * ox * Math.cos(ry * sd), oy, zf - ox * Math.abs(Math.sin(ry)), f % 2 ? c2 : c1, 0, ry, sd * a);
+        });
+      }
+      break;
   }
 
   const inst = (list, mat) => {

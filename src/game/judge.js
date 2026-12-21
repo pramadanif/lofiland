@@ -3,7 +3,6 @@
 // Lofiland is in a few minutes: the fly-over tour, a ride, scores on Sui,
 // Lofi Foundation's live gifts and the Mystic Yeti look. Nothing here needs
 // a wallet. The card folds away to a small tab and comes back from it.
-import { lookOf } from './fun/look.js';
 
 const REPO = 'https://github.com/pramadanif/lofiglow';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -11,14 +10,13 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export function createJudge({ ctx, fun, director, deployment }) {
   if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('judge')) return null;
   const { player, world } = ctx;
-  let demo = false;
 
   const STOPS = [
     ['tour', '🎥', 'Fly over Lofiland', 'A 2-minute camera tour of the whole park. Esc stops it.', 'Watch'],
     ['ride', '🏂', 'Ride SUI Surfers', 'One of six cave rides; every run is replayed on our server before its score can go on chain.', 'Play'],
     ['boards', '⛓️', 'Scores on Sui', 'The on-chain leaderboards (testnet). Connect a wallet, or Google through Slush, to post yours: gas is on us.', 'Open'],
     ['well', '💧', 'Lofi Foundation, live', 'The videotron by the Well of Light reads every gift to the Foundation on mainnet. In-game gifts are real SUI on mainnet.', 'Go there'],
-    ['yeti', '🐾', 'Mystic Yeti holders', 'Connect a wallet holding a Mystic Yeti and Lofi wears it. Try a demo look here.', 'Try it'],
+    ['yeti', '🐾', 'Mystic Yeti holders', 'Lofi wears the Mystic Yeti you hold, read on mainnet. Open the wardrobe with a demo wallet of five real yetis.', 'Try it'],
   ];
 
   const el = document.createElement('div');
@@ -67,12 +65,9 @@ export function createJudge({ ctx, fun, director, deployment }) {
       fun.camHold = hold;
       setTimeout(() => { if (fun.camHold === hold) { fun.camHold = null; ctx.cameraBehind?.(); } }, 5000);
     },
-    yeti(btn) {
-      if (fun.onchain?.wearing) { ctx.toast('MYSTIC YETI', 'Lofi is already wearing your own Mystic Yeti.', 4); return; }
-      demo = !demo;
-      fun.look?.set(demo ? lookOf({ name: 'Sui Legend Yeti', traits: { 'Mystic  Yeti': 'Sui Legend Yeti' } }) : null);
-      btn.textContent = demo ? 'Undo' : 'Try it';
-      if (demo) ctx.toast('MYSTIC YETI', 'A demo look (the one-of-one Sui Legend Yeti). A holder sees their own yeti: fur, face, head gear, eyes and outfit, read on mainnet.', 6);
+    yeti() {
+      fold(true);
+      fun.wardrobe?.demo(); // the Mystic Wardrobe, with a demo wallet of five real yetis
     },
   };
   el.addEventListener('click', (e) => {

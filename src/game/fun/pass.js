@@ -50,6 +50,7 @@ export function createPass(ctx, fun) {
         <img src="${esc(y.image)}" alt="" loading="lazy"><b>${esc(y.name.replace('Mystic Yeti ', ''))}</b><span>Tier ${y.tier}</span><em>${worn?.id === y.id ? 'WEARING' : 'WEAR'}</em></button>`).join('');
     const plain = `<button type="button" class="card yeti ${worn ? '' : 'worn'}" data-wear=""><img src="${LOCAL_ART[1]}" alt=""><b>Plain Lofi</b><span>no yeti</span><em>${worn ? 'WEAR' : 'WEARING'}</em></button>`;
     return `<h4>MYSTIC YETIS <small>${yetis.length} in your wallet, read on mainnet · Lofi wears the one you pick · +${TIER_GIFT[tier] || 0} ❄ daily gift (Tier ${tier}) · Giant Claw 10 ❄</small></h4>
+      <button type="button" class="pxbtn wardrobeBtn" data-wardrobe>👕 OPEN THE MYSTIC WARDROBE <kbd>Y</kbd></button>
       <div class="cards yetis">${cards}${plain}</div>`;
   };
 
@@ -145,6 +146,7 @@ export function createPass(ctx, fun) {
     else if (t.dataset.tab) { tab = t.dataset.tab; render(); }
     else if (t.dataset.board) { board = t.dataset.board; render(); }
     else if (t.dataset.wear !== undefined) { chain()?.wear(t.dataset.wear || null); render(); }
+    else if (t.dataset.wardrobe !== undefined) { toggle(false); fun.wardrobe?.open(); }
   });
 
   return { get open() { return open; }, toggle };

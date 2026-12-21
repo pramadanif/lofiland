@@ -2099,6 +2099,7 @@ export async function startGame() {
       const { center: [cx, cz], r } = fun.clamp, dx = player.pos.x - cx, dz = player.pos.z - cz, d = Math.hypot(dx, dz);
       if (d > r) player.pos.set(cx + (dx / d) * r, player.pos.y, cz + (dz / d) * r);
     }
+    if (fun.pin) { player.pos.set(fun.pin[0], player.pos.y, fun.pin[1]); player.vel.set(0, 0, 0); } // held in a room off the map (the Mystic Wardrobe)
     const sp = Math.hypot(player.pos.x - _prev.x, player.pos.z - _prev.z) / Math.max(dt, 1e-4);
     // face where we're going (third person) or where we look (first person)
     if (view === 'fpp') player.yaw = fppYaw;

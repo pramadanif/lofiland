@@ -23,6 +23,7 @@ import { createFriends } from './friends.js';
 import { createPresence } from './presence.js';
 import { createLook } from './look.js';
 import { createQuickChat } from './quickchat.js';
+import { createWardrobe } from './wardrobe.js';
 import { createFoundation } from './foundation.js';
 import { createArcade } from '../arcade/hall.js';
 import { createCaves } from '../rides/caves.js';
@@ -53,6 +54,7 @@ export function createFun(ctx) {
   fun.look = createLook(ctx); // a Mystic Yeti holder's Lofi wears their yeti (set by onchain)
   // Sui is an extra, never a requirement: if the wallet kit can't start, the Den plays on
   try { fun.onchain = createOnchain(ctx, fun); } catch (e) { console.warn('Sui layer off:', e); }
+  fun.wardrobe = createWardrobe(ctx, fun); // Y: pick which Mystic Yeti Lofi wears
   fun.pass = createPass(ctx, fun);
   fun.milestones = createMilestones(ctx, fun);
   fun.foundation = createFoundation(ctx, fun);
@@ -103,6 +105,7 @@ export function createFun(ctx) {
       mysticAura.material.opacity = 0.5 + Math.sin(t * 3 + 1) * 0.2;
     }
     fun.look.update(t);
+    fun.wardrobe.update(dt);
     fun.chat.update();
     fun.foundation.update(t, dt);
     fun.guide.update(t, playing);
