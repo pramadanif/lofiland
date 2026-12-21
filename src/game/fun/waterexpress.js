@@ -54,7 +54,7 @@ export function createWaterExpress(ctx, fun) {
   // ------------------------------------------------ in the park (the bay east of Lofi's cave)
   const park = new THREE.Group();
   scene.add(park);
-  const RZ = R.z, LEN = 5 * S; // a rail piece runs 5 kit units
+  const RZ = R.z, LEN = 4 * S; // a rail piece runs 4 kit units (its mesh spans z 0..4)
   const parked = { engine: R.platform.x0 + 3.0, coach: R.platform.x0 + 9.6 }; // the engine's middle, nose west at the crossing's edge
   const train = new THREE.Group(); // the engine and the coach, nose west (-x); it slides along x
   park.add(train);
