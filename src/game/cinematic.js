@@ -43,7 +43,7 @@ const GALLERY = [
 const PLAN = [
   ['WELL OF LIGHT', '💧', 512, 330],
   ['Santa Plaza', '🎄', 512, 430],
-  ['Avalanche coaster', '🎢', 300, 400],
+  ['Devil\'s Drop coaster', '🎢', 300, 400],
   ['Glow Wheel', '🎡', 700, 250],
   ['Lofi Big Top', '🎪', 512, 165],
   ['Lofi Arcade', '🕹️', 370, 200],

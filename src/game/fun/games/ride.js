@@ -1,4 +1,4 @@
-// AVALANCHE RIDE: board the coaster at the station and ride a full lap in
+// DEVIL'S DROP: board the coaster at the station and ride a full lap in
 // first person: the camera sits in the front car (its rider steps off for
 // you), the field of view widens with speed and the view shakes a little on
 // the fast bits. While the train comes round, a wide shot shows the whole
@@ -25,7 +25,7 @@ export function createRide(ctx) {
   };
 
   return {
-    id: 'coaster', name: 'AVALANCHE RIDE', duration: null, lockMove: true, countdown: false,
+    id: 'coaster', name: 'DEVIL\'S DROP', duration: null, lockMove: true, countdown: false,
     hint: 'Hold on tight!',
     reward: () => 15,
     resultText: () => `Top speed ${Math.round(top * KMH)} km/h${snapped ? ' · 📸 ride photo saved' : ''}`,
@@ -74,7 +74,7 @@ export function createRide(ctx) {
     finish() {
       lofi.visible = true;
       festival.coaster().ride(-1);
-      if (snapped) ctx.fun?.share?.remember(`I hit ${Math.round(top * KMH)} km/h on the Avalanche!`, `Screaming down the Avalanche coaster in Lofiland at ${Math.round(top * KMH)} km/h`);
+      if (snapped) ctx.fun?.share?.remember(`I hit ${Math.round(top * KMH)} km/h on the Devil's Drop!`, `Screaming down the Devil's Drop coaster in Lofiland at ${Math.round(top * KMH)} km/h`);
       ctx.camera.fov = fov0;
       ctx.camera.updateProjectionMatrix();
       const [x, z] = world.games.coaster.pos;

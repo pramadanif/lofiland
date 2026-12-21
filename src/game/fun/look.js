@@ -11,18 +11,18 @@
 
 // ---------------------------------------------------------------- traits
 // fur: [colour A, colour B, pattern]; patterns are in LOOK_FRAG's lookPat
-const P = { solid: 0, rainbow: 1, tiedye: 2, circuit: 3, spots: 4, sheen: 5, waves: 6, cosmic: 7, stripes: 8, check: 9, camo: 10, dots: 11 };
+const P = { solid: 0, rainbow: 1, tiedye: 2, circuit: 3, spots: 4, sheen: 5, waves: 6, cosmic: 7, stripes: 8, check: 9, camo: 10, dots: 11, glitch: 12 };
 const FUR = {
   Gray: [0x9aa0aa, 0, P.solid], Pink: [0xffa8cc, 0, P.solid], 'Light Purple': [0xc6aefc, 0, P.solid], Orange: [0xffa04a, 0, P.solid],
   Fuscia: [0xff4fb4, 0, P.solid], Blue: [0x6aa6ff, 0, P.solid], White: [0xffffff, 0, P.solid], Beige: [0xf0d8b0, 0, P.solid],
-  Ice: [0xc4f2ff, 0xffffff, P.sheen], 'Tie Dye': [0xffffff, 0, P.tiedye], RGB: [0xffffff, 0, P.rainbow],
+  Ice: [0xc4f2ff, 0xffffff, P.sheen], 'Tie Dye': [0xffffff, 0, P.tiedye], RGB: [0x16161c, 0, P.glitch], // RGB, as the art draws it: black fur full of glitchy coloured pixels
   'Circuit Board': [0x2a7a44, 0xb6ffd0, P.circuit], 'Cave Painting': [0xe6c48c, 0x8a4626, P.spots], Emerald: [0x3ccf86, 0, P.solid],
   'Super Saiyan 4': [0xd23a4c, 0xff8a6a, P.sheen], 'BAYC Gold': [0xf2b530, 0xfff0a0, P.sheen], Water: [0x2f8ee6, 0x9ee4ff, P.waves],
   'Cosmic Outline': [0x241a52, 0xbfd8ff, P.cosmic],
   // for the one-of-ones
-  Silver: [0xc8ced8, 0xffffff, P.sheen], Marble: [0xeeeae4, 0x9a968e, P.spots], Night: [0x2a2a36, 0x5a6aa0, P.sheen], Fire: [0xff4a1a, 0xffd23a, P.waves],
+  Silver: [0xc8ced8, 0xffffff, P.sheen], Marble: [0xeeeae4, 0x9a968e, P.spots], Night: [0x2a2a36, 0x5a6aa0, P.sheen], Fire: [0xff4a1a, 0xffd23a, P.waves], Rainbow: [0xffffff, 0, P.rainbow],
 };
-const FACE = { Purple: 0x9a6ae6, Blue: 0x4a8fe0, Pink: 0xf07ab8 };
+const FACE = { Purple: 0x9a6ae6, Blue: 0x4a8fe0, Pink: 0xf07ab8, Sage: 0x9ab8a6 }; // (Sage: the surfer mascot's face, as in its art)
 // outfits: [body colour, second colour, pattern, covers the legs too, prop]
 const OUTFIT = {
   'Fanny PacK': [0, 0, 0, false, 'fanny'], 'Lofi Hoodie': [0x3a78e0, 0x2a5ab0, P.solid, false, 'hood'],
@@ -46,7 +46,7 @@ const ONE_OF_ONE = {
   'Queen Yeti': { fur: 'Light Purple', gear: 'Crown', acc: 'DMC Chain' },
   'Origami Yeti': { fur: 'White', eyes: 'Squinting', acc: 'Demon Slayer Robe' },
   'Nightcrawler Yeti': { fur: 'Cosmic Outline', eyes: 'Cosmic' },
-  'Neon Yeti': { fur: 'RGB', eyes: 'Green Laser' },
+  'Neon Yeti': { fur: 'Rainbow', eyes: 'Green Laser' },
   'Matrix Yeti': { fur: 'Circuit Board', eyes: 'Matrix Code', acc: 'Monkey Suit' },
   'Mariner Yeti': { fur: 'Water', gear: 'Fishbowl' },
   'Marble Legend Yeti': { fur: 'Marble', gear: 'Halo' },
@@ -56,7 +56,7 @@ const ONE_OF_ONE = {
   'George Yeti': { fur: 'Beige', gear: 'Cowboy Hat' },
   'Fire Yeti': { fur: 'Fire', eyes: 'Sharingan' },
   'Fashion Diva Yeti': { fur: 'Fuscia', eyes: 'Clout Goggles', acc: 'DMC Chain' },
-  'Disco Yeti': { fur: 'RGB', acc: 'Vintage 80s Snow Suit', eyes: 'Clout Goggles' },
+  'Disco Yeti': { fur: 'Rainbow', acc: 'Vintage 80s Snow Suit', eyes: 'Clout Goggles' },
   'Chimera Yeti': { fur: 'Tie Dye', eyes: 'Cosmic' },
   'Bubble Yeti': { fur: 'Pink', gear: 'Fishbowl' },
   'Batman Yeti': { fur: 'Night', eyes: 'Blank White', acc: 'Monkey Suit' },
@@ -147,7 +147,12 @@ const LOOK_COMMON = `
     if (pat < 8.5) return mix(A, B, step(0.62, fract(p.y * 6.0)));                            // stripes
     if (pat < 9.5) { vec3 q = floor(p * 8.0); return mix(A, B, mod(q.x + q.y + q.z, 2.0)); } // checks
     if (pat < 10.5) { float n = lookHash(p * 5.0) * 0.6 + lookHash(p * 11.0) * 0.4; return n < 0.36 ? A : n < 0.68 ? B : A * 0.6; } // camo
-    return mix(A, B, step(0.78, lookHash(p * 12.0)));                                         // dots / flowers
+    if (pat < 11.5) return mix(A, B, step(0.78, lookHash(p * 12.0)));                         // dots / flowers
+    // glitch: black, with bright coloured pixels, a little taller than wide
+    vec3 q = p * vec3(11.0, 8.0, 11.0);
+    float h = lookHash(q), k = lookHash(q + 7.3);
+    if (h < 0.8) return A;
+    return k < 0.2 ? vec3(0.3, 0.9, 1.0) : k < 0.4 ? vec3(0.4, 1.0, 0.4) : k < 0.6 ? vec3(1.0) : k < 0.8 ? vec3(1.0, 0.45, 0.15) : vec3(1.0, 0.25, 0.3);
   }`;
 const LOOK_FRAG = `
   #ifdef USE_COLOR_ALPHA
@@ -270,9 +275,29 @@ export function buildGear(THREE, look) {
     case 'Headphones':
       for (let k = 0; k <= 8; k++) { const a = -Math.PI / 2 + (k / 8) * Math.PI; box(0.12, 0.07, 0.12, Math.sin(a) * 0.5, 1.47 + Math.cos(a) * 0.38, 0.02, 0x2a2e38, 0, 0, -a); }
       for (const s of [-1, 1]) { box(0.12, 0.3, 0.3, s * 0.48, 1.5, 0.02, 0x2a2e38); lit(0.03, 0.18, 0.18, s * 0.55, 1.5, 0.02, 0x4fd8ff); } break;
-    case 'MF Doom Mask': box(0.62, 0.36, 0.06, 0, 1.36, 0.44, 0x8a8f98); box(0.5, 0.06, 0.04, 0, 1.43, 0.48, 0x4a4e58); break;
+    case 'MF Doom Mask': {
+      // black metal: a brow plate over the eyes, a nose guard, two bars down the cheeks to the jaw, little horns
+      const M = 0x1e2026, M2 = 0x3a3e48;
+      box(0.7, 0.13, 0.08, 0, 1.53, 0.43, M); box(0.66, 0.05, 0.05, 0, 1.6, 0.42, M2);
+      box(0.12, 0.2, 0.07, 0, 1.4, 0.47, M);
+      for (const sd of [-1, 1]) { box(0.07, 0.34, 0.07, sd * 0.24, 1.3, 0.45, M); box(0.07, 0.14, 0.06, sd * 0.33, 1.42, 0.4, M); box(0.07, 0.05, 0.07, sd * 0.24, 1.47, 0.46, M2); }
+      for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) box(0.08 - k * 0.02, 0.07, 0.08 - k * 0.02, sd * (0.27 + k * 0.03), CROWN - 0.06 + k * 0.07, 0.18, 0x8a9aa0);
+      break;
+    }
     case 'Obito Mask': box(0.6, 0.62, 0.06, 0, 1.4, 0.44, 0xff8a2a); lit(0.08, 0.08, 0.03, 0.15, 1.44, 0.48, 0x15151a); break;
-    case 'Hanya Mask': box(0.6, 0.6, 0.06, 0, 1.4, 0.44, 0xf4f0e6); lit(0.1, 0.06, 0.03, -0.15, 1.45, 0.48, 0xd8283a); lit(0.1, 0.06, 0.03, 0.15, 1.45, 0.48, 0xd8283a); for (const s of [-1, 1]) box(0.06, 0.2, 0.06, s * 0.24, 1.76, 0.36, 0xf4f0e6, 0, 0, s * -0.4); break;
+    case 'Hanya Mask': {
+      // an oni: a red face with heavy brows, white eyes and black pupils, white fangs and red horns
+      const R = 0xd8283a, R2 = 0xa8182c;
+      box(0.66, 0.6, 0.08, 0, 1.38, 0.44, R);
+      for (const sd of [-1, 1]) {
+        box(0.24, 0.07, 0.05, sd * 0.15, 1.53, 0.49, R2, 0, 0, sd * 0.25);
+        box(0.13, 0.09, 0.03, sd * 0.15, 1.45, 0.49, 0xffffff); box(0.05, 0.05, 0.02, sd * 0.14, 1.45, 0.505, 0x14080a);
+        box(0.05, 0.11, 0.04, sd * 0.14, 1.21, 0.49, 0xfff4e0);
+        for (let k = 0; k < 4; k++) box(0.1 - k * 0.02, 0.09, 0.1 - k * 0.02, sd * (0.25 + k * 0.04), CROWN - 0.02 + k * 0.08, 0.26 - k * 0.03, R2);
+      }
+      box(0.36, 0.06, 0.04, 0, 1.26, 0.49, 0x5a0a14); box(0.12, 0.08, 0.05, 0, 1.36, 0.5, R2);
+      break;
+    }
   }
   // eyes: pairs of boxes over the eye slits (s = -1 left, 1 right)
   const pair = (fn) => [-1, 1].forEach(fn);
@@ -300,13 +325,13 @@ export function buildGear(THREE, look) {
   switch (look.mouth) {
     case 'Cigar': box(0.05, 0.05, 0.22, 0.12, MOUTH_Y, 0.5, 0x7a4a26, 0, 0.35); lit(0.055, 0.055, 0.04, 0.16, MOUTH_Y, 0.61, 0xff6a2a); break;
     case 'Ice Breath': for (const [x, y, z, s] of [[0, 0, 0.56, 0.08], [0.03, 0.03, 0.66, 0.1], [-0.02, 0.02, 0.78, 0.12]]) lit(s, s, s, x, MOUTH_Y + y, z, 0xb8f4ff); break;
-    case 'Grillz': for (let k = -2; k <= 2; k++) lit(0.05, 0.04, 0.03, k * 0.055, MOUTH_Y - 0.01, 0.46, 0xffd25a); break;
+    case 'Grillz': for (let k = -2; k <= 2; k++) lit(0.05, 0.04, 0.03, k * 0.055, MOUTH_Y - 0.01, 0.46, k % 2 ? 0xbff4ff : 0xeafcff); break; // iced out, as drawn
     case 'Bone Mouth': box(0.32, 0.04, 0.04, 0, MOUTH_Y, 0.48, 0xf4f0e6); for (const s of [-1, 1]) box(0.07, 0.08, 0.05, s * 0.17, MOUTH_Y, 0.48, 0xf4f0e6); break;
     case 'Fish Mouth': box(0.04, 0.06, 0.16, 0.08, MOUTH_Y - 0.02, 0.52, 0x4aa8d8); box(0.04, 0.1, 0.05, 0.08, MOUTH_Y - 0.02, 0.62, 0x4aa8d8); break;
     case 'Zipper': box(0.3, 0.03, 0.03, 0, MOUTH_Y, 0.46, 0x9aa0aa); box(0.04, 0.06, 0.03, 0.17, MOUTH_Y - 0.03, 0.47, 0xd6dbe4); break;
   }
   // outfit props: chains, a tie, a fanny pack, a snowboard on his back
-  const o = OUTFIT[look.acc];
+  const o = look.noProp ? null : OUTFIT[look.acc]; // (a statue can wear the shirt without its little prop)
   switch (o?.[4]) {
     case 'chain': ring(0.36, 1.1, 18, 0.07, 0.05, 0.05, 0xffc83a, box, 0.04); solid.splice(-18, 18, ...solid.slice(-18).map((p) => (p[4] = 1.1 - Math.max(0, Math.cos(p[8])) * 0.22, p))); lit(0.1, 0.12, 0.04, 0, 0.86, 0.4, 0xffd25a); break;
     case 'bones': ring(0.36, 1.1, 14, 0.05, 0.09, 0.05, 0xf4f0e6, box, 0.04); solid.splice(-14, 14, ...solid.slice(-14).map((p) => (p[4] = 1.1 - Math.max(0, Math.cos(p[8])) * 0.18, p))); break;
@@ -387,3 +412,15 @@ export function createLook(ctx) {
     },
   };
 }
+
+// A Lofi model that isn't the player (a statue, a mascot) wearing a fixed look:
+// its own copy of the materials and its own uniforms, so the player's yeti never shows on it.
+export function dressFigure(THREE, root, look, key = 'figure') {
+  const U = lookUniforms(THREE);
+  root.traverse((o) => { if (o.isMesh && o.material?.vertexColors) { const m = o.material.clone(); m.userData = {}; o.material = dressMaterial(m, U, key); } }); // (a clone carries the player's 'dressed' mark)
+  setUniforms(U, look);
+  const gear = buildGear(THREE, look);
+  root.add(gear);
+  return { U, gear, update: (t) => { U.uLookT.value = t; animateGear(gear, t); } };
+}
+

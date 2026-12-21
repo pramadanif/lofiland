@@ -17,7 +17,7 @@ const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 const SHOTS = [
   [[0, 42, -34], [0, 28, 10], [0, 0, 30], [0, 2, 55], 9], // the whole Den, craning in
   { orbit: [0, 2.5, 0], r: 15, y: 6, a0: -0.6, a1: 0.9, s: 8 }, // Santa Plaza and the tree
-  [[4, 11, 24], [1, 9, 46], [-15, 5, 40], [-16, 7, 48], 7], // the Avalanche coaster, from the boulevard (inside it, the rails fill the frame)
+  [[4, 11, 24], [1, 9, 46], [-15, 5, 40], [-16, 7, 48], 7], // the Devil's Drop coaster, from the boulevard (inside it, the rails fill the frame)
   [[6, 6, 38], [30, 9, 42], [18, 3, 47], [19, 9, 61.5], 8], // over the race track to the Glow Wheel, kept clear of its gondolas
   [[-5, 4, 45], [6, 5, 49], [0, 3, 61], [9, 4, 65], 8], // up the boulevard to the Well of Light and the Foundation's videotron
   [[13, 4.5, 8], [15, 5.5, 22], [27.5, 6.5, 15.5], [27.5, 6.5, 15.5], 6], // Walrus Fishing's cave

@@ -18,6 +18,7 @@ import { createCinematic } from './cinematic.js';
 import { setupTouch } from './touch.js';
 import { createDirector } from './director.js';
 import { createJudge } from './judge.js';
+import { dressFigure, lookOf } from './fun/look.js';
 import DEPLOYMENT from '../sui/deployment.json';
 
 export async function startGame() {
@@ -221,7 +222,7 @@ export async function startGame() {
 
   // ---------------------------------------------------------------- assets
   const manager = new THREE.LoadingManager();
-  const STEPS = [['habitat', 'Raising the ice cliff…'], ['lofi', 'Waking Lofi up…'], ['npc', 'Calling the Flurry…'], ['props', 'Decorating Lofiland…'], ['kenney', 'Building the Avalanche coaster…'], ['audio', 'Tuning the lofi radio…']];
+  const STEPS = [['habitat', 'Raising the ice cliff…'], ['lofi', 'Waking Lofi up…'], ['npc', 'Calling the Flurry…'], ['props', 'Decorating Lofiland…'], ['kenney', 'Heating up the Devil\'s Drop coaster…'], ['audio', 'Tuning the lofi radio…']];
   manager.onProgress = (url, loaded, total) => {
     const label = STEPS.find(([k]) => url.includes(k));
     window.__loading?.progress(loaded / Math.max(total, 24), label && label[1]);
@@ -1146,7 +1147,7 @@ export async function startGame() {
     .map(async (n) => [n, (await loadGLB(`kenney/${n}.glb`)).scene])));
 
   // ---------------------------------------------------------------- festival grounds
-  // Sleigh race round the stadium and the Avalanche coaster. Everything that
+  // Sleigh race round the stadium and the Devil's Drop coaster. Everything that
   // repeats is instanced: sleighs, reindeer, rails, ties, supports, cars.
   const festival = (() => {
     const { race, racers, grandstand: gs, scoreboard: sb, station: st } = world;
@@ -1315,7 +1316,9 @@ export async function startGame() {
     })();
     let boardClock = -1;
 
-    // ---- Avalanche coaster
+    // ---- Devil's Drop coaster: after the Hanya-masked Mystic Yeti (#4695): an oni-red track on
+    // charcoal supports lit by blue flames, blue-flame and red lights, a DEVIL'S DROP banner with
+    // cream horns and blue fire over the crest, and a train led by a red oni face with fangs
     const curve = new THREE.CatmullRomCurve3(world.coaster.map((p) => new THREE.Vector3(...p)), true, 'centripetal');
     const L = curve.getLength();
     const N = Math.round(L / 0.5);
@@ -1326,15 +1329,19 @@ export async function startGame() {
     });
     const UP = new THREE.Vector3(0, 1, 0);
     const orient = (p, tg) => tmpM.lookAt(_p.copy(p).add(tg), p, UP).setPosition(p);
+    const flames = []; // the blue flames on the banner masts: they sway, smoothly
     // track: the kit's one-tile track piece repeated along the curve, the
     // kit's support columns underneath, and a kit train of four cars
     const K = world.kit;
-    const instKit = (src, count, shadows = true) => {
+    // tint: { color, emissive } repaints this ride's copy of the kit material (the kit's materials are shared)
+    const instKit = (src, count, shadows = true, tint = null) => {
       const list = [];
       src.updateMatrixWorld(true);
       src.traverse((o) => {
         if (!o.isMesh) return;
-        const m = new THREE.InstancedMesh(o.geometry, o.material, count);
+        let mat = o.material;
+        if (tint) { mat = mat.clone(); mat.color?.set(tint.color); if (tint.emissive && mat.emissive) { mat.emissive.set(tint.emissive); mat.emissiveIntensity = 1; } }
+        const m = new THREE.InstancedMesh(o.geometry, mat, count);
         m.castShadow = shadows;
         m.receiveShadow = true;
         group.add(m);
@@ -1345,7 +1352,7 @@ export async function startGame() {
     {
       const STEP = 0.95 * K; // slight overlap hides seams on the curves
       const nTiles = Math.round(L / STEP);
-      const track = instKit(kit['coaster-steel-track'], nTiles);
+      const track = instKit(kit['coaster-steel-track'], nTiles, true, { color: 0xd8283a, emissive: 0x1a0006 });
       const kS = new THREE.Matrix4().makeScale(K, K, K);
       for (let i = 0; i < nTiles; i++) {
         const uu = i / nTiles, p = curve.getPointAt(uu), tg = curve.getTangentAt(uu);
@@ -1356,11 +1363,11 @@ export async function startGame() {
         const p = curve.getPointAt(d / L);
         if (p.y > 0.9) supAt.push(p);
       }
-      const sups = instKit(kit['support-small'], supAt.length);
+      const sups = instKit(kit['support-small'], supAt.length, true, { color: 0x26262e, emissive: 0x001c44 }); // charcoal, lit blue by the flames
       supAt.forEach((p, i) => sups.set(i, off.compose(_p.set(p.x, 0, p.z), _q.identity(), _s.set(K, p.y, K))));
       for (const m of [...track.meshes, ...sups.meshes]) m.computeBoundingSphere();
-      // festive bulbs down both sides of the whole track, steady (no twinkle), in the Den's five colours
-      const COLORS = ['#ff4a4a', '#ffd84a', '#3fdc7a', '#4aa8ff', '#ffffff'].map((c) => new THREE.Color(c));
+      // blue-flame and oni-red lights down both sides of the whole track, steady (no twinkle)
+      const COLORS = ['#3aa8ff', '#ff2a4a', '#8ae4ff', '#ff2a4a'].map((c) => new THREE.Color(c));
       const nB = Math.round(L / 1.1);
       const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ toneMapped: false }), nB * 2);
       for (let i = 0; i < nB; i++) {
@@ -1373,14 +1380,14 @@ export async function startGame() {
       }
       bulbs.computeBoundingSphere();
       group.add(bulbs);
-      // over the crest, right before the big drop: a banner on two tall candy-cane masts
+      // over the crest, right before the big drop: the DEVIL'S DROP banner on two charcoal masts ringed with blue fire, oni horns on top and a blue flame on each mast
       {
         let best = 0;
         for (let i = 0; i < N; i++) if (frames[i].p.y > frames[best].p.y) best = i;
         const { p, tg } = frames[best];
         const sd = new THREE.Vector3(tg.z, 0, -tg.x).normalize(), H = p.y + 3.4;
-        const cane = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
-        const red = new THREE.MeshStandardMaterial({ color: 0xd8283a, roughness: 0.6 });
+        const cane = new THREE.MeshStandardMaterial({ color: 0x26262e, roughness: 0.8 }); // charcoal
+        const red = new THREE.MeshStandardMaterial({ color: 0x3aa8ff, emissive: 0x1a6cff, emissiveIntensity: 0.9, roughness: 0.5 }); // blue fire
         for (const k of [-1, 1]) {
           const x = p.x + sd.x * 2.4 * k, z = p.z + sd.z * 2.4 * k;
           for (let y = 0; y < H; y += 1) {
@@ -1393,25 +1400,80 @@ export async function startGame() {
         const c = document.createElement('canvas');
         c.width = 1024; c.height = 256;
         const g = c.getContext('2d');
-        g.fillStyle = '#d8283a'; g.fillRect(0, 0, 1024, 256);
-        g.fillStyle = '#ffd25a'; g.fillRect(0, 0, 1024, 18); g.fillRect(0, 238, 1024, 18);
-        g.font = '400 150px "Lilita One", "Pixelify Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineWidth = 14; g.strokeStyle = '#5a0a14'; g.strokeText('AVALANCHE!', 512, 136);
-        g.fillStyle = '#ffffff'; g.fillText('AVALANCHE!', 512, 136);
+        const paint = () => {
+          const sky = g.createLinearGradient(0, 0, 0, 256);
+          sky.addColorStop(0, '#1a0a14'); sky.addColorStop(1, '#0a0410');
+          g.fillStyle = sky; g.fillRect(0, 0, 1024, 256);
+          // blue flames licking up from the bottom edge
+          for (const [col, h] of [['#1a6cff', 0], ['#7fe0ff', 26]]) {
+            g.fillStyle = col;
+            for (let x = 0; x < 1024; x += 64) { g.beginPath(); g.moveTo(x, 256); g.quadraticCurveTo(x + 18, 186 + h - (x % 192) / 4, x + 32, 214 + h / 2); g.quadraticCurveTo(x + 46, 176 + h - (x % 128) / 3, x + 64, 256); g.fill(); }
+          }
+          g.fillStyle = '#d8283a'; g.fillRect(0, 0, 1024, 14); g.fillRect(0, 242, 1024, 14);
+          g.font = '400 140px "Lilita One", "Pixelify Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 16; g.strokeStyle = '#000000'; g.strokeText('DEVIL\'S DROP', 512, 124);
+          g.fillStyle = '#ffffff'; g.fillText('DEVIL\'S DROP', 512, 124);
+          g.fillStyle = '#e8304a'; g.fillText('DEVIL\'S DROP', 512, 118);
+          tex.needsUpdate = true;
+        };
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
-        document.fonts?.load('400 100px "Lilita One"').then(() => { g.fillStyle = '#d8283a'; g.fillRect(0, 18, 1024, 220); g.strokeText('AVALANCHE!', 512, 136); g.fillStyle = '#ffffff'; g.fillText('AVALANCHE!', 512, 136); tex.needsUpdate = true; }).catch(() => {});
+        paint();
+        document.fonts?.load('400 100px "Lilita One"').then(paint).catch(() => {});
         const banner = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.3, 0.12), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
         banner.position.set(p.x, H - 0.75, p.z);
         banner.rotation.y = Math.atan2(sd.x, sd.z) - Math.PI / 2;
         banner.castShadow = true;
         group.add(banner);
+        // oni horns on the banner, cream with red tips, curving up and out
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0xf2e4c4, roughness: 0.5 });
+        const tipMat = new THREE.MeshStandardMaterial({ color: 0xd8283a, roughness: 0.5 });
+        for (const k of [-1, 1]) {
+          for (let i = 0; i < 5; i++) {
+            const r = 0.26 - i * 0.045;
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.26, r * 2), i === 4 ? tipMat : hornMat);
+            const along = 1.5 + i * 0.12 + i * i * 0.03;
+            seg.position.set(p.x + sd.x * along * k, H + 0.05 + i * 0.22, p.z + sd.z * along * k);
+            seg.rotation.y = banner.rotation.y;
+            seg.castShadow = true;
+            group.add(seg);
+          }
+          // a blue flame on top of each mast
+          const x = p.x + sd.x * 2.4 * k, z = p.z + sd.z * 2.4 * k;
+          for (const [r, h, col, y0] of [[0.32, 1.1, 0x1a6cff, 0], [0.18, 0.7, 0x9ae8ff, 0.05]]) {
+            const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.4), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+            f.position.set(x, H + h / 2 + y0, z);
+            flames.push(f);
+            group.add(f);
+          }
+        }
       }
     }
     // train: the kit's front car plus three trailing cars
     const CARS = 4, GAP = 1.4 * K;
-    const front = instKit(kit['coaster-train-front'], 1);
-    const trailing = instKit(kit['coaster-train'], CARS - 1);
+    const front = instKit(kit['coaster-train-front'], 1, true, { color: 0xd8283a, emissive: 0x1a0006 });
+    const trailing = instKit(kit['coaster-train'], CARS - 1, true, { color: 0x2e2e38 });
+    // the front car as an oni: cream horns, fierce eyes and white fangs, riding along with it (set from its matrix each frame)
+    const devil = new THREE.Group();
+    {
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0xf2e4c4, roughness: 0.5 });
+      for (const k of [-1, 1]) for (let i = 0; i < 4; i++) {
+        const r = 0.09 - i * 0.018;
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.12, r * 2), hornMat);
+        seg.position.set(k * (0.3 + i * 0.05), 0.72 + i * 0.1, 0.55 - i * 0.02);
+        devil.add(seg);
+      }
+      const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c0).multiplyScalar(1.8), toneMapped: false });
+      const pupil = new THREE.MeshBasicMaterial({ color: 0x14080a });
+      for (const k of [-1, 1]) {
+        const e = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.02), eyeMat); e.position.set(k * 0.17, 0.5, 0.86); e.rotation.z = k * 0.25; devil.add(e);
+        const pu = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.02), pupil); pu.position.set(k * 0.16, 0.5, 0.875); devil.add(pu);
+      }
+      const fang = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+      for (const k of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.04), fang); f.position.set(k * 0.12, 0.3, 0.88); devil.add(f); }
+      devil.matrixAutoUpdate = false;
+      group.add(devil);
+    }
     for (const m of [...front.meshes, ...trailing.meshes]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; }
     const carScale = new THREE.Matrix4().makeScale(K, K, K);
     const peak = Math.max(...world.coaster.map((p) => p[1]));
@@ -1439,6 +1501,7 @@ export async function startGame() {
           const order = [...standings].sort((a, b) => b.sd - a.sd);
           board(Math.max(1, Math.floor(order[0].sd / total) + 1), order);
         }
+        flames.forEach((f, i) => { f.scale.set(1 + Math.sin(t * 5 + i) * 0.08, 1 + Math.sin(t * 7 + i * 2) * 0.14, 1); f.rotation.y = t * 0.8 + i; });
         // coaster: slow lift and station, gravity everywhere else
         const head = frames[Math.floor(u * N) % N];
         const lifting = head.tg.y > 0.08 && head.p.x < -20;
@@ -1452,12 +1515,82 @@ export async function startGame() {
           const M = orient(p, tg).clone();
           rideState.cars[c] = M;
           (c === 0 ? front : trailing).set(c === 0 ? 0 : c - 1, M.clone().multiply(carScale));
+          if (c === 0) devil.matrix.copy(M);
         }
         for (const m of [...front.meshes, ...trailing.meshes]) m.instanceMatrix.needsUpdate = true;
         flush();
       },
-      // for the Avalanche Ride: the train's cars (+z forward), speed, and whether it's in the station
+      // for the Devil's Drop ride: the train's cars (+z forward), speed, and whether it's in the station
       coaster: () => ({ cars: rideState.cars, v, inStation, peak, ride: (c) => { rideState.mine = c; } }),
+    };
+  })();
+
+  // ---------------------------------------------------------------- the oni statue
+  // In the middle of the Devil's Drop, where the track leaves the most room: a giant of Mystic
+  // Yeti #4695, the coaster's theme, white fur under a red Hanya mask with horns and fangs, in
+  // its I ♥ Greenland shirt, on a charcoal plinth with the blue flames of its art rising behind.
+  // The mask and the shirt's words are voxel mosaics of the NFT's own art, pixel for pixel
+  // (tools/mosaic.mjs -> public/models/oni_mosaic.json), curved over his face and belly.
+  const ONI = [-17.5, 53.5], ONI_R = 2.8;
+  const oni = (() => {
+    const g = new THREE.Group();
+    g.position.set(ONI[0], 0, ONI[1]);
+    g.rotation.y = Math.atan2(-2 - ONI[0], 44 - ONI[1]); // facing the boulevard, where most people see it
+    scene.add(g);
+    const char = new THREE.MeshStandardMaterial({ color: 0x2a2a32, roughness: 0.85 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xd8283a, roughness: 0.6 });
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.8, 0.9, 10), char);
+    plinth.position.y = 0.45;
+    const trim = new THREE.Mesh(new THREE.CylinderGeometry(2.56, 2.56, 0.16, 10), red);
+    trim.position.y = 0.82;
+    plinth.castShadow = plinth.receiveShadow = trim.castShadow = true;
+    g.add(plinth, trim);
+    const fig = lofiGltf.scene.clone(true);
+    fig.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const dressed = dressFigure(THREE, fig, { ...lookOf({ name: 'Mystic Yeti #4695', traits: { Fur: 'White', 'Face Pads': 'Pink', Eyes: 'Squinting', Accessories: 'I Love Greenland Shirt' } }), noProp: true }, 'oni');
+    fig.scale.setScalar(4.6);
+    fig.position.y = 0.9;
+    g.add(fig);
+    // a mosaic laid over a curved surface z = surf(x, y), in Lofi's own metres (+z forward)
+    const voxMosaic = (m, width, y0, surf, depth) => {
+      const cs = width / m.cols, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(cs * 1.02, cs * 1.02, cs * depth), new THREE.MeshStandardMaterial({ roughness: 0.55 }), m.cells.length);
+      m.cells.forEach(([c, r, hex], i) => {
+        const x = (c + 0.5 - m.cols / 2) * cs, y = y0 + (r + 0.5) * cs, h = 0.002;
+        const slope = (surf(x + h, y) - surf(x - h, y)) / (2 * h);
+        const z = surf(x, y) - (hex === '1a1416' ? cs * 0.35 : 0); // the outline sits a little in, so the shapes stand out
+        mesh.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, Math.atan2(-slope, 1), 0)), S1));
+        mesh.setColorAt(i, C.set(`#${hex}`));
+      });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      fig.add(mesh);
+    };
+    fetch('/models/oni_mosaic.json').then((r) => r.json()).then(({ mask, shirt }) => {
+      // the mask: 0.86 m across, its ringed eyes over his eyes (1.42 m up), upright and only gently curved, so it faces straight ahead
+      const mw = 0.86, mh = (mw / mask.cols) * mask.rows;
+      voxMosaic(mask, mw, 1.42 - mh * 0.54, (x) => 0.6 - 0.12 * (x / (mw / 2)) ** 2, 1.4);
+      // the words on the shirt, across the belly
+      const sw = 0.56;
+      voxMosaic(shirt, sw, 0.45, (x, y) => 0.455 - 0.2 * (x / 0.3) ** 2 - 1.2 * (y - 0.62) ** 2, 1.8); // proud of the fur's tufts
+    }).catch(() => {});
+    // blue flames behind, as in the art (steady sway, no flicker)
+    const flames = [];
+    for (let i = 0; i < 9; i++) {
+      const a = -1.5 + (i / 8) * 3.0, r = 2.3, h = 5 + Math.cos(a * 1.1) * 4.5;
+      for (const [k, col, w] of [[1, 0x1a6cff, 1.25], [0.66, 0x9ae8ff, 0.7]]) {
+        const f = new THREE.Mesh(new THREE.ConeGeometry(w, h * k, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.3), transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }));
+        f.position.set(Math.sin(a) * r, 0.9 + (h * k) / 2, -Math.cos(a) * r - 0.6);
+        f.userData.base = f.position.y;
+        flames.push(f);
+        g.add(f);
+      }
+    }
+    return {
+      update(t) {
+        dressed.update(t);
+        flames.forEach((f, i) => { const k = 1 + Math.sin(t * 3.1 + i * 1.7) * 0.1; f.scale.set(1, k, 1); f.rotation.y = t * 0.6 + i; });
+      },
     };
   })();
 
@@ -1715,7 +1848,7 @@ export async function startGame() {
   });
 
   // colliders: [ax, az, bx, bz, radius] segments (a circle has a = b)
-  const colliders = [];
+  const colliders = [[ONI[0], ONI[1], ONI[0], ONI[1], ONI_R]]; // starting with the oni statue's plinth
   {
     // radius in each model's own units (scaled by the placement)
     const RAD = {
@@ -2513,6 +2646,7 @@ export async function startGame() {
     const focus = fun.camFocus || (!started ? START_SHOT.focus : view === 'fpp' || fun.camHold ? player.pos : controls.target); // a minigame camera follows Lofi's spot; the director tour, its shot; the title holds still so its shadows don't jump
     aimSun(focus.x, focus.z);
     festival.update(t, dt);
+    oni.update(t);
     twinkle.value = t;
     clouds.rotation.y = t * 0.004;
 
@@ -2571,7 +2705,7 @@ export async function startGame() {
       <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
       <div><h5>3 · Ride the Mystic Games</h5>Six caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
       <div><h5>4 · The Arena District</h5>Past the stage: the <b>Lofi Arcade</b> (sit at a cabinet with <kbd>E</kbd>), the <b>Giant Claw</b>, community arenas and the <b>Lofi Big Top</b> with all of Lofi's world inside.</div>
-      <div><h5>5 · The park</h5>Ride the Avalanche coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>.</div>
+      <div><h5>5 · The park</h5>Ride the Devil's Drop coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>.</div>
       <div><h5>6 · Snowflakes ❄</h5>Earn them in every game and on the paths. Spend them on hats at the <b>Gift Shop</b>; open the daily gift by its door.</div>
       <div class="wide"><h5>7 · Keep it on Sui (optional)</h5>Open the Sui panel and sign in with Google through Slush, or any Sui wallet. <b>Gas is on us.</b> Post your scores (every run is replayed before it's signed), collect soulbound keepsakes, open your own Cave Tycoon mine and give to Lofi Foundation (the one thing on mainnet: real SUI, straight to the Foundation). $LOFI holders get a gold aura and the Golden Flurry Beanie; hold a <b>Mystic Yeti</b> and Lofi wears it. The videotron beside the Well of Light shows what Lofi Foundation has received on Sui, live.</div>
       <div class="wide keys"><kbd>W A S D</kbd> walk · <kbd>SHIFT</kbd> run · <kbd>SPACE</kbd> jump · <kbd>E</kbd> use · <kbd>V</kbd> first / third person · <kbd>G</kbd> Ride Pass · <kbd>TAB</kbd> Lofiland Pass · <kbd>T</kbd> quick chat and invite a friend · <kbd>K</kbd> share · <kbd>ESC</kbd> leave a ride. On a phone: the joystick and buttons.</div>

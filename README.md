@@ -8,7 +8,7 @@ A voxel Christmas theme park starring Lofi the Yeti, built on Sui for CLAY Hacka
 
 - **Play together.** Every other player walks Lofiland as a yeti in their own colour, with their name (their short wallet address once connected) floating above, and the Sui panel counts the yetis online.
 - **Play without a wallet, on a computer or a phone.**
-  - Walk Lofiland, ride the Avalanche coaster and the Glow Wheel, catch the Flurry Parade, and play the minigames.
+  - Walk Lofiland, ride the Devil's Drop coaster and the Glow Wheel, catch the Flurry Parade, and play the minigames.
   - Win plushies at the Giant Claw.
   - A step-by-step guide shows what to do next and where it is.
   - On phones and tablets, a joystick and buttons replace the keyboard.
@@ -173,7 +173,7 @@ A theme-park layout: Santa Plaza in the middle, the Flurry Loop promenade round 
 ### What keeps you playing (`src/game/fun/`)
 
 - **❄ Snowflakes and Glow Level**: trails of snowflakes along every path (golden ones are worth 5), pulled in as you pass, chiming up the scale when you chain them; they grow back. Every flake is XP; levelling up sets off fireworks.
-- **Minigames** (walk into the glowing ring, press E): Gift Catch at the Christmas Market, Snowball Smash at the Snowball Yard, and the Avalanche Ride, a first-person lap of the coaster. Countdown, combos up to x4, best scores, snowflakes for your score.
+- **Minigames** (walk into the glowing ring, press E): Gift Catch at the Christmas Market, Snowball Smash at the Snowball Yard, and the Devil's Drop ride, a first-person lap of the coaster. Countdown, combos up to x4, best scores, snowflakes for your score.
 - **Shows on a schedule**: the Flurry Parade (floats with Santa Lofi, a tree and snowmen, a marching band, a penguin troupe) comes out of Main Street for a lap of the loop, then fireworks go up behind the ice mountain. The HUD counts down to the next one.
 - **Gift Shop and daily gift**: six voxel hats for Lofi, bought with snowflakes, plus the Golden Flurry Beanie for $LOFI holders; a daily present outside the shop that gives more for every day in a row.
 - **Chatty friends**: walk past one of Lofi's friends and they tell you something worth doing next.

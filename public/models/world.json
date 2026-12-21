@@ -1164,7 +1164,7 @@
   },
   {
    "id": "coaster",
-   "name": "Avalanche Coaster",
+   "name": "Devil's Drop",
    "center": [
     -15,
     44
@@ -4089,7 +4089,7 @@
    "r": 3.3
   },
   "coaster": {
-   "name": "Avalanche Ride",
+   "name": "Devil's Drop",
    "pos": [
     -11.6,
     29.2
@@ -14644,7 +14644,7 @@
    "post": true
   },
   {
-   "text": "Avalanche Coaster",
+   "text": "Devil's Drop",
    "pos": [
     -5.4,
     28.2

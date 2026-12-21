@@ -36,7 +36,7 @@ export const BILLBOARD = { pos: [-7.5, -19], w: 4.4, h: 2.4, y: 1.6 };
 
 // ---------------------------------------------------------------- festival grounds
 // South of the gate, laid out like a fairground midway: a straight boulevard
-// from the gate to the Festival Stage, the Avalanche coaster in its own land
+// from the gate to the Festival Stage, the Devil's Drop coaster in its own land
 // to the west, the sleigh-race stadium to the east with its grandstand
 // facing the track, so nothing crosses over anything else.
 // Stadium centreline: two straights of 2*half joined by half circles of radius r.
@@ -49,7 +49,7 @@ export const STAGE = [0, 61]; // the plaza at the end of the boulevard
 // the Glow Wheel (tools/wheel.mjs), east of the stage, its boarding steps
 // facing north up the boulevard; rot turns the model (built facing +z)
 export const WHEEL = { pos: [19, 61.5], rot: Math.PI };
-// Avalanche coaster: closed Catmull-Rom loop through these points (x, y, z):
+// Devil's Drop coaster: closed Catmull-Rom loop through these points (x, y, z):
 // out of the station, up the lift hill along the west edge, a big drop along
 // the south, a camel hump, an S-bend through the middle and home
 export const COASTER = [
@@ -180,7 +180,7 @@ export const LANDS = [
   { id: 'campfire', name: 'Campfire Hill', center: [-18.5, 19.5], r: 5.8, color: '#ff8a2a' },
   { id: 'main', name: 'Main Street', center: [0, 21.5], r: 5.6, color: '#2aa860' },
   { id: 'festival', name: 'Festival Grounds', center: [0, 46], r: 22, color: '#9a4ae0' },
-  { id: 'coaster', name: 'Avalanche Coaster', center: [-15, 44], r: 10, color: '#e0a050' },
+  { id: 'coaster', name: 'Devil\'s Drop', center: [-15, 44], r: 10, color: '#e0a050' },
   { id: 'race', name: 'Sleigh Race', center: RACE.center, r: 11, color: '#9a4ae0' },
   { id: 'wheel', name: 'Glow Wheel', center: WHEEL.pos, r: 6, color: '#ff8fc8' },
 ];
@@ -674,7 +674,7 @@ export const DROPS = [
 export const GAMES = {
   smash: { name: 'Snowball Smash', pos: [-17.4, -2.6], stand: [-17.6, 0], area: ZONES.snowball },
   catch: { name: 'Gift Catch', pos: [14.4, 14.2], center: [15.9, 16.3], r: 3.3 },
-  coaster: { name: 'Avalanche Ride', pos: [-11.6, 29.2] },
+  coaster: { name: 'Devil\'s Drop', pos: [-11.6, 29.2] },
   wheel: { name: 'Glow Wheel', pos: [WHEEL.pos[0] - 1.6, 58.4] },
 };
 
@@ -729,7 +729,7 @@ export const SIGNS = [
   sign('Merry Christmas, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
   sign('Festival Grounds', 1.9, 27.8, { rot: 0 }),
   sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
-  sign('Avalanche Coaster', -5.4, 28.2, { rot: 0, w: 2.2 }),
+  sign('Devil\'s Drop', -5.4, 28.2, { rot: 0, w: 2.2 }),
   sign('Lofiland', 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
 ];
 
@@ -806,7 +806,7 @@ export const NPCS = [
   }),
   // waiting for the coaster
   npc('npc_hat', 'mint', 'navy', 'gold', 0.5, { type: 'idle', pos: [STATION.x1 - 1.6, STATION.z + 1.6], y: STATION.deck, look: [STATION.x0, STATION.z], cheer: true }),
-  // the queue for the Avalanche, along the station path
+  // the queue for the Devil's Drop, along the station path
   ...[['pink', 'rose', 'red'], ['honey', 'teal', 'blue'], ['lilac', 'amber', 'green'], ['frost', 'violet', 'orange'], ['cream', 'sky', 'purple']].map(([f, c, a], i) =>
     npc(i % 2 ? 'npc' : 'npc_hat', f, c, a, 0.62 + (i % 3) * 0.1, { type: 'idle', pos: [-6.2 - i * 0.95, 29.55 + (i % 2) * 0.25], look: [-20, 29.4], cheer: i === 0 })),
   // strolling the festival boulevard and Main Street

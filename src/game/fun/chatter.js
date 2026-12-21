@@ -11,7 +11,7 @@ export function createChatter(ctx, fun) {
     () => (fun.shows.running ? 'The parade is on! Quick, to the Flurry Loop!' : `The Flurry Parade comes round soon. ${document.getElementById('showChip').textContent.split('in ')[1] || ''} to go!`),
     () => 'Gift Catch at the Christmas Market is my favourite. Golden stars are worth 5!',
     () => 'Snowball Smash is over at the Snowball Yard. Click the targets, fast!',
-    () => 'Have you ridden the Avalanche? Hop on at the coaster station!',
+    () => 'Have you ridden the Devil\'s Drop? Hop on at the coaster station, if you dare!',
     () => 'Golden snowflakes are worth five. They hide in the corners of Lofiland.',
     () => 'Light the Well of Light! Lofi Foundation has built 12 real wells.',
     () => 'The Gift Shop on Main Street sells hats. I’m saving up for the crown…',

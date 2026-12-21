@@ -9,6 +9,7 @@ import { RIDES, ICON_PAL, rideById } from './registry.js';
 import { bakeStatic, freeze } from '../fun/util.js';
 import { fishMesh } from './walrus/art.js';
 import { FISH } from './walrus/fishing.js';
+import { dressFigure, lookOf } from '../fun/look.js';
 
 const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
 const BODY = 'Nunito, system-ui, sans-serif';
@@ -195,7 +196,8 @@ export function createCaves(ctx, fun, pass) {
       top.add(line);
       walrusTops.push({ top, rod, fish, koi, lineGeo, tip: new THREE.Vector3(0, 4.6, 0) });
     } else if (ride.id === 'sui-surfers') {
-      // over SUI Surfers, Lofi himself boardslides a rail on his Sui-blue board
+      // over SUI Surfers, a Mystic Yeti boardslides a rail on a Sui-blue LOFI board: #3565, as the
+      // art draws it, black fur full of glitchy pixels, the MF Doom mask and iced-out grillz
       const top = new THREE.Group();
       top.userData.dynamic = true;
       top.position.set(0, 7.85, 0.35);
@@ -222,11 +224,23 @@ export function createCaves(ctx, fun, pass) {
       const under = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.03, 0.76), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fe8ff).multiplyScalar(2.4), toneMapped: false }));
       under.position.y = 0.02;
       board.add(under);
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.2), flat(0xffffff));
-      stripe.position.y = 0.14;
-      board.add(stripe);
+      // LOFI along the deck, in white, as on the board in the art
+      {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 128;
+        const g = c.getContext('2d');
+        g.font = '900 104px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+        g.fillText('LOFI', 256, 68);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const word = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.375), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+        word.rotation.x = -Math.PI / 2;
+        word.position.y = 0.137;
+        board.add(word);
+      }
       ctx.loadGLB('lofi.glb').then((g) => {
         const l = g.scene.clone(true);
+        dressFigure(THREE, l, { ...lookOf({ name: 'Mystic Yeti #3565', traits: { Fur: 'RGB', 'Head Gear': 'MF Doom Mask', Eyes: 'Normal', Mouth: 'Pink Grillz' } }), face: 'Sage' }, 'surfer');
         l.scale.setScalar(1.25);
         l.position.y = 0.13;
         l.rotation.y = 0.35; // sideways on the board, turned a little toward the path
