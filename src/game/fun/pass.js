@@ -9,6 +9,7 @@ import { PLUSH } from '../arenas/claw.js';
 import { MILESTONES, tierOf } from './milestones.js';
 import D from '../../sui/deployment.json';
 import { TIER_GIFT } from './look.js';
+import { objectUrl } from '../../sui/chain.js';
 import { RIDES } from '../rides/registry.js';
 
 const TABS = ['me', 'boards', 'district', 'well'];
@@ -29,11 +30,11 @@ const face = (a) => {
 export function createPass(ctx, fun) {
   const el = document.getElementById('pass'), body = el.querySelector('.body');
   document.getElementById('passBtn')?.addEventListener('click', () => toggle(true));
-  let open = false, tab = 'me', board = Object.keys(D.arenas)[0], token = 0;
+  let open = false, tab = 'me', board = Object.keys(D.arenas)[0], token = 0, kept = null;
   const st = fun.economy.st;
   const chain = () => fun.onchain;
 
-  const ME = () => {
+  const ME = (kept) => {
     const addr = chain()?.address();
     const plush = st.plush || [0, 0, 0, 0, 0];
     const unclaimed = (() => { try { return JSON.parse(localStorage.getItem('lofiglow.plush.claims.v1') || '[]'); } catch { return []; } })();
@@ -45,8 +46,21 @@ export function createPass(ctx, fun) {
         <p>${chain()?.holder ? '<span class="gold">✦ $LOFI holder</span> · gold aura · Golden Flurry Beanie · +15 ❄ daily gift · Giant Claw 10 ❄' : '<small>Hold $LOFI on mainnet for a gold aura, the Golden Flurry Beanie, a bigger daily gift and a cheaper Giant Claw.</small> <a href="https://dexscreener.com/sui/0xd6918afa64d432b84b48088d165b0dda0b7459463a7d66365f7ff890cae22d2d" target="_blank" rel="noopener">$LOFI ↗</a>'}</p></div>
       <div><h4>GLOW</h4><p>Level <b>${st.level}</b> · <b>${st.flakes}</b> ❄</p><p>${st.played.length} games played · ${st.hats.length} hats</p></div>
     </div>
+    ${addr ? KEEPSAKES(kept) : ''}
     ${MYSTIC(addr)}
     <h4>PLUSHIES <small>won at the Giant Claw · claim them on Sui with P</small></h4><div class="cards">${cards}</div>`;
+  };
+
+  // soulbound, from the wallet on Sui: the Glow Lantern, a badge per arena with a first score, a Patron Lantern per gift
+  const KEEPSAKES = (k) => {
+    const card = (img, name, line, id) => `<a class="card keep" href="${objectUrl(id)}" target="_blank" rel="noopener"><img src="/nft/${img}.png" alt=""><b>${esc(name)}</b><em>${esc(line)}</em></a>`;
+    const cards = k ? [
+      ...(k.lantern ? [card('lantern', `Glow Lantern #${k.lantern.number}`, 'lit the well', k.lantern.id)] : []),
+      ...k.patrons.map((p) => card('patron', 'Patron Lantern', `gave ${p.sui} SUI`, p.id)),
+      ...k.badges.map((b) => card('badge', `${b.name} Badge`, `first score ${b.score}`, b.id)),
+    ] : [];
+    return `<h4>KEEPSAKES <small>soulbound on Sui: earned, never sold</small></h4>${cards.length ? `<div class="cards keeps">${cards.join('')}</div>`
+      : `<p class="dim">${k ? 'Light the Well of Light on Sui for your Glow Lantern; a first score in an arena earns its badge.' : "Couldn't read your wallet just now."}</p>`}`;
   };
 
   // the wallet's Mystic Yetis (mainnet, kiosks included): pick the one Lofi wears
@@ -140,7 +154,13 @@ export function createPass(ctx, fun) {
   const render = async () => {
     const my = ++token;
     for (const b of el.querySelectorAll('[data-tab]')) b.classList.toggle('sel', b.dataset.tab === tab);
-    const html = tab === 'me' ? ME() : tab === 'district' ? DISTRICT() : tab === 'boards' ? await BOARDS(my) : await WELL(my);
+    if (tab === 'me') {
+      // at once from what's known here, then with the keepsakes read from Sui
+      body.innerHTML = ME({ lantern: null, badges: [], patrons: [], ...kept });
+      if (chain()?.address()) kept = await chain().chain.keepsakes().catch(() => null);
+      if (my !== token) return;
+    }
+    const html = tab === 'me' ? ME(kept) : tab === 'district' ? DISTRICT() : tab === 'boards' ? await BOARDS(my) : await WELL(my);
     if (html !== null && my === token) body.innerHTML = html;
   };
 

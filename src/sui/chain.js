@@ -40,6 +40,7 @@ const Arena = bcs.struct('Arena', {
 });
 
 export const explorer = (digest, network = D.network) => `https://suiscan.xyz/${network}/tx/${digest}`;
+export const objectUrl = (id, network = D.network) => `https://suiscan.xyz/${network}/object/${id}`;
 export const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export function createChain() {
@@ -175,6 +176,18 @@ export function createChain() {
       if (!D.tycoon) return [];
       const { object } = await client.getObject({ objectId: D.tycoon, include: { json: true } });
       return (object.json.top || []).map((e) => ({ player: e.player, score: Number(e.mined) }));
+    },
+    // what the player has kept from Lofiland, soulbound in their wallet: { lantern: { id, number, at } | null, badges: [{ id, name, score }],
+    // patrons: [{ id, sui }] }
+    async keepsakes(who = address()) {
+      if (!who) return { lantern: null, badges: [], patrons: [] };
+      const own = async (type) => (await client.listOwnedObjects({ owner: who, type: `${D.packageId}::${type}`, include: { json: true } })).objects.map((o) => ({ id: o.objectId, ...o.json }));
+      const [l, b, p] = await Promise.all([own('den::GlowLantern'), own('arena::ArenaBadge'), own('donate::PatronLantern')]);
+      return {
+        lantern: l[0] ? { id: l[0].id, number: Number(l[0].number), at: Number(l[0].lit_at_ms) } : null,
+        badges: b.map((o) => ({ id: o.id, name: o.arena_name, score: Number(o.first_score) })),
+        patrons: p.map((o) => ({ id: o.id, sui: Number(o.amount) / 1e9 })),
+      };
     },
     async lofiBalance(who = address()) {
       if (!who) return 0n;

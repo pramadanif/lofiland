@@ -184,6 +184,8 @@ canvas { display: block; touch-action: none; }
 #pass .card span { font-size: 16px; color: var(--c); }
 #pass .card em { font-style: normal; font-size: 17px; color: #1b2336; }
 #pass .card.none { opacity: 0.45; filter: grayscale(0.8); }
+#pass .cards.keeps { padding: 6px 6px 8px; margin-bottom: 8px; max-height: 250px; overflow-y: auto; }
+#pass .card.keep { --c: #ffc83a; color: inherit; text-decoration: none; }
 #pass .cards.yetis { max-height: 260px; overflow-y: auto; padding: 6px; margin-bottom: 8px; }
 #pass .card.yeti { --c: #8a5ae0; border: 0; cursor: pointer; font: inherit; }
 #pass .card.yeti img { width: 84px; height: 84px; image-rendering: auto; border-radius: 4px; background: #d8def0; }
@@ -739,3 +741,15 @@ body.wardrobe-open #hud, body.wardrobe-open #wallet, body.wardrobe-open #quest, 
 body.touch #prompt kbd { font-size: 0; padding: 0 6px; }
 body.touch #prompt kbd::after { content: 'USE'; font-size: 11px; }
 
+
+/* the Glow Lantern, the moment it lands in the wallet */
+#lantern { position: fixed; left: 50%; top: 50%; z-index: 21; display: flex; gap: 22px; align-items: center; width: min(600px, calc(100% - 40px)); padding: 20px; color: #fff; font-family: 'VT323', monospace; font-size: 23px; line-height: 1.12; background: #1b2336; box-shadow: 0 0 0 4px #ffc83a, 0 0 0 8px #1b2336, 0 18px 60px rgba(27, 35, 54, 0.6); transform: translate(-50%, -50%); animation: lantern-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+#lantern img { width: 200px; height: 200px; flex: none; image-rendering: pixelated; box-shadow: 0 0 0 3px #ffc83a; }
+#lantern small { font: 600 13px var(--pix); letter-spacing: 0.1em; color: #ffd86a; }
+#lantern b { display: block; margin: 4px 0 8px; font: 400 34px/1 'Lilita One', system-ui, sans-serif; }
+#lantern p { margin: 0 0 8px; }
+#lantern a { color: #8fd0ff; }
+#lantern .close { margin-left: 12px; padding: 4px 10px; font: 600 13px var(--pix); color: #1b2336; background: #ffc83a; border: 0; cursor: pointer; }
+@keyframes lantern-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { #lantern { animation: none; } }
+@media (max-width: 560px), (max-height: 480px) { #lantern { gap: 14px; padding: 14px; font-size: 19px; } #lantern img { width: 110px; height: 110px; } #lantern b { font-size: 25px; } }
