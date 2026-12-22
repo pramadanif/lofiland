@@ -265,7 +265,7 @@ export function mount(ctx, { el, sfx, fun, party }) {
         tag.position.y = 2.5;
         k.body.add(yeti);
         k.g.add(tag);
-        f = { k, yeti, log: [], n: 0, side: 0 };
+        f = { k, yeti, log: [], n: 0, side: 0, color: k.driverColor };
         friends.set(id, f);
       }
       if (!m.d) f.log.length = 0;
@@ -354,7 +354,7 @@ export function mount(ctx, { el, sfx, fun, party }) {
     }
     if (!s) return;
     s.rivals.forEach((r, k) => { mg.fillStyle = RIVALS[k].color; mg.beginPath(); mg.arc(mx(r.x), mz(r.z), 9, 0, 7); mg.fill(); });
-    for (const [id, f] of friends) if (f.k.g.visible && f.at) { mg.fillStyle = `#${mateColor(THREE, party.mates.get(id)).getHexString()}`; mg.strokeStyle = '#fff'; mg.lineWidth = 4; mg.beginPath(); mg.arc(mx(f.at[0]), mz(f.at[1]), 10, 0, 7); mg.fill(); mg.stroke(); }
+    for (const f of friends.values()) if (f.k.g.visible && f.at) { mg.fillStyle = f.color; mg.strokeStyle = '#fff'; mg.lineWidth = 4; mg.beginPath(); mg.arc(mx(f.at[0]), mz(f.at[1]), 10, 0, 7); mg.fill(); mg.stroke(); }
     mg.fillStyle = '#fff'; mg.strokeStyle = '#e0283a'; mg.lineWidth = 5; mg.beginPath(); mg.arc(mx(s.p.x), mz(s.p.z), 12, 0, 7); mg.fill(); mg.stroke();
   };
   drawMap(null);
