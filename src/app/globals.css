@@ -197,6 +197,33 @@ canvas { display: block; touch-action: none; }
 #pass td { padding: 4px 6px; border-bottom: 1px solid #e8eef6; }
 #pass td:last-child, #pass th:last-child { text-align: right; }
 #pass tr.you td { color: #1f7fc0; background: #eef5ff; }
+/* the boards: games by place, then the top ten as a scoreboard in the game's own colour */
+#pass .pick.boards { flex-direction: column; flex-wrap: nowrap; gap: 9px; padding: 3px; }
+#pass .pick .row { display: grid; grid-template-columns: 82px 1fr; align-items: baseline; }
+#pass .pick .row > span { font: 600 11px var(--pix); letter-spacing: 0.08em; color: #7a86a0; }
+#pass .pick .row > div { display: flex; flex-wrap: wrap; gap: 7px; }
+#pass .pick.boards button { font: 400 13px 'Lilita One', system-ui, sans-serif; letter-spacing: 0.03em; padding: 4px 9px; color: #33405e; box-shadow: 0 0 0 2px #1b2336, inset 0 -3px 0 var(--c); }
+#pass .pick.boards button:hover { background: #fff; }
+#pass .pick.boards button:focus-visible { outline: 3px solid #ffc83a; outline-offset: 2px; }
+#pass .pick.boards button.sel { color: #fff; background: #1b2336; }
+#pass .board { margin: 4px 3px 10px; box-shadow: 0 0 0 3px #1b2336; background: #fff; }
+#pass .board header { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; color: #fff; background: linear-gradient(rgba(27, 35, 54, 0.28), rgba(27, 35, 54, 0.28)), var(--c); border-bottom: 3px solid #1b2336; }
+#pass .board header b { font: 400 24px 'Lilita One', system-ui, sans-serif; letter-spacing: 0.02em; text-shadow: 0 2px 0 rgba(27, 35, 54, 0.6); }
+#pass .board header span { padding: 1px 9px; font-size: 18px; background: #1b2336; }
+#pass .board td { padding: 5px 8px; vertical-align: middle; }
+#pass .board td:first-child { width: 34px; padding-left: 12px; }
+#pass .board td:last-child:not(.dim) { width: 1%; padding-right: 14px; font: 400 23px 'Lilita One', system-ui, sans-serif; color: #1b2336; }
+#pass .board .free td { text-align: left; border-bottom: 0; }
+#pass .rank { display: grid; place-items: center; width: 28px; height: 28px; font: 400 16px 'Lilita One', system-ui, sans-serif; color: #5b6884; background: #e8eef6; }
+#pass .rank.r1 { color: #5a3d00; background: #ffc83a; box-shadow: 0 0 0 2px #1b2336; }
+#pass .rank.r2 { color: #2c3850; background: #c9d6e8; box-shadow: 0 0 0 2px #1b2336; }
+#pass .rank.r3 { color: #4a2408; background: #e6a06a; box-shadow: 0 0 0 2px #1b2336; }
+#pass .who2 { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+#pass .who2 i { padding: 1px 6px; font: 600 11px var(--pix); color: #fff; background: #1f7fc0; }
+#pass .face { width: 28px; height: 28px; box-shadow: 0 0 0 2px #1b2336; }
+#pass .board .bar { width: 46%; }
+#pass .board .bar i { display: block; height: 12px; background: repeating-linear-gradient(90deg, var(--c) 0 8px, transparent 8px 10px); opacity: 0.75; }
+#pass .proof { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0 3px 4px; font-size: 18px; color: #23824c; }
 #pass .plots { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
 #pass .plots li b { font: 600 13px var(--pix); color: #8a93a8; margin-right: 6px; }
 #pass .plots li span { margin-right: 6px; }

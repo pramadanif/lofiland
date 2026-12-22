@@ -9,6 +9,7 @@ import { PLUSH } from '../arenas/claw.js';
 import { MILESTONES, tierOf } from './milestones.js';
 import D from '../../sui/deployment.json';
 import { TIER_GIFT } from './look.js';
+import { RIDES } from '../rides/registry.js';
 
 const TABS = ['me', 'boards', 'district', 'well'];
 // the same pixel art the plush NFTs show in wallets (move/lofiglow/art), served by the app
@@ -16,6 +17,14 @@ const LOCAL_ART = ['penguin', 'mini-yeti', 'reindeer', 'santa-lofi', 'golden-lof
 const DOCS = 'https://github.com/pramadanif/lofiglow/blob/main/ARENAS.md';
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// a player's face on the boards: five by five pixels, mirrored, drawn from their address
+const face = (a) => {
+  const n = [...a.slice(2, 26)].map((c) => parseInt(c, 16) || 0), hue = (n[0] * 16 + n[1]) * 1.41;
+  let px = '';
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) if (n[2 + y * 3 + x] % 2) for (const k of x < 2 ? [x, 4 - x] : [2]) px += `<rect x="${k + 1}" y="${y + 1}" width="1" height="1"/>`;
+  return `<svg class="face" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><rect width="7" height="7" fill="hsl(${hue} 60% 90%)"/><g fill="hsl(${hue} 55% 45%)">${px}</g></svg>`;
+};
 
 export function createPass(ctx, fun) {
   const el = document.getElementById('pass'), body = el.querySelector('.body');
@@ -55,11 +64,15 @@ export function createPass(ctx, fun) {
   };
 
   const BOARDS = async (my) => {
-    const names = { 'snowball-smash': 'Snowball Smash', 'gift-catch': 'Gift Catch' };
-    for (const p of fun.district?.plots || []) if (p.arena) names[p.arena.id] = p.arena.name;
-    for (const g of fun.arcade?.games || []) names[g.id] = `🕹 ${g.name}`;
-    const pick = Object.keys(D.arenas).map((s) => `<button type="button" data-board="${s}" class="${s === board ? 'sel' : ''}">${esc(names[s] || s)}</button>`).join('');
-    const head = `<div class="pick">${pick}</div>`;
+    // every board by where it's played, under its own name and colour
+    const games = { 'snowball-smash': { name: 'Snowball Smash', color: '#2f8fe8' }, 'gift-catch': { name: 'Gift Catch', color: '#e0283a' } };
+    for (const p of fun.district?.plots || []) if (p.arena) games[p.arena.id] = p.arena;
+    for (const g of [...(fun.arcade?.games || []), ...RIDES]) games[g.id] = g;
+    const cabinets = (fun.arcade?.games || []).map((g) => g.id), caves = RIDES.map((g) => g.id), all = Object.keys(D.arenas);
+    const groups = [['CAVE RIDES', all.filter((s) => caves.includes(s))], ['ARCADE', all.filter((s) => cabinets.includes(s))], ['ARENAS', all.filter((s) => !caves.includes(s) && !cabinets.includes(s))]];
+    const title = (s) => esc((games[s]?.name || s.replace(/-/g, ' ')).toUpperCase()), color = (s) => esc(games[s]?.color || '#2c5ea8');
+    const pick = groups.filter(([, ids]) => ids.length).map(([label, ids]) => `<div class="row"><span>${label}</span><div>${ids.map((s) => `<button type="button" data-board="${s}" style="--c:${color(s)}" class="${s === board ? 'sel' : ''}">${title(s)}</button>`).join('')}</div></div>`).join('');
+    const head = `<div class="pick boards">${pick}</div>`;
     body.innerHTML = `${head}<p class="dim">Reading the leaderboard from Sui…</p>`;
     let r = null;
     try { r = await chain()?.board(board); } catch {}
@@ -68,11 +81,17 @@ export function createPass(ctx, fun) {
     const ns = r ? (await chain()?.chain?.suinsNames(r.top.map((e) => e.player)).catch(() => ({}))) || {} : {};
     if (my !== token) return null;
     if (!r) return `${head}<p class="dim">Couldn't reach Sui just now. Try again in a moment.</p>`;
-    const rows = r.top.length
-      ? r.top.map((e, i) => `<tr class="${me && e.player === me ? 'you' : ''}"><td>${i + 1}</td><td class="mono">${ns[e.player] ? `<b class="suins">${esc(ns[e.player])}</b>` : short(e.player)}${me && e.player === me ? ' (you)' : ''}</td><td>${e.score}</td></tr>`).join('')
-      : '<tr><td colspan="3" class="dim">No scores yet. Be the first!</td></tr>';
-    return `${head}<table><thead><tr><th>#</th><th>player</th><th>score</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="dim">${r.plays} plays on chain · scores are signed by the game server and checked by the Move contract · .sui names from SuiNS</p>`;
+    const best = Math.max(1, ...r.top.map((e) => Number(e.score)));
+    const rows = r.top.map((e, i) => {
+      const you = me && e.player === me;
+      return `<tr class="${you ? 'you' : ''}"><td><b class="rank r${i + 1}">${i + 1}</b></td>
+        <td class="mono"><div class="who2">${face(e.player)}${ns[e.player] ? `<b class="suins">${esc(ns[e.player])}</b>` : short(e.player)}${you ? '<i>YOU</i>' : ''}</div></td>
+        <td class="bar"><i style="width:${Math.max(3, (Number(e.score) / best) * 100)}%"></i></td><td>${Number(e.score).toLocaleString('en-US')}</td></tr>`;
+    }).join('');
+    const open = r.top.length < 10 ? `<tr class="free"><td><b class="rank">${r.top.length + 1}</b></td><td colspan="3" class="dim">${r.top.length ? 'This spot is open. Play a round and take it.' : 'No scores yet. Be the first!'}</td></tr>` : '';
+    return `${head}<div class="board" style="--c:${color(board)}"><header><b>${title(board)}</b><span>${r.plays} plays on chain</span></header>
+      <table><tbody>${rows}${open}</tbody></table></div>
+      <p class="proof"><span>✓ replayed by the server</span><span>✓ signed</span><span>✓ checked by Move</span><span>✓ .sui names from SuiNS</span></p>`;
   };
 
   const DISTRICT = () => {
