@@ -2795,7 +2795,7 @@ export async function startGame() {
   const cinematic = createCinematic({ THREE, renderer, renderPass, scene, camera, lofiGltf, sources, lofiSwing, lofiSide, loadGLB });
 
   // ?debug exposes the player and the fun state on window.__dbg
-  if (new URLSearchParams(location.search).has('debug')) window.__dbg = { player, keys, fun, camera, cinematic, renderer, scene, sun, composer };
+  if (new URLSearchParams(location.search).has('debug')) window.__dbg = { player, keys, fun, festival, camera, cinematic, renderer, scene, sun, composer };
 
   // ?t=12 starts the animations 12 s in (handy for screenshots)
   const T_OFFSET = +(new URLSearchParams(location.search).get('t') || 0);
