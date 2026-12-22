@@ -15,7 +15,7 @@ mkdirSync(props, { recursive: true });
 mkdirSync(audio, { recursive: true });
 
 const need = (path) => {
-  if (!existsSync(path)) throw new Error(`missing ${path}: download the packs listed in PLAN.md §4 first`);
+  if (!existsSync(path)) throw new Error(`missing ${path}: download the packs listed in CREDITS.md first`);
   return path;
 };
 

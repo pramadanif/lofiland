@@ -4,6 +4,8 @@ Lofi the Yeti is a brand of Lofi The Yeti Corp. The voxel Lofi model and the Lof
 
 The Walrus and the friends at the Lofi Arcade's door (the monitor-headed robot, the blue axolotl and the pilot in the pink helmet) are fan-made voxel versions of characters from Lofi The Yeti's Mystic Games artwork; they belong to their creators.
 
+The [MIT License](LICENSE) covers this repo's code only. Lofi, the Mystic Yetis, the Lofi Foundation photos and the assets below stay with their owners, under their own terms.
+
 ## Third-party assets
 
 | Asset | Author | License |
