@@ -22,3 +22,6 @@ video/*
 .vercel
 .env*
 submission.md
+
+# wrangler dev: local state and caches
+.wrangler/
