@@ -10,7 +10,15 @@ ALLOWED_ORIGINS = "https://lofiland.vercel.app,http://localhost:3000"
 name = "DEN"
 class_name = "Den"
 
+[[durable_objects.bindings]]
+name = "PARTY"
+class_name = "Party"
+
 # SQLite-backed, so it runs on the Workers free plan
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Den"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Party"]

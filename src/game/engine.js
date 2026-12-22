@@ -463,6 +463,15 @@ export async function startGame() {
   };
   const resOf = (mesh) => 0.025 / mesh.matrixWorld.getMaxScaleOnAxis(); // voxels per design unit
 
+  // give another Lofi (a mesh of lofi.glb or lofi_far.glb, with a material of its own) the same arms and legs, driven by
+  // its own swing and side uniforms: the other players in the park (src/game/fun/presence.js)
+  const rigLofi = (mesh, swing, side) => {
+    mesh.updateWorldMatrix(true, false);
+    const S = resOf(mesh);
+    addRig(mesh.geometry, S);
+    rigMaterial(mesh.material, { uSwing: swing, uSide: side, uRigRes: { value: S } }, 'other');
+  };
+
   const lofi = new THREE.Group();
   lofi.rotation.order = 'YXZ'; // lean and sway in Lofi's own frame
   const lofiSwing = { value: new THREE.Vector3() };
@@ -2778,7 +2787,7 @@ export async function startGame() {
   // ---------------------------------------------------------------- the fun
   // snowflakes, minigames, parade and fireworks, shop, chatty friends (src/game/fun)
   const fun = createFun({
-    THREE, scene, camera, controls, renderer, composer, renderPass, world, player, lofi, lofiLod, festival, sources, santaGltf, crowd, loadGLB, parseGLB: (buf) => gltfLoader.parseAsync(buf, '/models/'),
+    THREE, scene, camera, controls, renderer, composer, renderPass, world, player, lofi, lofiLod, rigLofi, STRIDE, festival, sources, santaGltf, crowd, loadGLB, parseGLB: (buf) => gltfLoader.parseAsync(buf, '/models/'),
     lofiModel: (name) => setLofiModel(name), // a one-of-one's own body (the Zeues Yeti: the Big Top guardian's)
     toast: hud.toast, interact: hud.interact, progress: hud.progress, guideAt: hud.guideAt, othersAt: hud.othersAt,
     canvas: renderer.domElement,

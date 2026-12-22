@@ -753,3 +753,21 @@ body.touch #prompt kbd::after { content: 'USE'; font-size: 11px; }
 @keyframes lantern-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } }
 @media (prefers-reduced-motion: reduce) { #lantern { animation: none; } }
 @media (max-width: 560px), (max-height: 480px) { #lantern { gap: 14px; padding: 14px; font-size: 19px; } #lantern img { width: 110px; height: 110px; } #lantern b { font-size: 25px; } }
+
+/* riding together (src/game/rides/party.js): who's here before the start, and who leads during it */
+#rideParty { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); width: 256px; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: rgba(11, 16, 34, 0.86); border: 2px solid #0b1022; border-radius: 16px; box-shadow: 0 0 0 2px var(--rc), 0 8px 18px rgba(0, 0, 0, 0.35); }
+#rideParty.hidden { display: none; }
+#rideParty h5 { margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 17px; letter-spacing: 0.04em; color: var(--ra); }
+#rideParty ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+#rideParty li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; font-size: 14px; background: rgba(255, 255, 255, 0.06); border-radius: 8px; }
+#rideParty li.me { background: rgba(255, 255, 255, 0.16); }
+#rideParty li i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0b1022; }
+#rideParty li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rideParty li span { font-weight: 700; color: #cfe3ff; font-variant-numeric: tabular-nums; }
+#rideParty p { margin: 0; font-size: 14px; line-height: 1.35; font-weight: 700; color: #cfe3ff; }
+#rideParty .invite { font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; padding: 8px 10px; color: #0b1022; background: #fff; border: 2px solid #0b1022; border-radius: 10px; box-shadow: 0 3px 0 #0b1022; cursor: pointer; }
+#rideParty.play { top: 150px; transform: none; padding: 8px; gap: 5px; pointer-events: none; }
+#rideParty.play h5 { font-size: 13px; }
+#rideParty.play li { padding: 2px 7px; font-size: 13px; }
+@media (max-width: 760px) { #rideParty { width: 230px; top: 128px; left: 10px; transform: none; } #rideParty.play { width: 200px; } #rideResult:not(.hidden) + #rideParty { top: auto; bottom: 76px; } }
+@media (max-height: 500px) { #rideParty { transform: translateY(-50%) scale(0.62); transform-origin: left center; left: 10px; } #rideParty.play { top: 84px; transform: scale(0.62); transform-origin: left top; } }

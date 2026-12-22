@@ -62,7 +62,9 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
 - 🐾 **Your Mystic Yeti, worn by Lofi.** A wallet's Mystic Yetis are read on mainnet, kiosks included; Lofi takes
   on the chosen yeti's look in the park, in the rides and for other players.
 - 🤝 **Played together.** Presence shows everyone in the park; **T** sends safe quick-chat lines and an
-  **invite link** drops a friend right next to you.
+  **invite link** drops a friend right next to you. On **Yeti Kart** up to six of you race from the same light;
+  on **Walrus Fishing** each friend rows up in a boat of their own, with a Walrus of their own. The others are
+  company, never part of the rules, so every score is still replayed and signed as if you had played alone.
 - 🧩 **Built to grow.** A new minigame is one file and one registry line; it gets a plot, a gate sign and a
   board on Sui, and anyone can propose one on chain ([ARENAS.md](ARENAS.md)).
 
@@ -315,7 +317,7 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
   sponsored gas switch off).
 - **Round seeds** are stateless (sealed with an HMAC), so they work on serverless hosts.
 - **Presence and quick chat:** on serverless hosts deploy [`workers/presence`](workers/presence) (a Cloudflare
-  Worker with a SQLite-backed Durable Object: `npx wrangler deploy`, the game's origins in `ALLOWED_ORIGINS`)
+  Worker with two SQLite-backed Durable Objects, the park and the ride rooms, over hibernating WebSockets: `npx wrangler deploy`, the game's origins in `ALLOWED_ORIGINS`)
   and set `NEXT_PUBLIC_PRESENCE_URL`.
 
 ## Repo layout
@@ -330,7 +332,7 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 | `src/game/judge.js`, `director.js` | The judges' guide and the director mode. |
 | `src/sui/` | Wallet, Sui reads and writes (`chain.js`), deployment ids. |
 | `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `daily` (the Lucky Ride), `foundation` (the Foundation's mainnet gifts), `stats` (Lofiland's numbers on chain), `art`, `presence`. |
-| `workers/presence/` | Presence and quick chat as a Cloudflare Durable Object. |
+| `workers/presence/` | Presence, quick chat and the rooms for racing and fishing together, as Cloudflare Durable Objects. |
 | `move/lofiglow/` | The Move package, its 53 tests, its NFT art and deployment notes. |
 | `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the park (`layout.mjs`, `habitat.mjs`), the Water Express's places and people (`desert.mjs`), the NFT mosaics (`mosaic.mjs`), the logo (`logo.html`). |
 
