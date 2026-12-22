@@ -1,4 +1,4 @@
-// SUI Surfers, the ride: Lofi runs for it down a snowy railway with the
+// SUI Surfers, the ride: Lofi boards down a snowy railway with the
 // conductor behind him, three tracks of sleepers and steel streaming under
 // the camera and bending away over the horizon, through a painted town, a
 // yard full of sweets, a pine pass and a night of aurora. The rules are in
@@ -6,7 +6,7 @@
 // draws the trains, barriers and pick-ups between fixed steps, so the run is
 // smooth at any frame rate, and runs the camera and the HUD. Everything that
 // moves comes from fixed pools (InstancedMesh and point buffers), so nothing
-// grows while he runs.
+// grows as he goes.
 import game, { LANE, D_END, V0, V1, BLOCK_H, BLOCK_D, LOG_H, LOG_D, ARCH_Y, ARCH_D, MAGNET_T, SNEAK_T, X2_T, BOARD_T, JET_T, JET_Y, TRAIN_H, CAR_L, WORD } from './rules.js';
 import { snowTexture, dotTexture, wedgeGeometry, dropGeometry, makeSky, makeVillage, tileTexture, graffitiTexture, ICON } from './art.js';
 import { makeWorld, makeBend, shadedBox, placeAt, PLACES } from './world.js';
@@ -40,7 +40,7 @@ const CSS = `
 #ride .ss-pw svg { width: 30px; height: 30px; }
 #ride .ss-pw .bar { height: 12px; border-radius: 99px; background: #0b1022; overflow: hidden; border: 2px solid #fff; }
 #ride .ss-pw .bar i { display: block; height: 100%; background: #ff4a6a; transform-origin: left center; }
-#ride .ss-pw.sneak .bar i { background: #3ae0a0; } #ride .ss-pw.x2 .bar i { background: #ffc23a; } #ride .ss-pw.jet .bar i { background: #ff8a2e; } #ride .ss-pw.board .bar i { background: #4ab8ff; }
+#ride .ss-pw.sneak .bar i { background: #3ae0a0; } #ride .ss-pw.x2 .bar i { background: #ffc23a; } #ride .ss-pw.jet .bar i { background: #ff8a2e; } #ride .ss-pw.board .bar i { background: #ffd25a; }
 #ride .ss-prog { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); width: min(360px, calc(100% - 470px)); display: grid; grid-template-columns: 1fr 28px; align-items: center; gap: 4px 8px; pointer-events: none; }
 #ride .ss-prog .track { position: relative; height: 14px; border-radius: 99px; background: rgba(11, 22, 60, 0.8); border: 2px solid #fff; }
 #ride .ss-prog .track i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #3a9cff, #7fe8ff); }
@@ -223,9 +223,9 @@ export function mount(ctx, { el, sfx }) {
   // pick-ups: each floats and turns in a ring of its own colour, two of each kind
   const KINDS = {
     magnet: [0xff4a6a, [[-0.27, 0.1, 0.2, 0.66, 0xf0283e], [0.27, 0.1, 0.2, 0.66, 0xf0283e], [0, -0.24, 0.74, 0.2, 0xf0283e], [-0.27, 0.48, 0.22, 0.18, 0xffffff], [0.27, 0.48, 0.22, 0.18, 0xffffff]]],
-    sneakers: [0x5affb0, [[-0.02, 0.02, 0.34, 0.5, 0xff3a52], [0.18, -0.14, 0.66, 0.26, 0xff3a52], [0.12, -0.31, 0.86, 0.12, 0xffffff], [0.0, 0.3, 0.4, 0.1, 0xffffff], [0.24, 0.02, 0.24, 0.07, 0xffffff]]],
+    sneakers: [0x5affb0, [[0, 0.3, 1.0, 0.13, 0x2f8fe8], ...[-0.28, 0.28].flatMap((x) => [0, 1, 2, 3].map((k) => [x, 0.16 - k * 0.14, k % 2 ? 0.24 : 0.36, 0.09, k % 2 ? 0xffffff : 0x2ae08a]))]],
     jet: [0x7fe8ff, [[-0.22, 0.06, 0.3, 0.62, 0x2f8fe8], [0.22, 0.06, 0.3, 0.62, 0x2f8fe8], [-0.22, 0.44, 0.2, 0.16, 0xffffff], [0.22, 0.44, 0.2, 0.16, 0xffffff], [0, 0.08, 0.2, 0.2, 0xffffff], [-0.22, -0.38, 0.18, 0.26, 0xffb02e], [0.22, -0.38, 0.18, 0.26, 0xffb02e]]],
-    board: [0x4aa8ff, [[0, 0, 1.2, 0.14, 0x2f8fe8], [-0.66, 0.08, 0.26, 0.13, 0x2f8fe8], [0.66, 0.08, 0.26, 0.13, 0x2f8fe8], [0, -0.1, 1.1, 0.06, 0x9ff0ff]]],
+    board: [0xffd25a, [[0, 0, 1.2, 0.14, 0xffc52e], [-0.66, 0.08, 0.26, 0.13, 0xffc52e], [0.66, 0.08, 0.26, 0.13, 0xffc52e], [0, -0.1, 1.1, 0.06, 0xfff2b0]]],
     box: [0xffd25a, [[0, 0, 0.72, 0.72, 0x9a5af0], [0, 0, 0.18, 0.75, 0xffd25a], [0, 0, 0.75, 0.18, 0xffd25a], [0, 0.44, 0.44, 0.16, 0xffd25a]]],
     x2: [0xffd25a, 'tile', ['2×', '#ff8a1e', '#ffe45a']],
     letter: [0xffffff, 'tile', null],
@@ -337,7 +337,7 @@ export function mount(ctx, { el, sfx }) {
       <div class="ss-top"><span class="ss-mult">×1</span><span class="ss-drops">${ICON.drop}<b>0</b></span></div>
       <div class="ss-hearts">${ICON.heart}${ICON.heart}${ICON.heart}</div>
     </div>
-    <button type="button" class="ss-board" aria-label="Ride the hoverboard">${ICON.board}<b>2</b></button>
+    <button type="button" class="ss-board" aria-label="Turn the board gold">${ICON.board}<b>2</b></button>
     <div class="ss-pws">${['magnet', 'sneak', 'x2', 'jet', 'board'].map((k) => `<div class="ss-pw ${k} hidden">${ICON[k]}<div class="bar"><i></i></div></div>`).join('')}</div>
     <div class="ss-prog"><div class="track"><i></i><em></em></div><span class="goal">${ICON.house}</span><small><span class="ss-word">${[...WORD].map((l) => `<u>${l}</u>`).join('')}</span><b>0 m</b><span class="ss-to">to the village</span></small></div>
     <div class="ss-miss"></div>
@@ -364,8 +364,8 @@ export function mount(ctx, { el, sfx }) {
   const mission = (s) => { pop(`MISSION DONE! ×${s.base}`, 'green big'); showMissions(s, 3); };
   const sign = (name) => { signEl.textContent = name; signEl.classList.remove('on'); void signEl.offsetWidth; signEl.classList.add('on'); };
   const HINTS = {
-    intro: '<span class="keys"><kbd>SPACE</kbd> start · <kbd>←</kbd><kbd>→</kbd> switch tracks · <kbd>↑</kbd> jump · <kbd>↓</kbd> roll · <kbd>ESC</kbd> leave</span><span class="touch">Tap to start · swipe to switch tracks, jump and roll</span>',
-    play: '<span class="keys"><kbd>←</kbd><kbd>→</kbd> tracks · <kbd>↑</kbd> jump · <kbd>↓</kbd> roll · <kbd>SPACE</kbd> hoverboard</span><span class="touch">swipe to move, jump and roll · double-tap: hoverboard</span>',
+    intro: '<span class="keys"><kbd>SPACE</kbd> start · <kbd>←</kbd><kbd>→</kbd> switch tracks · <kbd>↑</kbd> jump · <kbd>↓</kbd> duck · <kbd>ESC</kbd> leave</span><span class="touch">Tap to start · swipe to switch tracks, jump and duck</span>',
+    play: '<span class="keys"><kbd>←</kbd><kbd>→</kbd> tracks · <kbd>↑</kbd> jump · <kbd>↓</kbd> duck · <kbd>SPACE</kbd> golden board</span><span class="touch">swipe to move, jump and duck · double-tap: golden board</span>',
     result: '',
   };
   let hintKey = '';
@@ -427,7 +427,7 @@ export function mount(ctx, { el, sfx }) {
   const puff = (s, n, spd) => {
     for (let k = 0; k < n; k++) emit(spray, (s.lx - 1) * LANE + (Math.random() - 0.5) * 0.8, s.y + 0.1, s.z + 0.5 - Math.random(), (Math.random() - 0.5) * spd * 2, 1 + Math.random() * spd, s.v * 60 * (0.3 + Math.random() * 0.5), 0.35 + Math.random() * 0.35);
   };
-  const SAY = { magnet: ['MAGNET!', 'pink', pinkCol], sneakers: ['SUPER SNEAKERS!', 'green', greenCol], jet: ['JETPACK!', 'cyan', fireCol], x2: ['DOUBLE SCORE!', 'gold', goldCol], board: ['+1 HOVERBOARD', 'cyan', iceCol], box: ['', 'gold', goldCol] };
+  const SAY = { magnet: ['MAGNET!', 'pink', pinkCol], sneakers: ['SUPER SPRINGS!', 'green', greenCol], jet: ['JETPACK!', 'cyan', fireCol], x2: ['DOUBLE SCORE!', 'gold', goldCol], board: ['+1 GOLDEN BOARD', 'gold', goldCol], box: ['', 'gold', goldCol] };
   function event(_, s) {
     const px = (s.lx - 1) * LANE;
     for (let i = 0; i < s.evs.length; i++) {
@@ -438,7 +438,7 @@ export function mount(ctx, { el, sfx }) {
         case 'land': sfx.tone(150, { dur: 0.12, vol: 0.12, slide: 0.6 }); runner.land(); puff(s, 14, 2.2); break;
         case 'slam': sfx.tone(240, { dur: 0.14, vol: 0.09, slide: 0.4 }); break;
         case 'duck': sfx.tone(320, { dur: 0.12, type: 'triangle', vol: 0.05, slide: 0.5 }); runner.roll(); break;
-        case 'board': sfx.goldChime(); kick = Math.max(kick, 4); pop('HOVERBOARD!', 'cyan big'); burst(px, s.y + 0.3, s.z + 0.4, 26, iceCol, 4, s.v * 60 * 0.8); break;
+        case 'board': sfx.goldChime(); kick = Math.max(kick, 4); runner.flick(); pop('GOLDEN BOARD!', 'gold big'); burst(px, s.y + 0.3, s.z + 0.4, 26, goldCol, 4, s.v * 60 * 0.8); break;
         case 'jetEnd': sfx.tone(500, { dur: 0.5, type: 'triangle', vol: 0.05, slide: 0.4 }); break;
         case 'bump': sfx.tone(130, { dur: 0.1, vol: 0.12 }); shake = Math.max(shake, 0.4); runner.knock(0.7); break;
         case 'stumble': sfx.buzz(); pop('STUMBLE!', 'bad'); sfx.tone(2300, { dur: 0.22, type: 'square', vol: 0.03, slide: 1.05, delay: 0.1 }); break;
@@ -454,7 +454,7 @@ export function mount(ctx, { el, sfx }) {
           break;
         case 'horn': sfx.tone(233, { dur: 0.7, type: 'sawtooth', vol: 0.035 }); sfx.tone(294, { dur: 0.7, type: 'sawtooth', vol: 0.03 }); break;
         case 'crash': sfx.boom(); shake = 1; runner.crash(); big('CAUGHT!', 'bad'); puff(s, 40, 4); break;
-        case 'shield': sfx.boom(); sfx.goldChime(); shake = 0.5; pop('BOARD SAVED YOU!', 'cyan big'); burst(px, s.y + 0.8, s.z + 1, 40, iceCol, 6, s.v * 60 * 0.6); break;
+        case 'shield': sfx.boom(); sfx.goldChime(); shake = 0.5; pop('BOARD SAVED YOU!', 'gold big'); burst(px, s.y + 0.8, s.z + 1, 40, goldCol, 6, s.v * 60 * 0.6); break;
         case 'drop':
           chain = chainT > 0 ? chain + 1 : 0;
           chainT = 0.7;
@@ -666,7 +666,7 @@ export function mount(ctx, { el, sfx }) {
           add(P.snow, 0, LOG_H + 0.0, zc, 7.6, 0.1, LOG_D * 0.5);
           add(P.shade, 0.3, 0.17, zc, 8.4, 0.01, 1.3);
           break;
-        case 'arch': { // a high barrier: roll under its striped beam
+        case 'arch': { // a high barrier: lie back under its striped beam
           const full = o.lane < 0, w = full ? 8.6 : 2.0, x = o.x, ph = ARCH_Y + 0.75;
           for (const sx of [-1, 1]) {
             addc(P.vox, IRON, x + sx * (w / 2 - 0.1), ph / 2, zc, 0.2, ph, 0.2);
@@ -800,7 +800,7 @@ export function mount(ctx, { el, sfx }) {
     }
     if (Math.abs(dir) < 0.05) sprayDir = 0;
     if (playing) { // sparks off a rail, light off the board, fire from the jetpack, green from the sneakers
-      const col = s.jet > 0 ? fireCol : s.grind ? goldCol : s.board > 0 ? iceCol : s.sneak > 0 ? greenCol : null;
+      const col = s.jet > 0 ? fireCol : s.grind ? goldCol : s.board > 0 ? goldCol : s.sneak > 0 ? greenCol : null;
       sparkAcc += col ? dt * (s.jet > 0 ? 90 : s.grind ? 60 : 34) : 0;
       while (sparkAcc >= 1) {
         sparkAcc -= 1;
@@ -864,7 +864,7 @@ export function mount(ctx, { el, sfx }) {
       if (at(0.95)) { sfx.tone(2200, { dur: 0.35, type: 'square', vol: 0.045, slide: 1.05 }); sfx.tone(2600, { dur: 0.35, type: 'square', vol: 0.03, slide: 1.05 }); }
       if (at(1.05)) pop('HEY! THAT\'S MY TRAIN!', 'bad big');
       if (at(1.45)) { sfx.tone(2200, { dur: 0.5, type: 'square', vol: 0.045, slide: 0.9 }); runner.hop(0.35); }
-      if (at(2.15)) { big('RUN!', 'go'); sfx.whoosh(); puff(s, 14, 2); }
+      if (at(2.15)) { big('RIDE!', 'go'); sfx.whoosh(); puff(s, 14, 2); }
       if (at(3.4)) big('');
     }
     const overVillage = phase === 'result' && s.finished, dead = s.dead;
@@ -922,12 +922,12 @@ export function mount(ctx, { el, sfx }) {
   return {
     scene, camera,
     upright: true, // a phone can be held either way
-    doubleTap: true, // on a phone, a tap is not a jump: swipes steer, two taps call the hoverboard (src/game/rides/runtime.js)
+    doubleTap: true, // on a phone, a tap is not a jump: swipes steer, two taps turn the board gold (src/game/rides/runtime.js)
     onTap(f) { tap = f; },
     preroll() { openT = 0; startT = -1; return OPEN; },
     intro() {
       big('SUI SURFERS', 'title');
-      tag('Dodge the trains, run the roofs, outrun the conductor!');
+      tag('Dodge the trains, ride the roofs, lose the conductor!');
       setHint('intro');
     },
     start(s) {
