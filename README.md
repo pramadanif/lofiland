@@ -342,6 +342,7 @@ Lofi the Yeti and the Mystic Yetis belong to Lofi the Yeti and to their holders;
 entry for the CLAY Hackathon, not affiliated with or endorsed by Lofi. The Water Express's photos are Lofi
 Foundation × Tayaba's own. Every third-party asset (CC0 voxel packs, Kenney's kits, Quaternius's train, the
 crossing, music and sound) and its licence is listed in [CREDITS.md](CREDITS.md).
+The code is under the [MIT License](LICENSE); Lofi's characters and the third-party assets keep their own terms.
 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Arena SDK: [ARENAS.md](ARENAS.md).
 
 **Every light stands for clean water.** [donate.lofifoundation.com](https://donate.lofifoundation.com/)

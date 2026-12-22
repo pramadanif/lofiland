@@ -10,10 +10,6 @@ next-env.d.ts
 .env
 .env*.local
 
-# private planning notes, not part of the project
-PLAN.md
-winplan.md
-
 # Move build output
 move/**/build/
 
@@ -21,7 +17,6 @@ move/**/build/
 video/*
 .vercel
 .env*
-submission.md
 
 # wrangler dev: local state and caches
 .wrangler/
