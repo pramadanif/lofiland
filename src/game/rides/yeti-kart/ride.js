@@ -2,14 +2,18 @@
 // ice walls and pines under the mountains. Lofi drives a red kart against
 // five Mystic Yetis; the camera chases from behind, drifts throw sparks and
 // boosts flare. The rules are in rules.js; this draws them and runs the HUD.
+// Friends in the same race (../party.js) drive here too, live, in karts of
+// their own colour: company to chase, who can't bump you.
 import game, { TRACK, ROAD, PADS, RIVALS, LAPS, NP, dirAt } from './rules.js';
+import { kartShop } from './kart.js';
+import { mateYeti, mateColor, mateTag } from '../party.js';
 
 export { game };
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 let fansMesh = null;
 
-export function mount(ctx, { el, sfx }) {
+export function mount(ctx, { el, sfx, fun, party }) {
   const { THREE } = ctx;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fd3f5);
@@ -113,9 +117,11 @@ export function mount(ctx, { el, sfx }) {
     bg.lineWidth = 14; bg.strokeStyle = '#0b1022'; bg.strokeText('YETI KART', 512, 84); bg.fillStyle = '#fff'; bg.fillText('YETI KART', 512, 84);
     const btex = new THREE.CanvasTexture(b);
     btex.colorSpace = THREE.SRGBColorSpace;
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2 + 3, 2.3), new THREE.MeshBasicMaterial({ map: btex, toneMapped: false, side: THREE.DoubleSide }));
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2 + 3, 2.3), new THREE.MeshBasicMaterial({ map: btex, toneMapped: false }));
     banner.position.y = 6.4;
-    arch.add(banner);
+    const back = banner.clone(); // one for each side, so it reads the right way round from both
+    back.rotation.y = Math.PI;
+    arch.add(banner, back);
     scene.add(arch);
   }
   // pines, ice boulders and the glacier walls round the valley
@@ -223,56 +229,75 @@ export function mount(ctx, { el, sfx }) {
   const flakes = Array.from({ length: SNOW }, () => [Math.random() * 40 - 20, Math.random() * 14, Math.random() * 40 - 20, 1 + Math.random()]);
 
   // ------------------------------------------------ karts
-  function buildKart(color, driverColor) {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 2.3), flat(new THREE.Color(color).getHex(), { roughness: 0.5 }));
-    body.position.y = 0.45;
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 0.7), flat(new THREE.Color(color).getHex(), { roughness: 0.5 }));
-    nose.position.set(0, 0.4, 1.35);
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.5), flat(0x1b2336));
-    seat.position.set(0, 0.8, -0.55);
-    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.4), flat(0x1b2336));
-    spoiler.position.set(0, 1.05, -1.1);
-    const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 6, 12), flat(0x1b2336));
-    wheelRing.position.set(0, 0.95, 0.15);
-    wheelRing.rotation.x = -0.9;
-    const pipes = [-0.3, 0.3].map((x) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 6), flat(0x9aa4b8, { metalness: 0.5, roughness: 0.3 })); p.rotation.x = Math.PI / 2; p.position.set(x, 0.45, -1.3); return p; });
-    const lights = [-0.4, 0.4].map((x) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.05), glow(0xfff4c0)); l.position.set(x, 0.45, 1.71); return l; });
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.46, 2.32), flat(0xffffff, { roughness: 0.5 }));
-    stripe.position.y = 0.46;
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1b2336, transparent: true, opacity: 0.28, depthWrite: false }));
-    shadow.scale.set(0.75, 1, 1.25);
-    shadow.position.y = 0.03;
-    g.add(body, nose, seat, spoiler, wheelRing, ...pipes, ...lights, stripe, shadow);
-    const wheels = [];
-    for (const [x, z] of [[-0.78, 0.8], [0.78, 0.8], [-0.78, -0.8], [0.78, -0.8]]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.3, 10), flat(0x141418));
-      w.rotation.z = Math.PI / 2;
-      w.position.set(x, 0.32, z);
-      g.add(w);
-      wheels.push(w);
-    }
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 8), glow(0x7fe8ff, { transparent: true, opacity: 0.9 }));
-    flame.rotation.x = -Math.PI / 2;
-    flame.position.set(0, 0.5, -1.55);
-    flame.visible = false;
-    g.add(flame);
-    scene.add(g);
-    return { g, wheels, flame, driverColor };
+  const build = kartShop(THREE);
+  function buildKart(color, number, accent) {
+    const k = build(color, number, accent);
+    scene.add(k.g);
+    return { ...k, driverColor: color };
   }
-  const me = buildKart('#e0283a');
-  const rivals = RIVALS.map((r) => buildKart(r.color, r.color));
-  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.64); l.position.set(0, 0.42, -0.4); me.g.add(l); ctx.dressLofi?.(l); }).catch(() => {});
+  const me = buildKart('#e0283a', 1);
+  const rivals = RIVALS.map((r, i) => buildKart(r.color, i + 2, r.color === '#ffd25a' ? 0xe0283a : 0xffffff));
+  ctx.loadGLB('lofi.glb').then((g) => { const l = g.scene.clone(true); l.scale.setScalar(0.76); l.position.set(0, 0.42, -0.4); me.body.add(l); ctx.dressLofi?.(l); }).catch(() => {});
   ctx.loadGLB('lofi_far.glb').then((g) => {
     rivals.forEach((k) => {
       const l = g.scene.clone(true);
       const tint = new THREE.Color(k.driverColor).lerp(new THREE.Color(0xffffff), 0.45);
       l.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: tint, vertexColors: !!o.geometry.attributes.color, roughness: 0.85 }); });
-      l.scale.setScalar(0.64);
+      l.scale.setScalar(0.76);
       l.position.set(0, 0.42, -0.4);
-      k.g.add(l);
+      k.body.add(l);
     });
   }).catch(() => {});
+  // ------------------------------------------------ friends in the race
+  // each tells the others [race tick, x, z, heading x, z, speed, drift, boost, lap, track index, finish tick] ten times
+  // a second; their kart is drawn a moment behind, between two reports, so it glides however the messages arrive
+  const LAG = 170, friends = new Map(); // id -> { k, yeti, tag, log, n, side }
+  const slotOf = (id) => [...party.mates.keys(), fun.presence.id].sort().indexOf(id);
+  const updateFriends = (dt, t, s) => {
+    const now = performance.now(), me0 = slotOf(fun.presence.id);
+    for (const [id, f] of friends) if (!party.mates.has(id)) { scene.remove(f.k.g); friends.delete(id); }
+    for (const [id, m] of party.mates) {
+      let f = friends.get(id);
+      if (!f) {
+        const k = buildKart(`#${mateColor(THREE, m).getHexString()}`, 10 + (parseInt(id.slice(0, 5), 36) % 90)), yeti = mateYeti(ctx, m), tag = mateTag(ctx, m, 2);
+        yeti.scale.setScalar(0.76);
+        yeti.position.set(0, 0.42, -0.4);
+        tag.position.y = 2.5;
+        k.body.add(yeti);
+        k.g.add(tag);
+        f = { k, yeti, log: [], n: 0, side: 0 };
+        friends.set(id, f);
+      }
+      if (!m.d) f.log.length = 0;
+      else if (m.n !== f.n) { f.n = m.n; if (f.log.length && m.d[0] < f.log.at(-1).d[0]) f.log.length = 0; f.log.push({ at: now, d: m.d }); if (f.log.length > 8) f.log.shift(); }
+      const last = f.log.at(-1);
+      f.k.g.visible = !!last && now - last.at < 4000;
+      if (!f.k.g.visible) continue;
+      const when = now - LAG;
+      let i = f.log.length - 1;
+      while (i > 0 && f.log[i - 1].at > when) i--;
+      const b = f.log[i], a = f.log[i - 1] || b, w = b === a ? 1 : Math.min(1, Math.max(0, (when - a.at) / (b.at - a.at)));
+      const mix = (n) => a.d[n] + (b.d[n] - a.d[n]) * w;
+      const v = mix(5), over = when > b.at ? Math.min(0.25, (when - b.at) / 1000) : 0; // a late message: roll on a little
+      let x = mix(1) + b.d[3] * v * over, z = mix(2) + b.d[4] * v * over;
+      const h = [mix(3), mix(4)], hl = Math.hypot(h[0], h[1]) || 1;
+      // everyone's rules start them in the same spot on the grid: side by side there, and never one kart inside another
+      const p = s.p, rx = -p.h[1], rz = p.h[0], dx = x - p.x, dz = z - p.z;
+      const rank = slotOf(id) - me0, far = dx * p.h[0] + dz * p.h[1], lat = dx * rx + dz * rz;
+      const near = far < 0 ? Math.min(1, Math.max(0, (9 + far) / 3)) : Math.max(0, 1 - far / 3.4); // (behind you, clear of the camera too)
+      const room = 2.3 * near * (b.d[0] < 60 ? 1 + (Math.abs(rank) + 1) % 2 : 1);
+      const want = Math.abs(lat) < room ? (Math.abs(lat) > 0.3 ? Math.sign(lat) : Math.sign(rank)) * room - lat : 0;
+      f.side += (want - f.side) * (b.d[0] < 5 ? 1 : 1 - Math.exp(-dt * 6));
+      const row = Math.floor((Math.abs(rank) - 1) / 2) * 4.5 * Math.max(0, 1 - b.d[0] / 240); // a full grid: the rest in rows behind
+      x += rx * f.side - p.h[0] * row; z += rz * f.side - p.h[1] * row;
+      place(f.k, x, z, [h[0] / hl, h[1] / hl], v, t, b.d[6], dt);
+      f.k.flame.visible = b.d[7] > 0;
+      f.k.flame.scale.setScalar(0.8 + Math.random() * 0.5);
+      f.yeti.userData.tick(t);
+      f.at = [x, z];
+    }
+  };
+
   // drift sparks
   const SPARK = 120;
   const sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), glow(0xffffff), SPARK);
@@ -329,6 +354,7 @@ export function mount(ctx, { el, sfx }) {
     }
     if (!s) return;
     s.rivals.forEach((r, k) => { mg.fillStyle = RIVALS[k].color; mg.beginPath(); mg.arc(mx(r.x), mz(r.z), 9, 0, 7); mg.fill(); });
+    for (const [id, f] of friends) if (f.k.g.visible && f.at) { mg.fillStyle = `#${mateColor(THREE, party.mates.get(id)).getHexString()}`; mg.strokeStyle = '#fff'; mg.lineWidth = 4; mg.beginPath(); mg.arc(mx(f.at[0]), mz(f.at[1]), 10, 0, 7); mg.fill(); mg.stroke(); }
     mg.fillStyle = '#fff'; mg.strokeStyle = '#e0283a'; mg.lineWidth = 5; mg.beginPath(); mg.arc(mx(s.p.x), mz(s.p.z), 12, 0, 7); mg.fill(); mg.stroke();
   };
   drawMap(null);
@@ -345,10 +371,20 @@ export function mount(ctx, { el, sfx }) {
     if (e === 'timeout') flash('TIME!', '#ff7a8a', 2000);
   }
 
-  const place = (k, x, z, h, v, t, drift) => {
+  const place = (k, x, z, h, v, t, drift, dt = 0) => {
+    const yaw = Math.atan2(h[0], h[1]);
     k.g.position.set(x, 0, z);
-    k.g.rotation.y = Math.atan2(h[0], h[1]) + drift;
-    for (const w of k.wheels) w.rotation.x += v * 0.05;
+    k.g.rotation.y = yaw + drift;
+    // the front wheels point into the bend, the body leans out of it and hums with the engine
+    if (dt > 0) {
+      const d = k.yaw === null ? 0 : Math.atan2(Math.sin(yaw - k.yaw), Math.cos(yaw - k.yaw)) / dt;
+      k.turn += (Math.max(-1, Math.min(1, d / 2)) - k.turn) * (1 - Math.exp(-dt * 9));
+    }
+    k.yaw = yaw;
+    for (const s of k.steer) s.rotation.y = k.turn * 0.45 - drift;
+    k.body.rotation.z = k.turn * Math.min(1, Math.abs(v) / 20) * 0.07;
+    k.body.position.y = Math.sin(t * 38 + x) * 0.006 + Math.max(0, Math.sin(t * 11 + z)) * Math.min(1, Math.abs(v) / 26) * 0.018;
+    for (const w of k.wheels) w.rotation.x += (v * dt) / w.userData.r;
   };
   const camPos = new THREE.Vector3(), camAim = new THREE.Vector3();
   let fovKick = 0, lastLight = -1, mapT = 0;
@@ -373,14 +409,29 @@ export function mount(ctx, { el, sfx }) {
       hint.innerHTML = '<kbd>SPACE / ↑</kbd> gas · <kbd>← →</kbd> steer · hold <kbd>X</kbd> into a turn to drift, let go to boost · <kbd>↓</kbd> brake';
     },
     event,
+    // for the others in the race
+    pack(s) {
+      const p = s.p;
+      return { every: 100, key: s.finish, d: [s.race, p.x, p.z, p.h[0], p.h[1], p.v, p.drift ? -p.dsign * 0.35 : 0, p.boost > 0 ? 1 : 0, p.lap, p.idx, s.finish] };
+    },
+    // the friends' own race: finished first by time, then whoever is further round
+    standings(s, phase) {
+      const run = [];
+      if (phase !== 'intro') run.push({ id: null, lap: s.p.lap, idx: s.p.idx, done: s.finish, out: !s.finish && s.done });
+      for (const [id, m] of party.mates) if (m.d) run.push({ id, lap: m.d[8], idx: m.d[9], done: m.d[10], out: !m.d[10] && m.st !== 'play' });
+      if (!run.some((r) => r.id)) return null;
+      const far = (r) => (r.done ? 1e9 - r.done : r.out ? -1e9 : r.lap * NP + r.idx);
+      return run.sort((a, b) => far(b) - far(a)).map((r, i) => ({ id: r.id, text: r.done ? `${ORD[i]} · ${(r.done / 60).toFixed(2)} s` : r.out ? 'didn’t finish' : `${ORD[i]} · lap ${Math.min(LAPS, Math.max(1, r.lap + 1))}` }));
+    },
     summary(s) {
       return `<p class="rr-line">${s.finish ? `Finished <b>${ORD[s.place - 1]}</b> in ${(s.finish / 60).toFixed(2)} s` : 'Out of time'} · ${LAPS} laps of the Glacier Raceway</p>`;
     },
     update(dt, t, s, phase) {
       const p = s.p;
       const drift = p.drift ? -p.dsign * 0.35 : 0;
-      place(me, p.x, p.z, p.h, p.v, t, drift);
-      s.rivals.forEach((r, k) => place(rivals[k], r.x, r.z, r.h, r.v, t, 0));
+      place(me, p.x, p.z, p.h, p.v, t, drift, dt);
+      s.rivals.forEach((r, k) => place(rivals[k], r.x, r.z, r.h, r.v, t, 0, dt));
+      updateFriends(dt, t, s);
       me.flame.visible = p.boost > 0;
       me.flame.scale.setScalar(0.8 + Math.random() * 0.5);
       // sparks from the back wheels while drifting: blue, then orange, then purple
@@ -413,8 +464,8 @@ export function mount(ctx, { el, sfx }) {
       snowGeo.attributes.position.needsUpdate = true;
       if (fansMesh) fansMesh.position.y = Math.abs(Math.sin(t * 6)) * 0.12; // the crowd bounces
       // the chase camera
-      const behind = phase === 'play' ? 6.5 + Math.min(3, p.v * 0.08) : 9;
-      camPos.lerp(new THREE.Vector3(p.x - p.h[0] * behind, 2.8, p.z - p.h[1] * behind), Math.min(1, dt * 5));
+      const behind = phase === 'play' ? 5.4 + Math.min(2.4, p.v * 0.07) : 7.5;
+      camPos.lerp(new THREE.Vector3(p.x - p.h[0] * behind, 2.55, p.z - p.h[1] * behind), Math.min(1, dt * 5));
       camAim.set(p.x + p.h[0] * 6, 1.2, p.z + p.h[1] * 6);
       camera.position.copy(camPos);
       camera.lookAt(camAim);

@@ -7,6 +7,7 @@
 // A ride module (rides/<id>/ride.js) is loaded only when first ridden.
 import { BTN, seeded, recorder } from '../arcade/kit.js';
 import { rideById } from './registry.js';
+import { createParty } from './party.js';
 import * as sfx from '../fun/audio.js';
 import D from '../../sui/deployment.json';
 
@@ -31,6 +32,12 @@ export function createRideRuntime(ctx, fun) {
   const st = { active: false, ride: null, mod: null, game: null, s: null, phase: 'intro', acc: 0, down: 0, latch: 0, prev: 0, rec: null, ticks: 0, seed: null, run: null, t: 0, result: null };
   const runs = {};
   const loaded = {};
+  // the others on the same ride (src/game/rides/party.js): seen, raced and out-fished, but never part of the rules
+  const party = createParty(ctx, fun, {
+    onStart: () => { if (st.active && (st.phase === 'intro' || st.phase === 'result')) start(); else party.idle(); },
+    onDrop: () => { if (st.active && (st.phase === 'intro' || st.phase === 'result')) start(); },
+  });
+  const go = () => { if (!party.ready()) start(); }; // with others about to race, the room starts everyone at once
 
   const fetchSeed = (id) => fetch('/api/round', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ arena: id }) })
     .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) st.seed = { ...j, arena: id }; }).catch(() => {});
@@ -61,7 +68,7 @@ export function createRideRuntime(ctx, fun) {
       st.ride = ride;
       st.game = loaded[id].game;
       if (window.__dbg) window.__dbg.ride = st; // ?debug: tests can drive a ride (st.down) and read its state
-      st.mod = loaded[id].mount(ctx, { el: $('rideHud'), sfx, fun, ride });
+      st.mod = loaded[id].mount(ctx, { el: $('rideHud'), sfx, fun, ride, party });
       Object.assign(st, { active: true, phase: 'intro', t: 0, acc: 0, down: 0, latch: 0, prev: 0, result: null });
       st.s = st.game.create(seeded(1));
       $('rideName').textContent = ride.name;
@@ -74,6 +81,8 @@ export function createRideRuntime(ctx, fun) {
       ctx.controls.enabled = false;
       st.mod.intro?.();
       setTop();
+      party.standings(st.mod.standings ? () => st.mod.standings(st.s, st.phase) : null);
+      party.open(id);
     } catch (e) {
       console.error(e);
       try { st.mod?.dispose?.(); } catch {}
@@ -87,6 +96,7 @@ export function createRideRuntime(ctx, fun) {
   }
   // put the Den back as it was before the ride: used by every way out
   function backToDen() {
+    party.close();
     st.active = false;
     st.mod = null;
     ctx.renderPass.scene = ctx.scene;
@@ -109,6 +119,7 @@ export function createRideRuntime(ctx, fun) {
     if (st.autopilot) st.run = null; // an autopilot run is footage, not a score
     Object.assign(st, { ticks: 0, prev: 0, latch: 0, acc: 0, phase: 'play', t: 0 });
     $('rideResult').classList.add('hidden');
+    party.playing();
     st.mod.start?.(st.s);
     // a ride can play an opening first (SUI Surfers' chase): the rules wait, nothing is recorded
     const pre = st.mod.preroll?.() || 0;
@@ -118,6 +129,7 @@ export function createRideRuntime(ctx, fun) {
 
   function leave() {
     if (!st.active) return;
+    party.close();
     fade.classList.add('on');
     setTimeout(() => {
       st.active = false;
@@ -128,6 +140,8 @@ export function createRideRuntime(ctx, fun) {
 
   function finish() {
     const { ride, s, game } = st;
+    party.tell(st.mod.pack?.(s, 'result')); // the last word first: where I finished
+    party.idle();
     const score = game.score(s);
     const best = fun.economy.st.best[ride.id] || 0, record = score > best;
     fun.economy.st.best[ride.id] = Math.max(best, score);
@@ -161,7 +175,7 @@ export function createRideRuntime(ctx, fun) {
   }
   $('rideResult')?.addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
-    if (a === 'again') start();
+    if (a === 'again') go();
     if (a === 'leave') leave();
     if (a === 'post') post();
   });
@@ -183,7 +197,7 @@ export function createRideRuntime(ctx, fun) {
     if (e.code === 'KeyN' && DIRECTOR && !e.repeat) { st.autopilot = !st.autopilot; st.run = null; ctx.toast(st.ride.name, st.autopilot ? 'Autopilot on (this run can\'t be posted).' : 'Autopilot off.', 2); e.stopImmediatePropagation(); return; }
     const b = KEYS[e.code];
     if (b) { st.down |= b; if (!e.repeat) st.latch |= b; }
-    if (!e.repeat && b === BTN.A && (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8))) { st.latch = 0; start(); }
+    if (!e.repeat && b === BTN.A && (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8))) { st.latch = 0; go(); }
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);
@@ -197,7 +211,7 @@ export function createRideRuntime(ctx, fun) {
     touch = { x: e.clientX, y: e.clientY, dir: 0 };
     st.down |= BTN.A;
     st.latch |= BTN.A;
-    if (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8)) { st.latch = 0; start(); }
+    if (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8)) { st.latch = 0; go(); }
   });
   addEventListener('pointermove', (e) => {
     if (!st.active || !touch || touch.dir) return;
@@ -244,6 +258,8 @@ export function createRideRuntime(ctx, fun) {
     }
     // how far into the next fixed step this frame is, so a ride can draw between steps
     st.mod.update(dt, now / 1000, st.s, st.phase, st.phase === 'play' ? Math.min(1, st.acc / STEP) : 1);
+    if (st.phase === 'play') party.tell(st.mod.pack?.(st.s, 'play'));
+    party.draw(st.phase === 'opening' ? 'play' : st.phase);
     setTop();
     ctx.renderPass.scene = st.mod.scene;
     ctx.renderPass.camera = st.mod.camera;
@@ -252,8 +268,15 @@ export function createRideRuntime(ctx, fun) {
     ctx.composer.render();
   }
 
+  // an invite to a ride (?join=<id>&ride=<ride>): straight to it once the game has started
+  const invited = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ride');
+  if (invited && party.takes(invited)) {
+    const wait = setInterval(() => { if (!ctx.isStarted() || st.active || fun.busy?.()) return; clearInterval(wait); enter(invited); }, 600);
+  }
+
   return {
     get active() { return st.active; },
+    party,
     enter,
     runOf: (id) => runs[id] || null,
   };

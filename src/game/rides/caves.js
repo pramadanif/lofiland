@@ -5,6 +5,7 @@
 // board, string lights down the tunnel, and a swirling portal at its end.
 // While Lofi is in a tunnel the camera is kept in it too, so the rock never
 // gets between them.
+import { kartShop } from './yeti-kart/kart.js';
 import { RIDES, ICON_PAL, rideById } from './registry.js';
 import { bakeStatic, freeze } from '../fun/util.js';
 import { fishMesh } from './walrus/art.js';
@@ -255,9 +256,8 @@ export function createCaves(ctx, fun, pass) {
       surferTops.push({ top, board, sparks });
     } else if (ride.id === 'yeti-kart') {
       // over Yeti Kart, a real kart. No Mystic Yeti races, so the closest is #2086, dressed like a driver already
-      // (the 80s snow suit for overalls, Lofi snow goggles, headphones for a headset), at the wheel of the ride's red
-      // kart (src/game/rides/yeti-kart/ride.js) with more to it: bumpers, side pods, a roll hoop, the number 1, a
-      // wing, boost flames; revving on a chequered podium under a waving flag
+      // (the 80s snow suit for overalls, Lofi snow goggles, headphones for a headset), at the wheel of the very kart
+      // you drive in there (src/game/rides/yeti-kart/kart.js), revving on a chequered podium under a waving flag
       const top = new THREE.Group();
       top.userData.dynamic = true;
       top.position.set(0, 7.85, 0.35);
@@ -270,111 +270,37 @@ export function createCaves(ctx, fun, pass) {
         return ct.tex;
       };
       const padSide = flat(0x2a3344);
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.22, 3.9), [padSide, padSide, new THREE.MeshStandardMaterial({ map: checker(8), roughness: 0.7 }), padSide, padSide, padSide]);
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.22, 4.5), [padSide, padSide, new THREE.MeshStandardMaterial({ map: checker(9), roughness: 0.7 }), padSide, padSide, padSide]);
       pad.position.y = -0.11;
       top.add(pad);
 
-      const kart = new THREE.Group();
-      kart.position.y = 0.02;
+      const built = kartShop(THREE)('#e0283a', 1), kart = built.g;
+      kart.position.set(0.1, 0.02, -0.1);
       kart.rotation.y = -0.62; // nose out toward the path
-      kart.scale.setScalar(1.55);
+      kart.scale.setScalar(1.32);
+      built.flame.visible = true;
       top.add(kart);
-      const RED = 0xe0283a, RED2 = 0xb81e2e, INK = 0x1b2336, STEEL = flat(0x9aa4b8, { metalness: 0.5, roughness: 0.3 });
-      const kbox = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'number' ? flat(m, { roughness: 0.5 }) : m); b.position.set(x, y, z); kart.add(b); return b; };
-      kbox(1.25, 0.1, 2.5, INK, 0, 0.3, 0.1); // floor pan
-      kbox(1.0, 0.38, 1.9, RED, 0, 0.55, 0.05); // tub
-      kbox(0.22, 0.39, 1.92, 0xffffff, 0, 0.555, 0.05); // racing stripe
-      kbox(0.8, 0.26, 0.7, RED, 0, 0.48, 1.25); // nose
-      kbox(0.6, 0.18, 0.25, 0xffffff, 0, 0.46, 1.66); // nose tip
-      for (const sd of [-1, 1]) {
-        kbox(0.28, 0.3, 1.0, RED2, sd * 0.62, 0.5, -0.1); // side pod
-        kbox(0.29, 0.12, 0.05, 0x2ad0c0, sd * 0.62, 0.55, 0.41); // its air intake, in the suit's teal
-      }
-      kbox(1.5, 0.1, 0.12, STEEL, 0, 0.33, 1.86); // bumpers
-      kbox(1.4, 0.1, 0.12, STEEL, 0, 0.33, -1.25);
-      kbox(0.7, 0.55, 0.16, INK, 0, 0.92, -0.62); // seat back
-      const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 6, 12, Math.PI), STEEL); // roll hoop over his shoulders
-      hoop.position.set(0, 0.95, -0.74);
-      kart.add(hoop);
-      for (const sd of [-1, 1]) kbox(0.06, 0.42, 0.06, INK, sd * 0.45, 0.98, -1.12); // wing struts
-      kbox(1.6, 0.08, 0.42, RED, 0, 1.22, -1.16); // wing
-      for (const sd of [-1, 1]) kbox(0.05, 0.3, 0.5, 0xffffff, sd * 0.8, 1.2, -1.16);
-      for (const x of [-0.2, 0.2]) kbox(0.2, 0.1, 0.03, lit(0xfff4c0, 2), x, 0.46, 1.79); // headlights
-      // the number 1, on the nose and both pods
-      const num = canvasTex(THREE, 128, 128);
-      num.g.fillStyle = '#ffffff'; num.g.beginPath(); num.g.arc(64, 64, 60, 0, Math.PI * 2); num.g.fill();
-      num.g.fillStyle = '#1b2336'; num.g.font = `900 96px ${FONT}`; num.g.textAlign = 'center'; num.g.textBaseline = 'middle'; num.g.fillText('1', 64, 70);
-      const numM = new THREE.MeshBasicMaterial({ map: num.tex, transparent: true });
-      const roundel = (size, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), numM); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); kart.add(m); };
-      roundel(0.36, 0, 0.615, 1.2, -Math.PI / 2, 0);
-      roundel(0.26, 0.767, 0.5, -0.1, 0, Math.PI / 2);
-      roundel(0.26, -0.767, 0.5, -0.1, 0, -Math.PI / 2);
-      // the steering wheel on its column, with a spoke so you can see it turn
-      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 6), STEEL);
-      column.rotation.x = 0.9;
-      column.position.set(0, 0.82, 0.32);
-      kart.add(column);
-      const sw = new THREE.Group();
-      sw.position.set(0, 0.97, 0.16);
-      sw.rotation.x = -0.9;
-      const swheel = new THREE.Group();
-      swheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 14), flat(INK)), new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.03), flat(INK)));
-      sw.add(swheel);
-      kart.add(sw);
-      // the exhausts, and their boost flames
-      const flames = [];
-      for (const x of [-0.25, 0.25]) {
-        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.4, 8), STEEL);
-        pipe.rotation.x = Math.PI / 2;
-        pipe.position.set(x, 0.52, -1.38);
-        kart.add(pipe);
-        for (const [r, h, c, k] of [[0.11, 0.6, 0x3aa8ff, 1.6], [0.06, 0.36, 0xd8f6ff, 2.2]]) {
-          const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), lit(c, k, { transparent: true, opacity: 0.85, depthWrite: false }));
-          f.geometry.translate(0, h / 2, 0);
-          f.rotation.x = -Math.PI / 2;
-          f.position.set(x, 0.52, -1.58);
-          kart.add(f);
-          flames.push(f);
-        }
-      }
-      // fat tyres with gold rims, the front ones on pivots to steer
-      const tyreM = flat(0x141418), rimM = flat(0xffd25a, { metalness: 0.4, roughness: 0.35 });
-      const spinning = [], steer = [];
-      for (const [x, z, r, w, front] of [[-0.74, 1.05, 0.27, 0.26, 1], [0.74, 1.05, 0.27, 0.26, 1], [-0.76, -0.85, 0.33, 0.34, 0], [0.76, -0.85, 0.33, 0.34, 0]]) {
-        const pivot = new THREE.Group();
-        pivot.position.set(x, r, z);
-        const wheel = new THREE.Group();
-        const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 12), tyreM);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w + 0.02, 6), rimM);
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(r * 1.3, w + 0.04, 0.07), flat(INK));
-        for (const m of [tyre, rim, spoke]) m.rotation.z = Math.PI / 2;
-        wheel.add(tyre, rim, spoke);
-        pivot.add(wheel);
-        kart.add(pivot);
-        spinning.push({ wheel, rate: front ? 6 : 14 });
-        if (front) steer.push(pivot);
-      }
       // the driver
       let driver = null;
       ctx.loadGLB('lofi.glb').then((g) => {
         const l = g.scene.clone(true);
         dressFigure(THREE, l, lookOf({ name: 'Mystic Yeti #2086', traits: { Fur: 'White', 'Face Pads': 'Pink', 'Head Gear': 'Headphones', Eyes: 'Lofi Snow Goggles', Mouth: 'Blue Smirk', Accessories: 'Vintage 80s Snow Suit' } }), 'kart');
-        l.scale.setScalar(0.64);
+        l.scale.setScalar(0.76);
         l.position.set(0, 0.42, -0.4);
-        kart.add(l);
+        built.body.add(l);
         driver = l;
       }).catch(() => {});
       // the chequered flag on a pole at the podium's corner
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.6, 6), STEEL);
-      pole.position.set(1.75, 1.3, 0.55);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.6, 6), flat(0x9aa4b8, { metalness: 0.5, roughness: 0.3 }));
+      pole.position.set(2, 1.3, -1.9);
       top.add(pole);
       const flagGeo = new THREE.PlaneGeometry(1.0, 0.66, 10, 1);
       flagGeo.translate(0.5, 0, 0);
       const flag = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: checker(6), side: THREE.DoubleSide, roughness: 0.8 }));
-      flag.position.set(1.75, 2.26, 0.55);
+      flag.position.set(2, 2.26, -1.9);
       flag.rotation.y = Math.PI * 0.75;
       top.add(flag);
-      kartTops.push({ kart, flames, spinning, steer, swheel, flag, flagX: Float32Array.from({ length: flagGeo.attributes.position.count }, (_, i) => flagGeo.attributes.position.getX(i)), get driver() { return driver; } });
+      kartTops.push({ kart, built, flag, flagX: Float32Array.from({ length: flagGeo.attributes.position.count }, (_, i) => flagGeo.attributes.position.getX(i)), get driver() { return driver; } });
     } else if (ride.id === 'mystic-dungeon' || ride.id === 'jeet-escape' || ride.id === 'cave-tycoon') {
       // over three more caves, a Mystic Yeti that fits the ride, dressed from its own traits (src/game/fun/look.js):
       //   Mystic Dungeon: the one-of-one Mummy Yeti #4197, on a stone dais between torches, by a treasure chest
@@ -732,11 +658,10 @@ export function createCaves(ctx, fun, pass) {
         const rev = 0.5 + 0.5 * Math.sin(t * 1.3);
         w.kart.position.y = 0.02 + Math.abs(Math.sin(t * 22)) * 0.012 * (1 + rev);
         w.kart.rotation.z = Math.sin(t * 19) * 0.006 * (1 + rev);
-        w.spinning.forEach((s) => { s.wheel.rotation.x = t * s.rate * (0.6 + rev); });
+        w.built.wheels.forEach((s, i) => { s.rotation.x = t * (i < 2 ? 6 : 14); });
         const a = Math.sin(t * 0.7) * 0.32;
-        w.steer.forEach((p) => { p.rotation.y = a; });
-        w.swheel.rotation.z = -a * 2.2;
-        w.flames.forEach((f, i) => { f.scale.set(1, 0.4 + rev * 0.9 + Math.sin(t * 31 + i) * 0.15, 1); });
+        w.built.steer.forEach((p) => { p.rotation.y = a; });
+        w.built.flame.children.forEach((f, i) => { f.scale.set(1, 1, 0.4 + rev * 0.7 + Math.sin(t * 31 + i) * 0.15); });
         if (w.driver) w.driver.rotation.z = -a * 0.25; // leaning into the turn
         const pos = w.flag.geometry.attributes.position;
         for (let i = 0; i < pos.count; i++) { const x = w.flagX[i]; pos.setZ(i, Math.sin(x * 5 - t * 6) * 0.09 * x); }

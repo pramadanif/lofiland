@@ -16,8 +16,8 @@ export const ICON_PAL = {
 export const RIDES = [
   {
     id: 'yeti-kart', shot: '/rides/yeti-kart.jpg', name: 'YETI KART', title: 'Yeti Kart', tagline: 'Drift, boost, throw snowballs!', color: '#e0283a', accent: '#ffd25a',
-    desc: 'High-speed kart racing round the Glacier Raceway with Lofi and five Mystic Yetis. Three laps, drift boosts and ice boost pads, and every finishing time is replay-checked before it goes on Sui.',
-    tags: ['Racing', '3 laps', '5 rivals'], open: true,
+    desc: 'High-speed kart racing round the Glacier Raceway with Lofi and five Mystic Yetis. Three laps, drift boosts and ice boost pads. Send a friend the link and up to six of you start on the same light. Every finishing time is replay-checked before it goes on Sui.',
+    tags: ['Racing', '3 laps', 'Race friends'], open: true,
     icon: [
       '........nnnnnn..........',
       '.......nwwwwwwn.........',
@@ -62,8 +62,8 @@ export const RIDES = [
   },
   {
     id: 'walrus-fishing', shot: '/rides/walrus-fishing.jpg', name: 'WALRUS FISHING', title: 'Walrus Fishing', tagline: 'Chill (but chaotic) fishing with your buddy.', color: '#1fa8a0', accent: '#ffd25a',
-    desc: 'Row out on a frozen grotto with the Walrus, cast, and reel in the rare ones before the line snaps. Fill the Fishdex, upgrade your boat, and enter the weekly heaviest-catch tournament.',
-    tags: ['Simulation', 'Casual', 'Fishdex'], open: true,
+    desc: 'Row out on a frozen grotto with the Walrus, cast, and reel in the rare ones before the line snaps. Fill the Fishdex, or bring up to three friends: each rows up in a boat of their own, with a Walrus of their own.',
+    tags: ['Casual', 'Fishdex', 'Fish with friends'], open: true,
     icon: [
       '..............ng.......',
       '..............ng.......',

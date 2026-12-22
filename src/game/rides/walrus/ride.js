@@ -3,8 +3,11 @@
 // ice floes drifting, snow falling through the light. Lofi and the Walrus
 // sit in a little wooden boat; Lofi casts, the Walrus comments. The rules
 // are in fishing.js; this draws them and runs the HUD.
+// Friends fishing at the same time (../party.js) are out on the lake too:
+// a boat each, with a Walrus of their own, casting and landing live.
 import game, { FISH, RARITY, SESSION } from './fishing.js';
 import { fishCanvas, fishMesh, drawWalrusFace } from './art.js';
+import { mateYeti, mateColor, mateTag } from '../party.js';
 
 export { game };
 
@@ -29,7 +32,7 @@ const SAY = {
 const say = (k) => { const a = SAY[k]; return a[Math.floor(Math.random() * a.length)]; };
 const kg = (g) => (g >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g} g`);
 
-export function mount(ctx, { el, sfx }) {
+export function mount(ctx, { el, sfx, party }) {
   const { THREE } = ctx;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x071c2a);
@@ -176,9 +179,10 @@ export function mount(ctx, { el, sfx }) {
   boat.add(bucket);
   // the camera looks at the boat from the front quarter, so you see both faces and the lake beyond
   const lofiAt = new THREE.Vector3(-0.5, 0.62, 0.7), walrusAt = new THREE.Vector3(0.55, 0.68, -0.75), WALRUS_YAW = -1.15;
-  let lofi = null, walrus = null;
+  let lofi = null, walrus = null, walrusFor = null; // (walrusFor: a Walrus for each friend's boat)
   ctx.loadGLB('lofi.glb').then((g) => { lofi = g.scene.clone(true); lofi.scale.setScalar(0.82); lofi.position.copy(lofiAt); boat.add(lofi); ctx.dressLofi?.(lofi); }).catch(() => {});
-  ctx.loadGLB('walrus.glb').then((g) => { walrus = g.scene; walrus.position.copy(walrusAt); walrus.rotation.y = WALRUS_YAW; boat.add(walrus); }).catch(() => {});
+  walrusFor = ctx.loadGLB('walrus.glb').then((g) => g.scene);
+  walrusFor.then((w) => { walrus = w.clone(true); walrus.position.copy(walrusAt); walrus.rotation.y = WALRUS_YAW; boat.add(walrus); }).catch(() => {});
   // the rod, from Lofi's paws up and out over the bow
   const rod = new THREE.Group();
   rod.position.set(-0.35, 1.55, 1.05);
@@ -192,6 +196,8 @@ export function mount(ctx, { el, sfx }) {
   rod.add(reel);
   const tipLocal = new THREE.Vector3(0, 3.2, 0);
   rod.rotation.x = 0.55;
+  rod.name = 'rod';
+  const bareBoat = boat.clone(true); // the boat before anyone is aboard: friends row up in copies of it
   // the line and the bobber
   const LINE_N = 24;
   const lineGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(LINE_N * 3), 3));
@@ -218,6 +224,85 @@ export function mount(ctx, { el, sfx }) {
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x020a12, transparent: true, opacity: 0 }));
   shadow.scale.set(1.6, 1, 0.7);
   scene.add(shadow);
+
+  // ------------------------------------------------ friends on the lake, a boat and a Walrus each
+  // each tells the others [phase, charge, distance, reeled in, tension, where the line went in, score, catches, last fish, grams]
+  const PHASES = ['aim', 'charge', 'fly', 'wait', 'bite', 'reel', 'catch', 'snap'];
+  const SPOTS = [[8.6, 3.4, 0.2], [-5.2, 15, -0.2], [12.5, 15.5, 0.12]]; // x, z, heading: in view, clear of your own line
+  const friends = new Map();
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3();
+  const rowUp = (m, spot) => {
+    const at = new THREE.Group(), b = bareBoat.clone(true), paint = flat(mateColor(THREE, m).getHex());
+    at.rotation.y = SPOTS[spot][2];
+    b.traverse((o) => { if (o.isMesh && o.material === trim) o.material = paint; }); // the trim in their colour
+    const yeti = mateYeti(ctx, m), tag = mateTag(ctx, m, 2.4);
+    yeti.scale.setScalar(0.82);
+    yeti.position.copy(lofiAt);
+    tag.position.set(0, 3.7, 0);
+    b.add(yeti);
+    const f = { at, b, yeti, spot, rod: b.getObjectByName('rod'), n: 0, d: null, ph: 'aim', since: 0, in: 0, tight: 0, row: 0, walrus: null, fish: null, wob: spot * 2.1 };
+    walrusFor.then((w) => { f.walrus = w.clone(true); f.walrus.position.copy(walrusAt); f.walrus.rotation.y = WALRUS_YAW; b.add(f.walrus); }).catch(() => {});
+    f.geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12 * 3), 3));
+    f.line = new THREE.Line(f.geo, line.material);
+    f.line.frustumCulled = false;
+    f.bob = bobber.clone(true);
+    at.add(b, tag, f.line, f.bob);
+    scene.add(at);
+    return f;
+  };
+  const updateFriends = (dt, t) => {
+    for (const [id, f] of friends) if (!party.mates.has(id)) { scene.remove(f.at); friends.delete(id); }
+    for (const [id, m] of party.mates) {
+      let f = friends.get(id);
+      if (!f) {
+        const taken = new Set([...friends.values()].map((x) => x.spot)), spot = SPOTS.findIndex((_, k) => !taken.has(k));
+        if (spot < 0) continue;
+        f = rowUp(m, spot);
+        friends.set(id, f);
+      }
+      if (m.d && m.n !== f.n) {
+        const ph = PHASES[m.d[0]] || 'aim';
+        if (ph !== f.ph) { f.ph = ph; f.since = 0; if (ph === 'reel') f.in = m.d[3]; }
+        f.n = m.n; f.d = m.d;
+        if (ph === 'catch' && !f.fish && FISH[m.d[8]]) { f.fish = fishMesh(THREE, FISH[m.d[8]], Math.min(2.2, 0.55 + Math.sqrt(m.d[9] / 1000) * 0.35)); f.at.add(f.fish); }
+      }
+      f.since += dt;
+      const ph = m.st === 'play' && f.d ? f.ph : 'aim', d = f.d || [0, 0, 10, 0, 0, 0], ease = 1 - Math.exp(-dt * 8);
+      if (ph !== 'catch' && f.fish) { f.at.remove(f.fish); f.fish.geometry.dispose(); f.fish = null; }
+      // they row in from the dark the first time
+      f.row = Math.min(1, f.row + dt / 2.6);
+      const out = (1 - f.row) ** 3 * 14, [sx, sz] = SPOTS[f.spot];
+      f.at.position.set(sx + Math.sign(sx) * out, 0, sz + out * 0.4);
+      f.b.position.y = Math.sin(t * 1.1 + f.wob) * 0.06;
+      f.b.rotation.z = Math.sin(t * 0.9 + f.wob) * 0.03;
+      f.in += (d[3] - f.in) * ease;
+      f.tight += ((ph === 'reel' ? d[4] : 0) - f.tight) * ease;
+      const lean = ph === 'charge' ? 0.15 - d[1] * 0.5 : ph === 'reel' ? 0.75 + f.tight * 0.25 : ph === 'fly' ? 1 : 0.55;
+      f.rod.rotation.x += (lean - f.rod.rotation.x) * Math.min(1, dt * 10);
+      const joy = ph === 'catch' ? 1 : 0;
+      f.yeti.position.y = lofiAt.y + joy * Math.abs(Math.sin(t * 9)) * 0.1;
+      f.yeti.userData.tick(t);
+      if (f.walrus) { f.walrus.rotation.y = WALRUS_YAW + Math.sin(t * 0.6 + f.wob) * 0.08 + joy * Math.sin(t * 12) * 0.12; f.walrus.position.y = walrusAt.y + joy * Math.abs(Math.sin(t * 10)) * 0.08; }
+      // the line, in the frame of their spot on the lake
+      f.rod.updateWorldMatrix(true, false);
+      const from = f.at.worldToLocal(vA.copy(tipLocal).applyMatrix4(f.rod.matrixWorld)), to = vB;
+      if (ph === 'aim' || ph === 'charge' || ph === 'snap') to.set(from.x, from.y - 1.15, from.z);
+      else if (ph === 'fly') { const k = Math.min(1, f.since / 0.6); to.set(from.x + (d[5] - from.x) * k, from.y * (1 - k) + Math.sin(k * Math.PI) * (2 + d[2] * 0.35), from.z + (3 + d[2] - from.z) * k); }
+      else if (ph === 'reel' || ph === 'catch') to.set(d[5] * (1 - f.in) + Math.sin(t * 3) * 0.4, -0.12, (3 + d[2]) * (1 - f.in) + 3 * f.in);
+      else to.set(d[5], Math.sin(t * 2.4) * 0.04 - (ph === 'bite' ? 0.22 : 0), 3 + d[2]);
+      f.bob.visible = f.line.visible = ph !== 'catch';
+      f.bob.position.copy(to);
+      const sag = (1 - (ph === 'reel' ? f.tight : ph === 'wait' || ph === 'bite' ? 0.15 : 1)) * Math.min(3, from.distanceTo(to) * 0.18), arr = f.geo.attributes.position.array;
+      for (let i = 0; i < 12; i++) { const k = i / 11; arr[i * 3] = from.x + (to.x - from.x) * k; arr[i * 3 + 1] = from.y + (to.y - from.y) * k - Math.sin(k * Math.PI) * sag; arr[i * 3 + 2] = from.z + (to.z - from.z) * k; }
+      f.geo.attributes.position.needsUpdate = true;
+      // the catch leaps out and hangs over the boat
+      if (f.fish) {
+        const k = Math.min(1, f.since / 0.8);
+        f.fish.position.set(-0.2 * k, 3 * k + Math.sin(k * Math.PI) * 2.2, 4 - 3.2 * k);
+        f.fish.rotation.y = Math.PI / 2 + t * 1.4 * k;
+      }
+    }
+  };
   // the fish that leaps out on a catch
   let leaper = null, leapT = 0;
   // snow drifting down the shaft of light, and specks of glow over the water
@@ -402,6 +487,20 @@ export function mount(ctx, { el, sfx }) {
       speak('Three minutes. Make them count!');
     },
     event,
+    // for the others on the lake: at every turn of the fishing, and a few times a second while a line is moving
+    pack(s, phase) {
+      const p = phase === 'play' ? s.phase : 'aim', c = s.catches.at(-1);
+      return {
+        every: p === 'reel' || p === 'charge' ? 250 : 3000, key: `${p}${s.catches.length}${phase}`,
+        d: [PHASES.indexOf(p), s.charge, s.distance, p === 'catch' ? 1 : s.progress, s.tension, bobX, s.score, s.catches.length, c ? FISH.findIndex((f) => f.id === c.id) : -1, c ? c.grams : 0],
+      };
+    },
+    standings(s, phase) {
+      const run = [...party.mates].filter(([, m]) => m.d).map(([id, m]) => ({ id, score: m.d[6], n: m.d[7] }));
+      if (!run.length || phase === 'intro') return null;
+      run.push({ id: null, score: s.score, n: s.catches.length });
+      return run.sort((a, b) => b.score - a.score).map((r) => ({ id: r.id, text: `${r.score} · ${r.n} fish` }));
+    },
     summary(s) {
       const best = s.catches.reduce((b, c) => (c.points > (b?.points || 0) ? c : b), null);
       const bf = best && FISH.find((f) => f.id === best.id);
@@ -428,6 +527,7 @@ export function mount(ctx, { el, sfx }) {
       if (walrus) { walrus.rotation.y = WALRUS_YAW + Math.sin(t * 0.6) * 0.08 + (p === 'catch' ? Math.sin(t * 12) * 0.12 : 0); walrus.position.y = walrusAt.y + (p === 'catch' ? Math.abs(Math.sin(t * 10)) * 0.08 : 0); }
       if (lofi) lofi.position.y = lofiAt.y + (p === 'catch' ? Math.abs(Math.sin(t * 9)) * 0.1 : 0);
       updateLine(s, phase, t);
+      updateFriends(dt, t);
       shake = Math.max(0, shake - dt);
       const sh = shake * 0.08 + (p === 'reel' ? s.tension * s.tension * 0.03 : 0);
       camera.position.set(camPos.x + (Math.random() - 0.5) * sh, camPos.y + boat.position.y * 0.6 + (Math.random() - 0.5) * sh, camPos.z);
