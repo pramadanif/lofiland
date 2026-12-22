@@ -3,14 +3,14 @@ import './globals.css';
 
 // where the game is served, so link previews (opengraph-image, twitter-image) get absolute URLs
 const site = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
-const description = 'Free to play: Lofi the Yeti\'s voxel theme park on Sui. 15 rides and games, played together; your Mystic Yeti, worn by Lofi; and every light stands for clean water.';
+const description = 'A fan-made voxel theme park on Sui, free to play, built for CLAY Hackathon III. 15 rides and games, played together; your Mystic Yeti, worn by Lofi; and every light stands for clean water.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: 'Lofiland · Lofi the Yeti\'s theme park on Sui',
+  title: 'Lofiland · a fan-made theme park on Sui',
   description,
   openGraph: { title: 'Lofiland · free to play on Sui', description, type: 'website', siteName: 'Lofiland' },
-  twitter: { card: 'summary_large_image', title: 'Lofiland · free to play on Sui', description, creator: '@lofitheyeti' },
+  twitter: { card: 'summary_large_image', title: 'Lofiland · free to play on Sui', description },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
