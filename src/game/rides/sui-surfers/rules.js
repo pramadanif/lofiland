@@ -1,14 +1,20 @@
-// SUI Surfers, the rules: a three-minute board run down the snowy railway
-// to the village at the end of the line. Lofi rides on his own and keeps
-// speeding up; LEFT / RIGHT switch between the three tracks, UP (or A)
-// jumps, DOWN ducks (and slams back down in the air). Parked trains block a
-// track, but a ramp up the back of one puts him on the roofs, where he can
-// hop from train to train; steam trains roll in head-on along a track;
-// low barriers are jumped, high ones ducked, fallen pines and crevasses
+// SUI Surfers, the rules: a three-minute run down the snowy railway to the
+// village at the end of the line, with the Walrus, the line's conductor, on
+// Lofi's heels. Lofi runs on his own and keeps speeding up; LEFT / RIGHT
+// switch between the three tracks, UP jumps, DOWN rolls (and slams back down
+// in the air), A steps onto a hoverboard. Parked trains block a track, but a
+// ramp up the back of one puts him on the roofs; steam trains roll in
+// head-on; low barriers are jumped, high ones rolled under, fallen pines
 // cross every track. They come in fair patterns spaced by the speed he'll
-// have when he gets there; kickers launch big air, rails grind, Sui drops
-// are the points, a magnet pulls them in and a golden board shields one hit
-// and doubles them. Three hearts; reach the village for a bonus per heart.
+// have when he gets there.
+//
+// Pick-ups: Sui drops; a magnet; super sneakers (jump right onto a train); a
+// jetpack over it all, with a trail of drops of its own; double score; a
+// spare hoverboard (it takes one crash for him); mystery boxes; and the four
+// letters of LOFI. Each run has three missions, and each one done adds one to
+// the score multiplier. Clipping something from the side is a stumble: the
+// conductor closes in, and a second stumble while he's close costs a heart,
+// as does running head-on into anything. Three hearts.
 //
 // It's the same kind of pure machine as an arcade cabinet (src/game/arcade/
 // kit.js: create / step / over / score), so the score server replays the
@@ -42,9 +48,18 @@ const HALF = 0.4; // Lofi's half length along the track
 const LAT = 1.25, LAT_RAIL = 0.65; // lateral overlap: a lane obstacle vs Lofi, a thin rail vs Lofi
 
 // points
-export const DROP_PTS = 5, HEART_BONUS = 500, GRIND_PTS = 2, LONG_GRIND = 40, LONG_GRIND_BONUS = 25;
+export const DROP_PTS = 5, HEART_BONUS = 500, WORD = 'LOFI', WORD_BONUS = 1000, GRIND_PTS = 2, LONG_GRIND = 40, LONG_GRIND_BONUS = 25;
 export const BIG_AIR = 45, HUGE_AIR = 70, BIG_AIR_BONUS = 25, HUGE_AIR_BONUS = 60;
-export const MAGNET_T = 600, GOLD_T = 480;
+export const MAGNET_T = 720, SNEAK_T = 720, X2_T = 900, BOARD_T = 900, JET_T = 420; // steps each one lasts
+export const JET_Y = 9.5, SNEAK_VY = 0.244; // how high the jetpack flies; a sneaker jump clears a train's roof
+export const BOARDS = 2, GUARD_T = 330; // hoverboards to start with; how long the conductor stays close after a stumble
+const BOX_MAX = 100, POWER_GAP = 190; // the most drops in a mystery box; no two pick-up stretches closer than this
+export const MISSIONS = [ // three of these a run (one from each row): [what is counted, how many, what it says]
+  [['drops', 80, 'Collect 80 Sui drops'], ['drops', 120, 'Collect 120 Sui drops'], ['powers', 4, 'Grab 4 power-ups']],
+  [['jumps', 20, 'Jump 20 times'], ['rolls', 12, 'Roll 12 times'], ['lanes', 45, 'Switch tracks 45 times']],
+  [['roof', 160, 'Run 160 m on train roofs'], ['grinds', 2, 'Grind 2 rails'], ['clean', 900, 'Run 900 m without a stumble']],
+];
+export const MULT_MAX = (1 + MISSIONS.length) * 2; // every mission done, and double score on
 const DROP_DZ = 2.0; // no two drops closer than this along the track (any lanes): it bounds the drop total
 const AHEAD = 175; // how far ahead the canyon is laid out (the fog hides the edge)
 const DEAD_T = 80, FIN_T = 100; // steps of crash / glide into the village after the run
@@ -53,21 +68,16 @@ const DEAD_T = 80, FIN_T = 100; // steps of crash / glide into the village after
 const AIR_MAX = (() => { let y = RAMP_H, vy = RAMP_VY, n = 0; while (y > 0) { vy -= G; y += vy; n++; } return n + 1; })();
 
 export const MAX_TICKS = SESSION + 120; // the run, the finish glide (100) and a margin
-// The most a perfect run can score, a true upper bound:
-// - distance: the score counts metres only while alive and before the finish, so <= D_END;
-// - drops: every drop is at least DROP_DZ further down the track than the one before
-//   (enforced in addDrop), none are collected past the village (z <= D_END + 1.2 reach),
-//   so at most floor((D_END + 1.2) / DROP_DZ) + 1 of them, each worth at most 2x (golden board);
-// - tricks: grinds and airs never overlap in time and each pays for its own steps: a grind
-//   of k steps pays 2k (+25 if k >= 40), so <= 2 + 25/40 per step; an air of k >= 45 steps
-//   pays k + 25 (k + 60 if k >= 70), so <= 1 + 60/70 per step. Every step of the session
-//   at the larger rate (2.625) is a bound;
-// - the finish bonus: at most 3 hearts.
+// The most a perfect run can score, an upper bound (the replay is the real check). Everything but the heart and
+// word bonuses is multiplied, by MULT_MAX at the most:
+// - distance: counted only while alive and before the finish, so <= D_END;
+// - drops: along the ground every drop is at least DROP_DZ past the one before it (addDrop), and so are the ones in
+//   the air (addAir), so at most N of each; a mystery box holds BOX_MAX at the most, and they are POWER_GAP apart;
+// - tricks: grinds and airs never overlap and each pays for its own steps: a grind of k steps pays 2k (+25 if
+//   k >= 40), an air of k >= 45 steps pays k + 25 (k + 60 if k >= 70).
 const TRICK_RATE = Math.max(GRIND_PTS + LONG_GRIND_BONUS / LONG_GRIND, 1 + BIG_AIR_BONUS / BIG_AIR, 1 + HUGE_AIR_BONUS / HUGE_AIR);
-export const MAX_SCORE = Math.floor(D_END)
-  + (Math.floor((D_END + 1.2) / DROP_DZ) + 1) * 2 * DROP_PTS
-  + Math.ceil(TRICK_RATE * MAX_TICKS)
-  + 3 * HEART_BONUS;
+const N_DROPS = Math.floor((D_END + 1.2) / DROP_DZ) + 1, N_BOXES = Math.floor(D_END / POWER_GAP) + 1;
+export const MAX_SCORE = Math.ceil(MULT_MAX * (D_END + (2 * N_DROPS + N_BOXES * BOX_MAX) * DROP_PTS + TRICK_RATE * MAX_TICKS)) + WORD_BONUS + 3 * HEART_BONUS;
 export { AIR_MAX };
 
 // ------------------------------------------------ laying out the canyon
@@ -78,13 +88,19 @@ const pickInt = (s, n) => Math.floor(s.rnd() * n);
 
 function addObs(s, t, lane, z0, len, h = 0, vz = 0) {
   const o = { id: s.nextId++, t, lane, x: lane < 0 ? 0 : laneX(lane), z0, z1: z0 + len, h, hit: 0, broke: 0, side: 0, vz, wake: vz ? z0 - WAKE : 0 };
-  s.obs.push(o);
+  // nothing stands where a jetpack is about to set Lofi down
+  if (!(o.z0 < s.clearB && o.z1 + (vz ? WAKE : 0) > s.clearA)) s.obs.push(o);
   return o;
 }
 function addDrop(s, lane, z, y) {
   if (z < s.lastDropZ + DROP_DZ || z > D_END - 4) return;
   s.lastDropZ = z;
   s.items.push({ id: s.nextId++, k: 'drop', lane, x: laneX(lane), z, y, got: 0 });
+}
+function addAir(s, lane, z) { // a drop up where the jetpack flies
+  if (z < s.lastAirZ + DROP_DZ || z > D_END - 4) return;
+  s.lastAirZ = z;
+  s.items.push({ id: s.nextId++, k: 'drop', lane, x: laneX(lane), z, y: JET_Y + 0.9, got: 0 });
 }
 function addPower(s, k, lane, z) {
   s.items.push({ id: s.nextId++, k, lane, x: laneX(lane), z, y: 1.0, got: 0 });
@@ -117,13 +133,20 @@ function parked(s, lane, z0, n, ramp) {
 // one stretch of canyon from s.genZ; returns where it ends and the steps of room it needs after
 function pattern(s) {
   const z0 = s.genZ, v = vAt(z0), prog = Math.min(1, z0 / D_END);
-  // a power-up on its own clear stretch every few hundred metres
+  // a pick-up on its own clear stretch every few hundred metres, and the next letter of LOFI now and then
   if (z0 >= s.nextPower) {
-    s.nextPower = z0 + 520 + s.rnd() * 420;
-    const lane = pickInt(s, 3);
+    s.nextPower = z0 + POWER_GAP + s.rnd() * 150;
+    const lane = pickInt(s, 3), k = s.bag.length ? s.bag.splice(pickInt(s, s.bag.length), 1)[0] : 'magnet';
+    if (!s.bag.length) s.bag = ['magnet', 'sneakers', 'jet', 'x2', 'box', 'board']; // each comes round before any repeats
     dropLine(s, lane, z0, z0 + 12);
-    addPower(s, s.rnd() < 0.5 ? 'magnet' : 'gold', lane, z0 + 16);
+    addPower(s, k === 'jet' && z0 > D_END - 420 ? 'x2' : k, lane, z0 + 16); // too close to the village to fly
     return [z0 + 18, 30];
+  }
+  if (z0 >= s.nextLetter && s.letters < WORD.length) {
+    s.nextLetter = z0 + 380 + s.rnd() * 120; // missed it? the same one comes round again
+    const lane = pickInt(s, 3);
+    addPower(s, 'letter', lane, z0 + 8);
+    return [z0 + 10, 26];
   }
   const w = [
     3, // blocks
@@ -256,11 +279,11 @@ function event(s, e) {
   s.events++;
 }
 function trick(s, name, pts) {
-  s.trickPts += pts;
+  s.trickPts += pts * s.mult;
   s.trick = name;
-  s.trickPts1 = pts;
+  s.trickPts1 = pts * s.mult;
   s.tricks++;
-  if (pts > s.bestPts) { s.bestPts = pts; s.best = name; }
+  if (pts * s.mult > s.bestPts) { s.bestPts = pts * s.mult; s.best = name; }
   event(s, 'trick');
 }
 function endGrind(s) {
@@ -271,15 +294,76 @@ function endGrind(s) {
   s.grindT = 0;
 }
 function hurt(s, o) {
-  if (s.shield) { s.shield = false; if (o) o.broke = 1; event(s, 'shield'); return; }
   if (s.inv > 0) return;
+  if (s.board > 0) { s.board = 0; s.inv = 60; if (o) o.broke = 1; event(s, 'shield'); return; } // the hoverboard takes it
   s.hearts--;
   s.inv = INV_T;
-  s.hitType = o ? o.t : 'gap';
+  s.hitType = o ? o.t : 'caught';
   s.hits++;
+  s.stats.clean = 0;
+  s.guard = GUARD_T;
   endGrind(s);
   event(s, 'hit');
   if (s.hearts <= 0) { s.dead = true; s.endT = 0; event(s, 'crash'); }
+}
+// clipped something from the side: the conductor closes in, and if he was close already, he has Lofi
+function stumble(s) {
+  if (s.board > 0 || s.inv > 0) return;
+  s.stats.clean = 0;
+  if (s.guard > 0) hurt(s, null);
+  else { s.guard = GUARD_T; event(s, 'stumble'); }
+}
+function count(s, what, n = 1) {
+  s.stats[what] += n;
+  for (const m of s.missions) {
+    if (m.done || m.what !== what || s.stats[what] < m.n) continue;
+    m.done = true;
+    s.missionDone = m.text;
+    s.base++;
+    event(s, 'mission');
+  }
+}
+function gain(s, n) { // Sui drops
+  s.drops += n;
+  s.dropPts += n * DROP_PTS * s.mult;
+  count(s, 'drops', n);
+}
+function pickUp(s, k) {
+  s.power = k;
+  if (k === 'letter') {
+    s.letters++;
+    event(s, 'letter');
+    if (s.letters === WORD.length) { s.bonus += WORD_BONUS; event(s, 'word'); }
+    return;
+  }
+  count(s, 'powers');
+  if (k === 'magnet') s.magnet = MAGNET_T;
+  else if (k === 'sneakers') s.sneak = SNEAK_T;
+  else if (k === 'x2') s.x2 = X2_T;
+  else if (k === 'board') s.boards++;
+  else if (k === 'jet') {
+    endGrind(s);
+    s.jet = JET_T;
+    s.air = true; s.vy = 0; s.launched = false; s.slam = false; s.duckT = 0;
+    // a trail of drops up there, and a clear stretch to come down on
+    let z = s.z, z1 = s.z;
+    for (let i = 1; i <= JET_T; i++) z1 += speedAt(s.tick + i);
+    let lane = s.lane, turn = z + 30;
+    for (z += 16; z < z1 - 4; z += 2.4) {
+      if (z > turn) { lane = lane === 1 ? pickInt(s, 2) * 2 : 1; turn = z + 18 + s.rnd() * 14; z += 5; }
+      addAir(s, lane, z);
+    }
+    s.clearA = z1 - 6; s.clearB = z1 + 46;
+    s.obs = s.obs.filter((o) => !(o.z0 < s.clearB && o.z1 > (o.vz ? s.z + 40 : s.clearA)));
+  } else { // a mystery box
+    const r = s.rnd();
+    if (r < 0.42) { gain(s, 25); s.prizeText = '25 DROPS'; }
+    else if (r < 0.66) { gain(s, 50); s.prizeText = '50 DROPS'; }
+    else if (r < 0.82) { s.boards++; s.prizeText = 'A HOVERBOARD'; }
+    else if (r < 0.93) { if (s.hearts < 3) { s.hearts++; s.prizeText = 'A HEART'; } else { gain(s, 50); s.prizeText = '50 DROPS'; } }
+    else { gain(s, BOX_MAX); s.prizeText = 'JACKPOT! 100 DROPS'; }
+  }
+  event(s, 'power');
 }
 
 // what's under the board: s.gh (height) and s.gk (0 snow, 1 ramp, 2 rail, 3 crevasse, 4 train roof)
@@ -313,6 +397,7 @@ export default {
   name: 'SUI SURFERS',
   maxScore: MAX_SCORE,
   maxTicks: MAX_TICKS,
+  perFlake: 250, // points to a snowflake of reward: the multiplier makes for big scores
 
   create(random) {
     const s = {
@@ -321,13 +406,17 @@ export default {
       lane: 1, fromLane: 1, lx: 1, lxPrev: 1, pxPrev: 0,
       y: 0, yPrev: 0, vy: 0, air: false, airT: 0, launched: false, duckT: 0, slam: false, gh: 0, gk: 0, lastGk: 0,
       grind: false, grindT: 0,
-      hearts: 3, inv: 0, shield: false, gold: 0, magnet: 0, hits: 0,
+      hearts: 3, inv: 0, hits: 0, guard: 240, // the conductor starts right behind him
+      magnet: 0, sneak: 0, x2: 0, jet: 0, board: 0, boards: BOARDS, letters: 0, base: 1, mult: 1, distPts: 0,
+      stats: { drops: 0, powers: 0, jumps: 0, rolls: 0, lanes: 0, roof: 0, grinds: 0, clean: 0 }, missions: [], missionDone: '', prizeText: '',
       drops: 0, dropPts: 0, trickPts: 0, bonus: 0, tricks: 0, trick: '', trickPts1: 0, best: '', bestPts: 0, airBest: 0,
       dropX: 0, dropY: 0, dropZ: 0, power: '', hitType: '',
-      obs: [], items: [], genZ: 60, nextId: 1, lastDropZ: -DROP_DZ, nextPower: 420,
+      obs: [], items: [], genZ: 60, nextId: 1, lastDropZ: -DROP_DZ, lastAirZ: -DROP_DZ, nextPower: 130, nextLetter: 300, clearA: 0, clearB: 0,
+      bag: ['magnet', 'sneakers', 'jet', 'x2', 'box'],
       evs: [], event: null, events: 0,
       dead: false, finished: false, endT: 0, done: false,
     };
+    for (const row of MISSIONS) { const [what, n, text] = row[pickInt(s, row.length)]; s.missions.push({ what, n, text, done: false }); }
     dropLine(s, 1, 22, 56); // the runway
     layOut(s);
     return s;
@@ -365,34 +454,48 @@ export default {
     s.zPrev = s.z;
     s.z += s.v;
     s.dist = s.z;
+    s.mult = s.base * (s.x2 > 0 ? 2 : 1);
+    s.distPts += s.v * s.mult;
+    count(s, 'clean', s.v);
+    if (s.guard > 0) s.guard--;
 
     // ---- lanes
-    if ((press & BTN.LEFT) && s.lane > 0) { s.fromLane = s.lane; s.lane--; event(s, 'lane'); }
-    if ((press & BTN.RIGHT) && s.lane < 2) { s.fromLane = s.lane; s.lane++; event(s, 'lane'); }
+    if ((press & BTN.LEFT) && s.lane > 0) { s.fromLane = s.lane; s.lane--; count(s, 'lanes'); event(s, 'lane'); }
+    if ((press & BTN.RIGHT) && s.lane < 2) { s.fromLane = s.lane; s.lane++; count(s, 'lanes'); event(s, 'lane'); }
     settle(s);
     const px = (s.lx - 1) * LANE;
 
-    // ---- jump, duck, slam
-    if ((press & (BTN.UP | BTN.A)) && !s.air) {
+    // ---- the hoverboard
+    if ((press & BTN.A) && s.boards > 0 && s.board <= 0 && s.jet <= 0) { s.boards--; s.board = BOARD_T; event(s, 'board'); }
+
+    // ---- jump, roll, slam
+    if ((press & BTN.UP) && !s.air) {
       endGrind(s);
-      s.vy = JUMP_VY;
+      s.vy = s.sneak > 0 ? SNEAK_VY : JUMP_VY;
       s.air = true;
       s.airT = 0;
       s.launched = false;
       s.duckT = 0;
       s.slam = false;
+      count(s, 'jumps');
       event(s, 'jump');
     }
-    if (press & BTN.DOWN) {
+    if ((press & BTN.DOWN) && s.jet <= 0) {
       if (s.air && s.vy > SLAM_VY) { s.vy = SLAM_VY; s.slam = true; event(s, 'slam'); } else if (!s.air) event(s, 'duck');
+      if (s.duckT <= 0) count(s, 'rolls');
       s.duckT = DUCK_T;
-    } else if ((hold & BTN.DOWN) && s.duckT > 0 && s.duckT < 8) s.duckT = 8; // holding keeps the duck
+    } else if ((hold & BTN.DOWN) && s.duckT > 0 && s.duckT < 8) s.duckT = 8; // holding keeps him down
     if (s.duckT > 0) s.duckT--;
 
     // ---- up and down: snow, ramps, rails, crevasses
     ground(s, px);
     const gk = s.gk, gh = s.gh;
-    if (s.air) {
+    if (s.jet > 0) { // up, up and along
+      s.jet--;
+      s.y += (JET_Y - s.y) * 0.07;
+      s.airT = 0;
+      if (s.jet === 0) { s.vy = 0; s.inv = Math.max(s.inv, 30); event(s, 'jetEnd'); }
+    } else if (s.air) {
       s.vy -= G;
       s.y += s.vy;
       s.airT++;
@@ -428,9 +531,9 @@ export default {
     } else s.y = gh;
     if (!s.air) {
       if (s.gk === 2) {
-        if (!s.grind) { s.grind = true; s.grindT = 0; event(s, 'grind'); }
+        if (!s.grind) { s.grind = true; s.grindT = 0; count(s, 'grinds'); event(s, 'grind'); }
         s.grindT++;
-      }
+      } else if (s.gk === 4) count(s, 'roof', s.v);
     }
     if (s.grind && (s.air || s.gk !== 2)) endGrind(s);
     s.lastGk = s.air ? 0 : s.gk;
@@ -438,7 +541,7 @@ export default {
     // ---- obstacles
     const ducking = s.duckT > 0;
     const top = s.y + (ducking ? DUCK_H : STAND_H);
-    for (let i = 0; i < s.obs.length; i++) {
+    for (let i = 0; i < s.obs.length && s.jet <= 0; i++) {
       const o = s.obs[i];
       if (o.hit || o.t === 'ramp' || o.t === 'gap') continue;
       if (!(s.z + HALF > o.z0 && s.z - HALF < o.z1)) continue;
@@ -458,7 +561,7 @@ export default {
           // brushed it from the side while changing lanes: pushed back out, no harm
           o.side = 1;
           const away = Math.max(0, Math.min(2, px < o.x ? o.lane - 1 : o.lane + 1));
-          if (s.lane !== away) { s.lane = away; event(s, 'bump'); }
+          if (s.lane !== away) { s.lane = away; event(s, 'bump'); stumble(s); if (s.dead) break; }
           continue;
         }
       }
@@ -480,27 +583,22 @@ export default {
         if (!pulled && !(Math.abs(px - it.x) < 1.0 && it.y > s.y - 0.4 && it.y < top + 0.3)) continue;
         it.got = 1;
         if (it.k === 'drop') {
-          s.drops++;
-          s.dropPts += s.gold > 0 ? 2 * DROP_PTS : DROP_PTS;
+          gain(s, 1);
           s.dropX = it.x; s.dropY = it.y; s.dropZ = it.z;
           event(s, 'drop');
         } else {
-          s.power = it.k;
-          if (it.k === 'magnet') s.magnet = MAGNET_T;
-          else { s.gold = GOLD_T; s.shield = true; }
-          event(s, 'power');
+          pickUp(s, it.k);
         }
       }
     }
-    if (s.magnet > 0 && --s.magnet === 0) { s.power = 'magnet'; event(s, 'powerEnd'); }
-    if (s.gold > 0 && --s.gold === 0) { s.shield = false; s.power = 'gold'; event(s, 'powerEnd'); }
+    for (const k of ['magnet', 'sneak', 'x2', 'board']) if (s[k] > 0 && --s[k] === 0) { s.power = k; event(s, 'powerEnd'); }
 
     // ---- the village
     if (!s.dead && s.time <= 0) {
       endGrind(s);
       s.finished = true;
       s.endT = 0;
-      s.bonus = s.hearts * HEART_BONUS;
+      s.bonus += s.hearts * HEART_BONUS;
       event(s, 'finish');
     }
 
@@ -512,7 +610,7 @@ export default {
     }
     layOut(s);
 
-    s.score = Math.floor(s.dist) + s.dropPts + s.trickPts + s.bonus;
+    s.score = Math.floor(s.distPts) + s.dropPts + s.trickPts + s.bonus;
     if (s.tick >= MAX_TICKS - 1) s.done = true;
   },
 
@@ -524,6 +622,11 @@ export default {
     if (s.dead || s.finished || s.tick % 2) return 0; // every other step, so presses register
     const v = s.v, px = (s.lx - 1) * LANE, H = v * 75;
     let out = 0;
+    if (s.boards > 0 && s.board <= 0 && s.jet <= 0 && !s.air && s.tick % 1500 > 1450) out |= BTN.A;
+    if (s.jet > 20) { // up there: just follow the drops
+      const it = s.items.find((q) => !q.got && q.z > s.z + v * 10 && q.y > JET_Y);
+      return it && it.lane !== s.lane && s.lx === s.lane ? (it.lane < s.lane ? BTN.LEFT : BTN.RIGHT) : 0;
+    }
     // which lane looks best over the next second or so
     const cost = [0, 0, 0];
     for (let l = 0; l < 3; l++) cost[l] = Math.abs(l - s.lane) * 1.5;
@@ -540,7 +643,7 @@ export default {
       else if (o.t === 'ramp') cost[o.lane] -= 2;
     }
     for (const it of s.items) {
-      if (it.got || it.z < s.z || it.z > s.z + H) continue;
+      if (it.got || it.z < s.z || it.z > s.z + H || Math.abs(it.y - s.y) > 3) continue;
       cost[it.lane] -= it.k === 'drop' ? 0.4 : 6;
     }
     let best = s.lane;

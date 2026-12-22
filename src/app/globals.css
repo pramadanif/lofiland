@@ -258,7 +258,7 @@ canvas { display: block; touch-action: none; }
 #rotate span { font-size: 15px; color: #8fb8e8; }
 #rotate .phone { width: 46px; height: 80px; border: 5px solid #fffdf6; border-radius: 9px; box-shadow: 0 0 0 4px #1b2336; animation: turn 2.2s ease-in-out infinite; margin-bottom: 18px; }
 @keyframes turn { 0%, 25% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }
-@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } body.upright #rotate { display: none; } } /* (SUI Surfers plays either way up) */
 body:not(.playing) #touch { display: none; } /* not over the title screen or the prologue */
 #touch { position: fixed; inset: auto 0 0 0; height: 0; z-index: 12; transition: opacity 0.4s; }
 #touch .stick { position: fixed; left: 26px; bottom: 30px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255, 253, 246, 0.55); box-shadow: 0 0 0 4px #1b2336, inset 0 0 0 10px rgba(27, 35, 54, 0.12); touch-action: none; }
@@ -487,7 +487,8 @@ body.arcade #toast { z-index: 19; top: 6vh; }
 #ride { --rc: #1fa8a0; --ra: #ffd25a; position: fixed; inset: 0; z-index: 16; font-family: Nunito, system-ui, sans-serif; color: #eef4ff; user-select: none; touch-action: none; }
 #ride.hidden { display: none; }
 body.riding #hud, body.riding #wallet, body.riding #quest, body.riding #guide, body.riding #guideArrow, body.riding #mapWrap, body.riding #showChip, body.riding #sui, body.riding #touch, body.riding #prompt, body.riding #banner, body.riding #areaTag, body.riding #music, body.riding #view, body.riding #chat, body.riding #bubble { visibility: hidden; }
-body.riding #toast { z-index: 19; top: 9vh; }
+body.riding #toast { z-index: 19; top: auto; bottom: max(24px, 4vh); } /* under the result card, not over it */
+@media (max-width: 640px) { body.riding #toast { bottom: 74px; } }
 /* ?director: H hides every Den overlay for clean video */
 body.director #hud, body.director #wallet, body.director #quest, body.director #guide, body.director #guideArrow, body.director #mapWrap, body.director #showChip, body.director #sui, body.director #touch, body.director #prompt, body.director #banner, body.director #areaTag, body.director #music, body.director #view, body.director #chat, body.director #bubble, body.director #toast, body.director .wallet-chip { visibility: hidden; }
 #ride .ride-top { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 6px; background: rgba(11, 16, 34, 0.82); border: 2px solid #0b1022; border-radius: 14px; box-shadow: 0 0 0 2px var(--rc), 0 8px 18px rgba(0, 0, 0, 0.35); white-space: nowrap; }

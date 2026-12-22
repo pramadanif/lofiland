@@ -110,8 +110,8 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 
 ## What's in the park
 
-- **The Mystic Games rides** (six caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a board run
-  down a snowy railway), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the
+- **The Mystic Games rides** (six caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a three-track
+  chase through four places, with a hoverboard, jetpack, super sneakers, missions and a Walrus conductor behind you), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the
   Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike) and
   **Jeet Escape** (a stealth breakout past penguin guards).
 - **The Lofi Arcade**: real cabinets with their own 2D games: Lofi Leap, Snowball Storm, Ice Runner, Water Works.

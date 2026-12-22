@@ -38,8 +38,8 @@ export const RIDES = [
     ],
   },
   {
-    id: 'sui-surfers', shot: '/rides/sui-surfers.jpg', name: 'SUI SURFERS', title: 'SUI Surfers', tagline: 'Ride the rails, run the roofs!', color: '#2f8fe8', accent: '#7fe8ff',
-    desc: 'Board down a snowy railway on three tracks: dodge the parked trains or ramp up and run their roofs, get off the line when a steam engine rolls in, jump the barriers, grind the rails and collect Sui drops. It keeps getting faster. Can you reach the village?',
+    id: 'sui-surfers', shot: '/rides/sui-surfers.jpg', name: 'SUI SURFERS', title: 'SUI Surfers', tagline: 'Dodge the trains, run the roofs!', color: '#2f8fe8', accent: '#7fe8ff',
+    desc: 'The Walrus conductor is on your heels! Run three tracks through a painted town, a candy yard, a pine pass and the aurora: dodge trains or run their roofs, jump, roll, and ride a hoverboard that takes a crash for you. Grab the jetpack, super sneakers, magnet, double score and mystery boxes, finish three missions for a bigger multiplier, and spell LOFI on the way to the village.',
     tags: ['Endless runner', 'Arcade'], open: true,
     icon: [
       '..........nn..........',

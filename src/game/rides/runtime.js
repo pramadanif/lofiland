@@ -77,8 +77,11 @@ export function createRideRuntime(ctx, fun) {
       $('rideResult').classList.add('hidden');
       el.classList.remove('hidden');
       document.body.classList.add('riding');
+      document.body.classList.toggle('upright', !!st.mod.upright);
       fun.lock.move = true;
       ctx.controls.enabled = false;
+      st.mod.onTap?.(() => { st.latch |= BTN.A; });
+      $('toast')?.classList.add('hidden'); // the Den's last word doesn't follow him in
       st.mod.intro?.();
       setTop();
       party.standings(st.mod.standings ? () => st.mod.standings(st.s, st.phase) : null);
@@ -102,7 +105,7 @@ export function createRideRuntime(ctx, fun) {
     ctx.renderPass.scene = ctx.scene;
     ctx.renderPass.camera = ctx.camera;
     el.classList.add('hidden');
-    document.body.classList.remove('riding');
+    document.body.classList.remove('riding', 'upright');
     fun.lock.move = false;
     ctx.controls.enabled = true;
     ctx.cameraBehind();
@@ -147,7 +150,7 @@ export function createRideRuntime(ctx, fun) {
     fun.economy.st.best[ride.id] = Math.max(best, score);
     if (!fun.economy.st.played.includes(ride.id)) fun.economy.st.played.push(ride.id);
     const lucky = fun.lucky?.id === ride.id; // today's Lucky Ride (src/game/rides/lucky.js) pays double
-    const reward = Math.max(1, Math.min(80, Math.round(score / 40))) * (lucky ? 2 : 1);
+    const reward = Math.max(1, Math.min(80, Math.round(score / (game.perFlake || 40)))) * (lucky ? 2 : 1);
     fun.economy.earn(reward, null, true);
     if (st.run) runs[ride.id] = { ...st.run, held: st.rec.held };
     else delete runs[ride.id];
@@ -209,19 +212,27 @@ export function createRideRuntime(ctx, fun) {
   el?.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, a, .ride-panel')) return;
     touch = { x: e.clientX, y: e.clientY, dir: 0 };
-    st.down |= BTN.A;
-    st.latch |= BTN.A;
+    if (!st.mod.doubleTap) { st.down |= BTN.A; st.latch |= BTN.A; }
     if (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8)) { st.latch = 0; go(); }
   });
   addEventListener('pointermove', (e) => {
-    if (!st.active || !touch || touch.dir) return;
+    if (!st.active || !touch || (touch.dir && !st.mod?.doubleTap)) return;
     const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
     if (Math.hypot(dx, dy) < 28) return;
-    touch.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? BTN.RIGHT : BTN.LEFT) : (dy > 0 ? BTN.DOWN : BTN.UP);
-    st.down = (st.down & ~BTN.A) | touch.dir;
+    const was = touch.dir, to = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? BTN.RIGHT : BTN.LEFT) : (dy > 0 ? BTN.DOWN : BTN.UP);
+    if (st.mod?.doubleTap && was === to && performance.now() - touch.t < 180) { touch.x = e.clientX; touch.y = e.clientY; return; } // still the same swipe
+    touch.dir = to;
+    st.down = (st.down & ~(BTN.A | was)) | touch.dir;
     st.latch = (st.latch & ~BTN.A) | touch.dir;
+    if (st.mod?.doubleTap) { // one swipe can run on into the next without lifting the finger
+      if (was === touch.dir) st.prev &= ~touch.dir;
+      touch.x = e.clientX; touch.y = e.clientY; touch.t = performance.now();
+    }
   });
-  addEventListener('pointerup', () => { if (!st.active) return; st.down &= ~(BTN.A | (touch?.dir || 0)); touch = null; });
+  let tapAt = 0;
+  addEventListener('pointerup', () => {
+    if (!st.active) return;
+    if (st.mod?.doubleTap && touch && !touch.dir && st.phase === 'play') { const now = performance.now(); if (now - tapAt < 320) { st.latch |= BTN.A; tapAt = 0; } else tapAt = now; } st.down &= ~(BTN.A | (touch?.dir || 0)); touch = null; });
   addEventListener('pointercancel', () => { if (!st.active) return; st.down &= ~(BTN.A | (touch?.dir || 0)); touch = null; });
 
   let last = 0;
