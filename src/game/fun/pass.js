@@ -89,7 +89,7 @@ export function createPass(ctx, fun) {
         <td class="bar"><i style="width:${Math.max(3, (Number(e.score) / best) * 100)}%"></i></td><td>${Number(e.score).toLocaleString('en-US')}</td></tr>`;
     }).join('');
     const open = r.top.length < 10 ? `<tr class="free"><td><b class="rank">${r.top.length + 1}</b></td><td colspan="3" class="dim">${r.top.length ? 'This spot is open. Play a round and take it.' : 'No scores yet. Be the first!'}</td></tr>` : '';
-    return `${head}<div class="board" style="--c:${color(board)}"><header><b>${title(board)}</b><span>${r.plays} plays on chain</span></header>
+    return `${head}<div class="board" style="--c:${color(board)}"><header><b>${title(board)}</b><span>${r.plays} ${r.plays == 1 ? 'play' : 'plays'} on chain</span></header>
       <table><tbody>${rows}${open}</tbody></table></div>
       <p class="proof"><span>✓ replayed by the server</span><span>✓ signed</span><span>✓ checked by Move</span><span>✓ .sui names from SuiNS</span></p>`;
   };
