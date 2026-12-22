@@ -4,7 +4,7 @@
 // except a gift, which is real SUI sent to Lofi Foundation on mainnet and
 // then recorded, with a PatronLantern, on testnet. Nothing here is needed to play: a
 // player without a wallet never sees more than the panel and a hint.
-import { createChain, explorer } from '../../sui/chain.js';
+import { createChain, explorer, objectUrl } from '../../sui/chain.js';
 import { goldChime, buzz } from './audio.js';
 import D from '../../sui/deployment.json';
 import { lookOf } from './look.js';
@@ -118,6 +118,26 @@ export function createOnchain(ctx, fun) {
     render();
   });
 
+  // the Glow Lantern, shown the moment it lands: its art, its number and where it lives on Sui
+  const lanternEl = document.createElement('div');
+  lanternEl.id = 'lantern';
+  lanternEl.className = 'hidden';
+  document.body.append(lanternEl);
+  let lanternTimer = 0;
+  const hideLantern = () => { clearTimeout(lanternTimer); lanternEl.classList.add('hidden'); };
+  lanternEl.addEventListener('click', (e) => { if (e.target.closest('.close')) hideLantern(); });
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyE') hideLantern(); });
+  const showLantern = async () => {
+    const l = await chain.keepsakes().then((k) => k.lantern).catch(() => null);
+    if (!l) return; // not indexed yet: the toast has said it, and the Pass shows it
+    lanternEl.innerHTML = `<img src="/nft/lantern.png" alt=""><div><small>YOURS ON SUI</small><b>Glow Lantern #${l.number}</b>
+      <p>You are light number ${l.number} in the Well of Light. Soulbound: it can't be sold or passed on.</p>
+      <p><a href="${objectUrl(l.id)}" target="_blank" rel="noopener">see it on Suiscan ↗</a> <button type="button" class="close">close</button></p></div>`;
+    lanternEl.classList.remove('hidden');
+    clearTimeout(lanternTimer);
+    lanternTimer = setTimeout(hideLantern, 12_000);
+  };
+
   // after a round: offer to post the score to the arena's on-chain board
   fun.onScore = ({ id, name, score }) => {
     const slug = SLUG[id] || id;
@@ -202,7 +222,7 @@ export function createOnchain(ctx, fun) {
     well() {
       if (!chain.address()) return { label: 'Light it on Sui too (connect a wallet)', act: () => { st.hinted = false; hint(); } };
       if (!st.lit)
-        return { label: 'Light it on Sui · mint your Glow Lantern', act: () => runAction({ run: () => chain.lightWell().then((d) => { st.lit = true; refreshLights(); fun.milestones?.refresh(); fun.fireworks.show([ctx.world.well[0], ctx.world.well[1] - 6], 4); return d; }), done: 'The Well of Light counts your light on Sui. Your Glow Lantern is in your wallet.' }) };
+        return { label: 'Light it on Sui · mint your Glow Lantern', act: () => runAction({ run: () => chain.lightWell().then((d) => { st.lit = true; refreshLights(); fun.milestones?.refresh(); fun.fireworks.show([ctx.world.well[0], ctx.world.well[1] - 6], 4); showLantern(); return d; }), done: 'The Well of Light counts your light on Sui. Your Glow Lantern is in your wallet.' }) };
       return { label: 'Donate to Lofi Foundation', act: () => openDonate('WELL OF LIGHT') };
     },
   };
