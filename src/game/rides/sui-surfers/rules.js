@@ -1,16 +1,16 @@
-// SUI Surfers, the rules: a three-minute board run down the snowy railway to the
+// SUI Surfers, the rules: a three-minute run down the snowy railway to the
 // village at the end of the line, with the Walrus, the line's conductor, on
-// Lofi's heels. He rides on his own and keeps speeding up; LEFT / RIGHT
-// switch between the three tracks, UP jumps, DOWN ducks (and slams back down
-// in the air), A turns the board gold. Parked trains block a track, but a
+// Lofi's heels. Lofi runs on his own and keeps speeding up; LEFT / RIGHT
+// switch between the three tracks, UP jumps, DOWN rolls (and slams back down
+// in the air), A steps onto a snowboard. Parked trains block a track, but a
 // ramp up the back of one puts him on the roofs; steam trains roll in
-// head-on; low barriers are jumped, high ones ducked, fallen pines
+// head-on; low barriers are jumped, high ones rolled under, fallen pines
 // cross every track. They come in fair patterns spaced by the speed he'll
 // have when he gets there.
 //
-// Pick-ups: Sui drops; a magnet; super springs (jump right onto a train); a
-// jetpack over it all, with a trail of drops of its own; double score; a
-// spare golden board (it takes one crash for him); mystery boxes; and the four
+// Pick-ups: Sui drops; the snowboard, every other time (he jumps straight on,
+// and it takes one crash for him); a magnet; super sneakers (jump right onto a train); a
+// jetpack over it all, with a trail of drops of its own; double score; mystery boxes; and the four
 // letters of LOFI. Each run has three missions, and each one done adds one to
 // the score multiplier. Clipping something from the side is a stumble: the
 // conductor closes in, and a second stumble while he's close costs a heart,
@@ -50,14 +50,14 @@ const LAT = 1.25, LAT_RAIL = 0.65; // lateral overlap: a lane obstacle vs Lofi, 
 // points
 export const DROP_PTS = 5, HEART_BONUS = 500, WORD = 'LOFI', WORD_BONUS = 1000, GRIND_PTS = 2, LONG_GRIND = 40, LONG_GRIND_BONUS = 25;
 export const BIG_AIR = 45, HUGE_AIR = 70, BIG_AIR_BONUS = 25, HUGE_AIR_BONUS = 60;
-export const MAGNET_T = 720, SNEAK_T = 720, X2_T = 900, BOARD_T = 900, JET_T = 420; // steps each one lasts
-export const JET_Y = 9.5, SNEAK_VY = 0.244; // how high the jetpack flies; a spring jump clears a train's roof
-export const BOARDS = 2, GUARD_T = 330; // golden boards to start with; how long the conductor stays close after a stumble
+export const MAGNET_T = 720, SNEAK_T = 720, X2_T = 900, BOARD_T = 780, FIRST_BOARD = 540, JET_T = 420; // steps each one lasts
+export const JET_Y = 9.5, SNEAK_VY = 0.244; // how high the jetpack flies; a sneaker jump clears a train's roof
+export const BOARDS = 2, GUARD_T = 330; // spare snowboards to start with; how long the conductor stays close after a stumble
 const BOX_MAX = 100, POWER_GAP = 190; // the most drops in a mystery box; no two pick-up stretches closer than this
 export const MISSIONS = [ // three of these a run (one from each row): [what is counted, how many, what it says]
   [['drops', 80, 'Collect 80 Sui drops'], ['drops', 120, 'Collect 120 Sui drops'], ['powers', 4, 'Grab 4 power-ups']],
-  [['jumps', 20, 'Jump 20 times'], ['rolls', 12, 'Duck 12 times'], ['lanes', 45, 'Switch tracks 45 times']],
-  [['roof', 160, 'Ride 160 m on train roofs'], ['grinds', 2, 'Grind 2 rails'], ['clean', 900, 'Go 900 m without a stumble']],
+  [['jumps', 20, 'Jump 20 times'], ['rolls', 12, 'Roll 12 times'], ['lanes', 45, 'Switch tracks 45 times']],
+  [['roof', 160, 'Run 160 m on train roofs'], ['grinds', 2, 'Grind 2 rails'], ['clean', 900, 'Run 900 m without a stumble']],
 ];
 export const MULT_MAX = (1 + MISSIONS.length) * 2; // every mission done, and double score on
 const DROP_DZ = 2.0; // no two drops closer than this along the track (any lanes): it bounds the drop total
@@ -136,8 +136,9 @@ function pattern(s) {
   // a pick-up on its own clear stretch every few hundred metres, and the next letter of LOFI now and then
   if (z0 >= s.nextPower) {
     s.nextPower = z0 + POWER_GAP + s.rnd() * 150;
-    const lane = pickInt(s, 3), k = s.bag.length ? s.bag.splice(pickInt(s, s.bag.length), 1)[0] : 'magnet';
-    if (!s.bag.length) s.bag = ['magnet', 'sneakers', 'jet', 'x2', 'box', 'board']; // each comes round before any repeats
+    s.odd = !s.odd; // every other pick-up is the snowboard
+    const lane = pickInt(s, 3), k = !s.odd ? 'board' : s.bag.length ? s.bag.splice(pickInt(s, s.bag.length), 1)[0] : 'magnet';
+    if (!s.bag.length) s.bag = ['magnet', 'sneakers', 'jet', 'x2', 'box']; // each comes round before any repeats
     dropLine(s, lane, z0, z0 + 12);
     addPower(s, k === 'jet' && z0 > D_END - 420 ? 'x2' : k, lane, z0 + 16); // too close to the village to fly
     return [z0 + 18, 30];
@@ -295,7 +296,7 @@ function endGrind(s) {
 }
 function hurt(s, o) {
   if (s.inv > 0) return;
-  if (s.board > 0) { s.board = 0; s.inv = 60; if (o) o.broke = 1; event(s, 'shield'); return; } // the golden board takes it
+  if (s.board > 0) { s.board = 0; s.inv = 60; if (o) o.broke = 1; event(s, 'shield'); return; } // the snowboard takes it
   s.hearts--;
   s.inv = INV_T;
   s.hitType = o ? o.t : 'caught';
@@ -340,7 +341,7 @@ function pickUp(s, k) {
   if (k === 'magnet') s.magnet = MAGNET_T;
   else if (k === 'sneakers') s.sneak = SNEAK_T;
   else if (k === 'x2') s.x2 = X2_T;
-  else if (k === 'board') s.boards++;
+  else if (k === 'board') { s.board = BOARD_T; event(s, 'board'); return; } // straight on
   else if (k === 'jet') {
     endGrind(s);
     s.jet = JET_T;
@@ -359,7 +360,7 @@ function pickUp(s, k) {
     const r = s.rnd();
     if (r < 0.42) { gain(s, 25); s.prizeText = '25 DROPS'; }
     else if (r < 0.66) { gain(s, 50); s.prizeText = '50 DROPS'; }
-    else if (r < 0.82) { s.boards++; s.prizeText = 'A GOLDEN BOARD'; }
+    else if (r < 0.82) { s.boards++; s.prizeText = 'A SPARE BOARD'; }
     else if (r < 0.93) { if (s.hearts < 3) { s.hearts++; s.prizeText = 'A HEART'; } else { gain(s, 50); s.prizeText = '50 DROPS'; } }
     else { gain(s, BOX_MAX); s.prizeText = 'JACKPOT! 100 DROPS'; }
   }
@@ -407,12 +408,12 @@ export default {
       y: 0, yPrev: 0, vy: 0, air: false, airT: 0, launched: false, duckT: 0, slam: false, gh: 0, gk: 0, lastGk: 0,
       grind: false, grindT: 0,
       hearts: 3, inv: 0, hits: 0, guard: 240, // the conductor starts right behind him
-      magnet: 0, sneak: 0, x2: 0, jet: 0, board: 0, boards: BOARDS, letters: 0, base: 1, mult: 1, distPts: 0,
+      magnet: 0, sneak: 0, x2: 0, jet: 0, board: FIRST_BOARD, boards: BOARDS, letters: 0, base: 1, mult: 1, distPts: 0,
       stats: { drops: 0, powers: 0, jumps: 0, rolls: 0, lanes: 0, roof: 0, grinds: 0, clean: 0 }, missions: [], missionDone: '', prizeText: '',
       drops: 0, dropPts: 0, trickPts: 0, bonus: 0, tricks: 0, trick: '', trickPts1: 0, best: '', bestPts: 0, airBest: 0,
       dropX: 0, dropY: 0, dropZ: 0, power: '', hitType: '',
       obs: [], items: [], genZ: 60, nextId: 1, lastDropZ: -DROP_DZ, lastAirZ: -DROP_DZ, nextPower: 130, nextLetter: 300, clearA: 0, clearB: 0,
-      bag: ['magnet', 'sneakers', 'jet', 'x2', 'box'],
+      bag: ['magnet', 'sneakers', 'jet', 'x2', 'box'], odd: false,
       evs: [], event: null, events: 0,
       dead: false, finished: false, endT: 0, done: false,
     };
@@ -465,10 +466,10 @@ export default {
     settle(s);
     const px = (s.lx - 1) * LANE;
 
-    // ---- the golden board
+    // ---- the snowboard
     if ((press & BTN.A) && s.boards > 0 && s.board <= 0 && s.jet <= 0) { s.boards--; s.board = BOARD_T; event(s, 'board'); }
 
-    // ---- jump, duck, slam
+    // ---- jump, roll, slam
     if ((press & BTN.UP) && !s.air) {
       endGrind(s);
       s.vy = s.sneak > 0 ? SNEAK_VY : JUMP_VY;
