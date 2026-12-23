@@ -134,7 +134,7 @@ export function createShare(ctx, fun) {
       a.download = 'lofiland.png';
       a.click();
     } else if (b.dataset.act === 'post') {
-      const url = location.origin.includes('localhost') ? 'https://github.com/pramadanif/lofiglow' : location.origin;
+      const url = location.origin.includes('localhost') ? 'https://github.com/pramadanif/lofiland' : location.origin;
       window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener');
     } else close();
   });

@@ -69,6 +69,28 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
 - 🧩 **Built to grow.** A new minigame is one file and one registry line; it gets a plot, a gate sign and a
   board on Sui, and anyone can propose one on chain ([ARENAS.md](ARENAS.md)).
 
+## What Sui does in the park
+
+Every on-chain moment is something a player does for fun. This is what happens underneath, and where to look.
+
+| In the park | On Sui | In the code |
+|---|---|---|
+| **Play as guest** | A testnet address is made in the browser, as a **Wallet Standard** wallet of our own. No extension, no seed phrase, no SUI. | [`guest.js`](src/sui/guest.js) |
+| **Sign in with Google** | Slush gives the player a **zkLogin** address through dApp Kit. | [`chain.js`](src/sui/chain.js) |
+| **Post a score** from any of 15 games | The server signs the score, **Move** checks the signature and puts it on a shared top-10 board. The first score on a board mints a soulbound **Arena Badge**. | [`arena.move`](move/lofiglow/sources/arena.move) |
+| **Light the Well of Light** | One light per address on a shared object everyone sees. Mints a numbered, soulbound **Glow Lantern**. | [`den.move`](move/lofiglow/sources/den.move) |
+| **Win a plush** from the Giant Claw | Mints a **Plush**, an NFT the player owns, can send and can trade through **Kiosk**. | [`plush.move`](move/lofiglow/sources/plush.move) |
+| **Open a mine** in Cave Tycoon | Mints a **Mine** the player owns. It digs by Sui's **Clock**, even with the tab closed, until its carts are full. | [`tycoon.move`](move/lofiglow/sources/tycoon.move) |
+| **See today's Lucky Ride** | **`sui::random`** draws one of six cave rides a day; it pays double snowflakes. | [`daily.move`](move/lofiglow/sources/daily.move) |
+| **Give to Lofi Foundation** | Real SUI on **mainnet**, wallet to Foundation. The gift is then recorded on testnet and mints a soulbound **Patron Lantern**. | [`donate.move`](move/lofiglow/sources/donate.move) |
+| **Look at the videotron** | Every SUI and USDC gift the Foundation's address has ever received, read from mainnet over **GraphQL** and priced with **DeepBook**. | [`foundation`](src/app/api/foundation/route.ts) |
+| **Wear a Mystic Yeti** | The wallet's yetis are found on mainnet, inside **kiosks** too, with their art from a **Walrus Site**. | [`chain.js`](src/sui/chain.js) |
+| **Hold $LOFI** | The balance is read on mainnet: a gold aura, a hat, a cheaper Giant Claw. | [`chain.js`](src/sui/chain.js) |
+| **Read a board** | A player with a **SuiNS** name is shown as `name.sui`. | [`chain.js`](src/sui/chain.js) |
+| **Pay gas** | You don't. The game co-signs as gas owner (**sponsored transactions**). | [`sponsor`](src/app/api/sponsor/route.ts) |
+
+The [full Sui stack](#sui-stack), with the reason for each piece, is further down.
+
 ## The Water Express: to where the gifts go
 
 A steam train waits at a platform in a bay of the ice cliff. Board it, the crossing's booms come down, and it
@@ -201,21 +223,62 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 
 ## Sui stack
 
-| Piece | How Lofiland uses it |
-|---|---|
-| **Move 2024** | 7 modules, 53 unit tests, shared objects, soulbound (`key`-only) and transferable NFTs, ed25519 verification, three compatible package upgrades |
-| **`sui::random`** | the Lucky Ride of the day: once per UTC day `daily::roll` lets Sui's random beacon pick one of the six cave rides, which pays double ❄ ([`daily.move`](move/lofiglow/sources/daily.move)); nobody, the game included, chooses it |
-| **Sponsored transactions** | `/api/sponsor` co-signs as gas owner for an allow-list of our own calls; a 0-SUI wallet can play the whole on-chain loop |
-| **Guest Pass** | A Wallet Standard wallet of our own (`src/sui/guest.js`): its key is made and kept in the browser, testnet only, so a player with no wallet can do everything but give real SUI |
-| **Google sign-in** | Slush in dApp Kit: zkLogin addresses with no extension and no seed phrase |
-| **Walrus** | the art of every keepsake and plush (Display V2 points at Walrus blobs); Mystic Yeti art from the collection's Walrus Site |
-| **DeepBook** | SUI/USDC from DeepBook's mainnet indexer prices every gift in dollars; $LOFI's price is read on chain from its Cetus pool and turned into dollars at DeepBook's rate (DeepBook has no LOFI pool) |
-| **SuiNS** | leaderboards show a player's `.sui` name (read on mainnet; the same address plays on testnet) |
-| **Kiosk** | a `TransferPolicy<Plush>` so plushies trade on Kiosk marketplaces; Mystic Yetis are found inside holders' kiosks |
-| **Display V2** | every Lofiland object shows its name, art and traits in wallets and explorers |
-| **gRPC and GraphQL** | gRPC for the game's reads and writes; GraphQL for mainnet (Mystic Yetis in kiosks, the Foundation's gifts) and for the event counts behind `/api/stats` |
-| **Clock** | Cave Tycoon mines dig on the network clock; attestations expire against it |
-| **Mainnet + testnet in one kit** | dApp Kit with both networks: the game signs on testnet, a gift signs on mainnet |
+Each piece is here because the park needed it. *What for* is what it does in Lofiland, *why* is what we would have
+lost without it.
+
+### Chain and contracts
+
+| Piece | What for | Why |
+|---|---|---|
+| **Move 2024** | One package, `lofiglow`: 7 modules, 53 unit tests, three compatible upgrades (mines, mainnet gifts, the daily draw) | Rules nobody can bend, us included: one light per address, one badge per board, one lantern per gift |
+| **Object model** | What a player earns is an object in their own wallet. Keepsakes and mines have `key` only, so they can't be sold or moved; plushies have `key` and `store`, so they can | A keepsake shows what you did; a prize is yours to give away. The type says which, with no extra code |
+| **Shared objects and tables** | The arena registry, the Well, the claw machine and the mine directory are shared; players, nonces and gift digests sit in tables | Everyone plays on the same boards, and "have you done this before?" is one lookup |
+| **ed25519 in Move** | Scores, plushies and gifts carry our server's signature; Move rebuilds the message with BCS and verifies it | Without it, anyone could call the contract with any score |
+| **`sui::random`** | `daily::roll` picks the Lucky Ride, once per UTC day. Anyone may call it; the server does for the day's first player | Nobody can choose an easy ride, and every draw can be checked |
+| **Clock** | Mines dig on it, signatures expire against it, keepsakes are dated by it | A mine works while you're away with no server and no cron job |
+| **Events** | Scores, lights, mines, plushies, gifts and draws each emit one | [`/api/stats`](https://lofiland.vercel.app/api/stats) counts players from the chain, not from our own database |
+| **Display V2** | Name, art and traits for the three keepsakes and the plushies | They look right in any Sui wallet and explorer |
+| **Kiosk** | A shared `TransferPolicy<Plush>` with no rules | Plushies can be listed on any Kiosk marketplace |
+
+### Getting in, and gas
+
+| Piece | What for | Why |
+|---|---|---|
+| **dApp Kit** | One connect button for every Sui wallet, with testnet and mainnet in one kit | The game signs on testnet and a gift signs on mainnet; the player never switches network |
+| **Wallet Standard** | The Guest Pass is a real wallet to dApp Kit, with its key kept in the browser | One click from "no wallet" to a score on chain. It refuses mainnet, so no real money can sit behind it |
+| **zkLogin**, through Slush | Sign in with Google | A lasting address for people who have never held crypto |
+| **Sponsored transactions** | `/api/sponsor` accepts only an allow-list of our own Move calls, adds gas and co-signs | A wallet with 0 SUI can play the whole loop. Capped at 25 transactions per address and 600 in all per epoch, counted on chain |
+
+### Data and the wider ecosystem
+
+| Piece | What for | Why |
+|---|---|---|
+| **Walrus** | The art of all eight keepsakes and plushies, as permanent blobs that the objects' image links point to | An NFT whose picture lives on our web host dies with it |
+| **Walrus Sites** | Mystic Yeti art, from the collection's own site | The image links stored on the yetis point at a host that is gone; the Walrus Site still serves them |
+| **DeepBook v3** | The SUI/USDC price, from its public indexer | Turns every gift, and $LOFI, into dollars a visitor understands |
+| **Cetus pool, read on chain** | The LOFI/SUI price, from the pool object's own state | DeepBook has no LOFI pool, so the price comes from where $LOFI trades, times DeepBook's SUI/USDC |
+| **SuiNS** | `.sui` names on every board | A leaderboard of people, not of hex |
+| **Kiosk, read on mainnet** | Finds Mystic Yetis in ordinary and personal kiosks | Most holders keep their yetis in a kiosk; looking only in the wallet would miss them |
+| **gRPC** | The game's own reads and all its transactions | The fast path for boards, mines and keepsakes |
+| **GraphQL** | Mainnet yetis, SuiNS names, the Foundation's history, event counts, the gas station's daily total | One query where separate object reads would take dozens |
+
+### A score, from the last jump to the board
+
+1. The round starts with a random seed that the server has sealed ([`/api/round`](src/app/api/round/route.ts)); the browser records every input.
+2. The browser sends the seed, the inputs and the score to [`/api/attest`](src/app/api/attest/route.ts), which **plays the round again** with the
+   same rules. A different result gets no signature. (Arcade cabinets, cave rides, Snowman Stack and Ice Fishing are
+   replayed; the other games have score ceilings and rate limits.)
+3. The server signs the board, the player, the score, a one-time nonce and an expiry.
+4. [`/api/sponsor`](src/app/api/sponsor/route.ts) checks that the transaction is one of ours and signs for the gas. The player signs too.
+5. `arena::submit_score` checks the signature, the sender, the expiry and the nonce, updates the top 10, mints the
+   badge if it is the player's first score there, and emits `ScoreSubmitted`.
+
+### What stays off chain, on purpose
+
+Walking around, quick chat, races and snowflakes (the park's play money) never touch the chain. They need to be
+instant and they carry no value, so a transaction would only slow the game down.
+
+**Packages:** `@mysten/sui` 3.1 (transactions, gRPC, BCS, keys), `@mysten/dapp-kit-core` 2.0, `@mysten/wallet-standard` 0.22.
 
 ## Deployed (testnet)
 
