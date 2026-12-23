@@ -11,7 +11,7 @@ import arenas from './registry.js';
 import { createClaw } from './claw.js';
 import { STEP, seeded, recorder } from './replay.js';
 
-const DOCS = 'https://github.com/pramadanif/lofiglow/blob/main/ARENAS.md';
+const DOCS = 'https://github.com/pramadanif/lofiland/blob/main/ARENAS.md';
 export const MAX_RADIUS = 7; // the play area inside a plot's wall
 export const sizeOf = (spec) => Math.min(MAX_RADIUS, Math.max(3, spec.size || 6));
 const GAP = 1.7; // half the gate's opening

@@ -5,7 +5,7 @@
 // and the Mystic Yeti look. Nothing here needs
 // a wallet. The card folds away to a small tab and comes back from it.
 
-const REPO = 'https://github.com/pramadanif/lofiglow';
+const REPO = 'https://github.com/pramadanif/lofiland';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function createJudge({ ctx, fun, director, deployment }) {

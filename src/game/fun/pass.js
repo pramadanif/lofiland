@@ -15,7 +15,7 @@ import { RIDES } from '../rides/registry.js';
 const TABS = ['me', 'boards', 'district', 'well'];
 // the same pixel art the plush NFTs show in wallets (move/lofiglow/art), served by the app
 const LOCAL_ART = ['penguin', 'mini-yeti', 'reindeer', 'santa-lofi', 'golden-lofi'].map((n, k) => `/plush/plush-${k}-${n}.png`);
-const DOCS = 'https://github.com/pramadanif/lofiglow/blob/main/ARENAS.md';
+const DOCS = 'https://github.com/pramadanif/lofiland/blob/main/ARENAS.md';
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
