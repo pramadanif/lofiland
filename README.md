@@ -8,11 +8,13 @@ water wells Lofi Foundation builds. Every light in Lofiland stands for clean wat
 
 <table align="center">
 <tr><td>▶️ <b>Play (judges)</b></td><td><a href="https://lofiland.vercel.app/?judge"><b>lofiland.vercel.app/?judge</b></a>: straight into the park with a one-click guide. No wallet, no gas, desktop or phone.</td></tr>
-<tr><td>🎬 <b>Demo video</b></td><td><i>added at submission</i></td></tr>
+<tr><td>🎬 <b>Demo video</b></td><td><a href="https://youtu.be/Hq3ay5OysL4"><b>Watch it on YouTube</b></a> (5 minutes, 1080p60, with subtitles)</td></tr>
 <tr><td>📊 <b>Live on Sui</b></td><td><a href="https://lofiland.vercel.app/api/stats">/api/stats</a>: wallets that have played on chain, scores posted, gifts made from inside the park</td></tr>
 <tr><td>💧 <b>Lofi Foundation, live</b></td><td><a href="https://lofiland.vercel.app/api/foundation">/api/foundation</a>: every SUI and USDC gift its mainnet address has received</td></tr>
 <tr><td>📦 <b>Move package</b></td><td><a href="https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892"><code>0xe8b5…b892</code></a> on testnet: 7 modules, 53 tests, 4 versions</td></tr>
 </table>
+
+<p align="center"><a href="https://youtu.be/Hq3ay5OysL4"><img src="docs/screenshots/demo-video.jpg" alt="Watch the Lofiland demo video on YouTube: Lofi on his snowboard in front of the Devil's Drop, with the words A Yeti Built This" width="640"></a><br><sub>▶ The demo video</sub></p>
 
 <p align="center"><img src="docs/screenshots/park.jpg" alt="Lofiland from above: the Big Top, the Glow Wheel, the Devil's Drop, the Well of Light and the lands round Santa Plaza" width="900"></p>
 
