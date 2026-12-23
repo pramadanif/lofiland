@@ -25,7 +25,7 @@ function signTexture(THREE, { title, line, color }) {
   g.fillStyle = color;
   g.fillRect(0, 0, 512, 128);
   g.fillStyle = 'rgba(0,0,0,0.18)';
-  g.fillRect(0, 104, 512, 24);
+  g.fillRect(0, 88, 512, 30);
   g.strokeStyle = '#1b2336';
   g.lineWidth = 10;
   g.strokeRect(5, 5, 502, 118);
@@ -34,10 +34,12 @@ function signTexture(THREE, { title, line, color }) {
   let size = 54;
   g.font = `700 ${size}px "Pixelify Sans", monospace`;
   while (g.measureText(title).width > 470 && size > 24) g.font = `700 ${(size -= 2)}px "Pixelify Sans", monospace`;
-  g.fillText(title, 256, 70);
-  g.font = '600 20px "Pixelify Sans", monospace';
+  g.fillText(title, 256, 68);
+  let small = 21;
+  g.font = `600 ${small}px "Pixelify Sans", monospace`;
+  while (g.measureText(line).width > 480 && small > 12) g.font = `600 ${(small -= 1)}px "Pixelify Sans", monospace`;
   g.fillStyle = '#ffe9a8';
-  g.fillText(line, 256, 121);
+  g.fillText(line, 256, 110);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -46,21 +48,26 @@ function signTexture(THREE, { title, line, color }) {
 // an open plot's floor: a dashed outline and an invitation
 function openFloorTexture(THREE, n) {
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#e4ecf5';
-  g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = '#9fb3cc';
-  g.lineWidth = 5;
-  g.setLineDash([14, 10]);
-  g.strokeRect(14, 14, 228, 228);
+  g.fillStyle = '#dcebfa';
+  g.fillRect(0, 0, 512, 512);
+  g.strokeStyle = '#3f8fe0';
+  g.lineWidth = 12;
+  g.setLineDash([30, 20]);
+  g.strokeRect(26, 26, 460, 460);
   g.setLineDash([]);
+  g.fillStyle = '#ffc23a'; // a plus to build on
+  g.fillRect(238, 96, 36, 120);
+  g.fillRect(196, 138, 120, 36);
   g.textAlign = 'center';
-  g.fillStyle = '#9fb3cc';
-  g.font = '700 30px "Pixelify Sans", monospace';
-  g.fillText(`PLOT ${String(n).padStart(2, '0')}`, 128, 112);
-  g.font = '600 17px "Pixelify Sans", monospace';
-  g.fillText('YOUR ARENA HERE', 128, 146);
+  g.fillStyle = '#1f5fb8';
+  g.font = '700 62px "Pixelify Sans", monospace';
+  g.fillText('YOUR GAME', 256, 296);
+  g.fillText('HERE', 256, 356);
+  g.fillStyle = '#6f8fb4';
+  g.font = '600 30px "Pixelify Sans", monospace';
+  g.fillText(`PLOT ${String(n).padStart(2, '0')}`, 256, 420);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -112,11 +119,11 @@ export function createDistrict(ctx, games) {
       box(1.1, 0.3, 1.1, gold, gx + s * 3.4, 4.35, gz);
     }
     box(7.9, 1.1, 0.5, dark, gx, 4.6, gz);
-    const face = new THREE.MeshBasicMaterial({ map: signTexture(THREE, { title: 'ARENA DISTRICT', line: 'games built by the community · scores on Sui', color: '#2c5ea8' }), toneMapped: false });
+    const face = new THREE.MeshBasicMaterial({ map: signTexture(THREE, { title: 'ARENA DISTRICT', line: 'community games · scores on Sui', color: '#2c5ea8' }), toneMapped: false });
     for (const s of [-1, 1]) {
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.85), face);
       sign.position.set(gx, 4.6, gz + s * 0.27);
-      if (s > 0) sign.rotation.y = Math.PI;
+      if (s < 0) sign.rotation.y = Math.PI; // each faces away from the board
       root.add(sign);
     }
     for (const s of [-1, 1]) ctx.addCollider?.(gx + s * 3.4, gz, 0.6);
@@ -142,9 +149,9 @@ export function createDistrict(ctx, games) {
     // the gate faces the nearest street: the first row's south side, the others' north side
     const dir = plot.center[1] === rows[0] ? 1 : -1;
     const ez = cz + dir * H; // the gate's edge
-    const color = spec ? spec.color : '#7a8699';
+    const color = spec ? spec.color : '#d8860f';
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * H - 0.6, 2 * H - 0.6).rotateX(-Math.PI / 2),
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * H - 0.6, 2 * H - 0.6).rotateX(-Math.PI / 2).rotateY(dir > 0 ? 0 : Math.PI), // reads from its gate
       spec ? new THREE.MeshStandardMaterial({ color: new THREE.Color(spec.ground || '#e9f0f8'), roughness: 1 }) : new THREE.MeshStandardMaterial({ map: openFloorTexture(THREE, n), roughness: 1 }));
     floor.position.set(cx, 0.022, cz);
     floor.receiveShadow = true;
@@ -170,7 +177,7 @@ export function createDistrict(ctx, games) {
       box(0.5, 2.9, 0.5, mat(c), cx + s * (GAP + 0.25), 1.45, ez);
       box(0.6, 0.3, 0.6, gold, cx + s * (GAP + 0.25), 3.0, ez);
     }
-    const face = new THREE.MeshBasicMaterial({ map: signTexture(THREE, spec ? { title: spec.name, line: `by ${spec.author} · plot ${String(n).padStart(2, '0')}`, color } : { title: `PLOT ${String(n).padStart(2, '0')} · OPEN`, line: 'build an arena: ARENAS.md', color }), toneMapped: false });
+    const face = new THREE.MeshBasicMaterial({ map: signTexture(THREE, spec ? { title: spec.name, line: `by ${spec.author} · plot ${String(n).padStart(2, '0')}`, color } : { title: `PLOT ${String(n).padStart(2, '0')} · OPEN`, line: 'your game, your sign, your board', color }), toneMapped: false });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05), face);
     sign.position.set(cx, 3.4, ez + dir * 0.02);
     sign.rotation.y = dir > 0 ? 0 : Math.PI; // readable from the street
