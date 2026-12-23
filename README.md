@@ -7,7 +7,7 @@ Fifteen scored games and rides in one shared world, free to play with no wallet,
 water wells Lofi Foundation builds. Every light in Lofiland stands for clean water.</p>
 
 <table align="center">
-<tr><td>▶️ <b>Play (judges)</b></td><td><a href="https://lofiland.vercel.app/?judge"><b>lofiland.vercel.app/?judge</b></a>: straight into the park with a one-click guide. No wallet, no gas, desktop or phone.</td></tr>
+<tr><td>▶️ <b>Play (judges)</b></td><td><a href="https://lofiland.vercel.app/?judge"><b>lofiland.vercel.app/?judge</b></a>: straight into the park with a one-click guide. No wallet needed, gas is on us, desktop or phone.</td></tr>
 <tr><td>🎬 <b>Demo video</b></td><td><a href="https://youtu.be/Hq3ay5OysL4"><b>Watch it on YouTube</b></a> (5 minutes, 1080p60, with subtitles)</td></tr>
 <tr><td>📊 <b>Live on Sui</b></td><td><a href="https://lofiland.vercel.app/api/stats">/api/stats</a>: wallets that have played on chain, scores posted, gifts made from inside the park</td></tr>
 <tr><td>💧 <b>Lofi Foundation, live</b></td><td><a href="https://lofiland.vercel.app/api/foundation">/api/foundation</a>: every SUI and USDC gift its mainnet address has received</td></tr>
