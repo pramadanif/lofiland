@@ -10,8 +10,11 @@ export const maxDuration = 30;
 const GRAPHQL = 'https://graphql.testnet.sui.io/graphql';
 const FRESH_MS = 60_000;
 const PAGES = 20; // up to 1,000 of each event
-const PKG = D.packageId; // event types keep the original package id across upgrades
-const TYPES = { scores: 'arena::ScoreSubmitted', lights: 'den::WellLit', mines: 'tycoon::MineOpened', plushies: 'plush::PlushWon', gifts: 'donate::MainnetGiftRecorded' } as const;
+// an event's type carries the package version that first defined it: the original for most, an upgrade for the newer ones
+const TYPES = {
+  scores: `${D.packageId}::arena::ScoreSubmitted`, lights: `${D.packageId}::den::WellLit`, mines: `${D.tycoonPackage}::tycoon::MineOpened`,
+  plushies: `${D.packageId}::plush::PlushWon`, gifts: `${D.giftPackage}::donate::MainnetGiftRecorded`,
+} as const;
 
 type Stats = { players: number; scores: number; lights: number; mines: number; plushies: number; gifts: number; giftSui: number; at: string };
 type Node = { sender: { address: string } | null; contents: { json: Record<string, string> } };
@@ -22,7 +25,7 @@ async function all(type: string) {
   const out: Node[] = [];
   let after: string | null = null;
   for (let i = 0; i < PAGES; i++) {
-    const query: string = `{ events(first: 50${after ? `, after: ${JSON.stringify(after)}` : ''}, filter: { type: ${JSON.stringify(`${PKG}::${type}`)} }) { pageInfo { hasNextPage endCursor } nodes { sender { address } contents { json } } } }`;
+    const query: string = `{ events(first: 50${after ? `, after: ${JSON.stringify(after)}` : ''}, filter: { type: ${JSON.stringify(type)} }) { pageInfo { hasNextPage endCursor } nodes { sender { address } contents { json } } } }`;
     const r = await fetch(GRAPHQL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }), cache: 'no-store', signal: AbortSignal.timeout(10_000) });
     const j: { errors?: { message?: string }[]; data: { events: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: Node[] } } } = await r.json();
     if (j.errors) throw new Error(j.errors[0]?.message || 'graphql');

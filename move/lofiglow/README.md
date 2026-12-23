@@ -10,8 +10,10 @@ Move 2024 edition. Live on Sui testnet; addresses are in
 | --- | --- |
 | `lofiglow::den` | The shared **Well of Light** (`Den`). Each address can light it once with `light_well`; the counter goes up and the visitor gets a soulbound, numbered `GlowLantern`. |
 | `lofiglow::arena` | The **community arena registry**. Anyone proposes a minigame ("arena") with `submit_arena`, pointing at its source. The park keeper (`AdminCap`) approves it. Approved arenas keep a top-10 leaderboard fed by `submit_score`, which only accepts scores signed by the game server's ed25519 key (the attestor). A player's first score in an arena earns a soulbound `ArenaBadge`. |
-| `lofiglow::donate` | The **donation router**. `donate<T>` passes the whole coin straight to the Lofi Foundation's published address (`0xb1a99b…e69c`) in the same call, so the contract never holds funds. It keeps a per-coin-type tally in the shared `Stats` and gives the donor a soulbound `PatronLantern` receipt. |
+| `lofiglow::donate` | The **donation router**. `donate<T>` passes the whole coin straight to the Lofi Foundation's published address (`0xb1a99b…e69c`) in the same call, so the contract never holds funds. It keeps a per-coin-type tally in the shared `Stats` and gives the donor a soulbound `PatronLantern` receipt. The game itself uses `record_mainnet_gift`: the gift is real SUI on mainnet, the server signs (donor, amount, digest), and this records it once and mints the lantern. |
 | `lofiglow::plush` | The **Giant Claw** in the Winter Den. `claim_plush` mints a transferable `Plush` (key + store, so it can be traded or kept in a Kiosk) when the game server has signed the win. Five kinds: 0 Penguin (Common), 1 Mini Yeti (Uncommon), 2 Reindeer (Rare), 3 Santa Lofi (Epic), 4 Golden Lofi (Legendary). The shared `PlushMachine` counts wins per kind. |
+| `lofiglow::tycoon` | **Cave Tycoon's mines**. `open_mine` gives a player one non-transferable `Mine` that digs on the Sui `Clock`; `claim` banks its crystals and `upgrade` spends them. The shared `Tycoon` keeps the diggers' top board. |
+| `lofiglow::daily` | The **Lucky Ride**. Once per UTC day anyone can call `roll`, and `sui::random` picks one of the six cave rides to pay double. |
 | `lofiglow::gallery` | Wallet `Display` setup (Display V2, via the system `DisplayRegistry` at `0xd`) so `GlowLantern`, `ArenaBadge`, `PatronLantern` and `Plush` show a name, description, image and project link. `init` claims the Publisher; the deployer calls `create_displays` once after publishing, because `init` can't reach the registry. |
 
 "Soulbound" here means the struct has `key` but not `store`: only its own
@@ -89,6 +91,19 @@ entry fun set_attestor(_: &AdminCap, reg: &mut ArenaRegistry, pk: vector<u8>)
 
 // donate
 entry fun donate<T>(stats: &mut Stats, coin: Coin<T>, clock: &Clock, ctx: &mut TxContext)
+
+entry fun open_mainnet_gifts(_: &AdminCap, ctx: &mut TxContext)
+entry fun record_mainnet_gift(gifts: &mut MainnetGifts, reg: &ArenaRegistry, amount: u64, digest: vector<u8>, expires_ms: u64, sig: vector<u8>, clock: &Clock, ctx: &mut TxContext)
+
+// tycoon
+entry fun create(_: &AdminCap, ctx: &mut TxContext)
+entry fun open_mine(t: &mut Tycoon, clock: &Clock, ctx: &mut TxContext)
+entry fun claim(t: &mut Tycoon, mine: &mut Mine, clock: &Clock)
+entry fun upgrade(t: &mut Tycoon, mine: &mut Mine, kind: u8, clock: &Clock)
+
+// daily
+entry fun open(_: &AdminCap, ctx: &mut TxContext)
+entry fun roll(daily: &mut Daily, r: &Random, clock: &Clock, ctx: &mut TxContext)
 
 // plush
 entry fun claim_plush(m: &mut PlushMachine, kind: u8, nonce: u64, expires_ms: u64, sig: vector<u8>, clock: &Clock, ctx: &mut TxContext)

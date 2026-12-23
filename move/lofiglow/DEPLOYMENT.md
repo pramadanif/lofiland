@@ -8,7 +8,7 @@ with sui 1.70.2. The frontend reads the public parts of this from
 
 | What | ID |
 | --- | --- |
-| Package (all modules: `den`, `arena`, `donate`, `plush`, `gallery`) | [`0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892) |
+| Package v1 (`den`, `arena`, `donate`, `plush`, `gallery`; the upgrades are below) | [`0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892) |
 | Publish transaction | [`GS3LCqzcwoycU7gWSbi8FHNKxKkCcFYeYhnpa6VBtUAv`](https://suiscan.xyz/testnet/tx/GS3LCqzcwoycU7gWSbi8FHNKxKkCcFYeYhnpa6VBtUAv) |
 | Setup transaction (both attestor keys, 3 arenas, first light) | [`5YExHMww7MYoaPvMpECsVhYULmEkoqaFxvFocZuehGcc`](https://suiscan.xyz/testnet/tx/5YExHMww7MYoaPvMpECsVhYULmEkoqaFxvFocZuehGcc) |
 
@@ -58,11 +58,17 @@ Created in [`92zDMFbGjGwZN4MCDxzrGqEimqRqVw9eE6e91naizDnK`](https://suiscan.xyz/
   | 6 | `snowball-storm` | Snowball Storm (arcade cabinet) |
   | 7 | `ice-runner` | Ice Runner (arcade cabinet) |
   | 8 | `water-works` | Water Works (arcade cabinet) |
+  | 9 | `walrus-fishing` | Walrus Fishing (cave ride) |
+  | 10 | `cave-tycoon` | Cave Tycoon (cave ride) |
+  | 11 | `yeti-kart` | Yeti Kart (cave ride) |
+  | 12 | `sui-surfers` | SUI Surfers (cave ride) |
+  | 13 | `mystic-dungeon` | Mystic Dungeon (cave ride) |
+  | 14 | `jeet-escape` | Jeet Escape (cave ride) |
 
   Arenas 3 and 4 were proposed with `submit_arena` and approved with `approve_arena` after the first publish, the way any community arena will be. The four Lofi Arcade cabinets (5–8) were proposed and approved together in tx `61BjPRtQ5M4DtAtvG4W4GMVFgrW7RU6mL23XLTYkpQh3`.
-- The Well of Light had 1 light at setup (Glow Lantern #1 went to the deployer); later test lights bring it to 3, unlocking the first community milestone.
+- The Well of Light had 1 light at setup (Glow Lantern #1 went to the deployer); the count now is on the `Den` object itself.
 - Kiosk: a `TransferPolicy<Plush>` (shared, no rules) makes plushies tradable through Kiosk marketplaces: `0x10cb6489a1d1fcfff0dfab3a2aca08df3460239329614d44c600a651e62dd2ed` (created with `0x2::transfer_policy::default`, tx `56YbzWHF3ojkzNN3MWxALee15ryAeQYZPNbzg7eMzTUp`). Its `TransferPolicyCap` (`0x2548eff2a4c49debfac67a80b21160e51edc8fa8b3c2a2f3a88ee3998fa523bf`) stays with the deployer, so rules such as a royalty to Lofi Foundation can be added later.
-- Gas sponsor (the app's `/api/sponsor`): `0x094ea107474d6711d5e50165e9cb3396f897a0dfdcc508ba6c0a310a11608b6e`, funded with eight 0.15 SUI coins so several players can be sponsored at once. Its key is `SPONSOR_SECRET_KEY` in the app's `.env.local` (never commit it).
+- Gas sponsor (the app's `/api/sponsor`): `0x094ea107474d6711d5e50165e9cb3396f897a0dfdcc508ba6c0a310a11608b6e`, its SUI kept in several coins so several players can be sponsored at once. Its key is `SPONSOR_SECRET_KEY` in the app's `.env.local` (never commit it).
 
 ## Images on Walrus
 
@@ -107,7 +113,7 @@ sui client ptb --move-call 0x2::display_registry::set "<$PKG::den::GlowLantern>"
 sui client call --package $PKG --module plush --function set_image --args $CAP $MACHINE 0 "<walrus url>"
 ```
 
-To keep the blobs past epoch 662, extend them with `walrus extend` from the deployer's wallet, which
+To keep the blobs past epoch 669, extend them with `walrus extend` from the deployer's wallet, which
 owns the blob objects.
 
 ## Approving a community arena
@@ -158,13 +164,21 @@ After an upgrade:
 
 - New calls should target the new package id (`published-at` in
   `Published.toml`); calls to the old id keep running the old code.
-- Type names and shared object ids don't change: types keep the original
-  package id (`0xe8b5…b892`) forever, and Den / ArenaRegistry / Stats /
+- Type names and shared object ids don't change: a type or event keeps the
+  package id of the version that first defined it (v1 `0xe8b5…b892` for most,
+  v2 for `tycoon`, v3 for `MainnetGifts`, v4 for `daily`), and Den / ArenaRegistry / Stats /
   PlushMachine stay where they are.
 - Record the new package id and digest here and in `src/sui/deployment.json`.
 
 Publishing cost about 1.17 SUI on testnet (mostly computation), so keep a
 little more than that around for an upgrade.
+
+## Upgrade 1: Cave Tycoon
+
+Version 2 at `0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766`
+(tx [`8hZu1r…9jUK`](https://suiscan.xyz/testnet/tx/8hZu1rcH2BfMgV2Pf58XrMMY3kQosEEm6U579RFD9jUK)) adds the `tycoon`
+module: one non-transferable mine per player, digging on the Sui clock. The shared `Tycoon` is
+[`0xfc1cd509c1c818d1b9b9711488a8cd82d956b0a4519a05e3abc47cd6f9a632d4`](https://suiscan.xyz/testnet/object/0xfc1cd509c1c818d1b9b9711488a8cd82d956b0a4519a05e3abc47cd6f9a632d4).
 
 ## Upgrade 2: mainnet gifts (2026-12-21)
 
