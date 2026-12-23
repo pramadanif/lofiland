@@ -435,8 +435,7 @@ export function createArcade(ctx, fun) {
     let sui = '';
     if (r.score > 0 && onChain) {
       if (!runs[game.id]) sui = '<div class="sui off">This round ran offline, so it can\'t go on the board.</div>';
-      else if (!wallet) sui = '<div class="sui">Connect a wallet in the Sui panel to post scores on chain.</div>';
-      else sui = '<button class="sui go" data-a="post"><kbd>P</kbd> POST TO THE SUI BOARD · replay-checked</button>';
+      else sui = `<button class="sui go" data-a="post"><kbd>P</kbd> POST TO THE SUI BOARD · ${wallet ? 'replay-checked' : 'as a guest, no wallet'}</button>`;
     }
     resultEl.innerHTML = `<div class="t">${r.record ? 'NEW BEST!' : 'GAME OVER'}</div><div class="big">${r.score}</div><div class="sub">best ${r.best} · +${r.reward} ❄</div>${sui}<div class="btns"><button data-a="again"><kbd>SPACE</kbd> PLAY AGAIN</button><button data-a="leave"><kbd>ESC</kbd> LEAVE</button></div>`;
     resultEl.classList.remove('hidden');
@@ -450,7 +449,7 @@ export function createArcade(ctx, fun) {
   const post = () => {
     if (!fun.onchain?.post) return;
     const b = resultEl.querySelector('[data-a=post]');
-    if (b) { b.disabled = true; b.innerHTML = 'Check your wallet…'; }
+    if (b) { b.disabled = true; b.innerHTML = fun.onchain.address() && !fun.onchain.isGuest ? 'Check your wallet…' : 'Sending…'; }
     fun.onchain.post().then((ok) => { if (b) b.outerHTML = ok ? '<div class="sui done">On the board! ✓</div>' : '<div class="sui off">That didn\'t go through. Try again from the Sui panel.</div>'; });
   };
   $('arcLeave')?.addEventListener('click', close);

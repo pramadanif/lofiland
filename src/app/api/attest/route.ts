@@ -55,6 +55,7 @@ const usedRounds = new Set<string>(); // a sealed seed backs one score only
 const lastScore = new Map<string, number>();
 const plushToday = new Map<string, { day: string; kinds: number[] }>();
 const PLUSH_PER_DAY = [6, 4, 3, 2, 1]; // common … legendary
+const PLUSH_IP = 5; // times that, for everyone on one network
 const SCORE_GAP_MS = 8_000;
 
 const u64 = (n: bigint | number) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
@@ -141,8 +142,13 @@ export async function POST(req: Request) {
     const day = new Date().toISOString().slice(0, 10);
     const rec = plushToday.get(who);
     const today = rec?.day === day ? rec : { day, kinds: [0, 0, 0, 0, 0] };
-    if (today.kinds[kind] >= PLUSH_PER_DAY[kind]) return fail('that is all of those for today, come back tomorrow', 429);
+    // a Guest Pass costs nothing to make, so a network has its own (wider) cap
+    const ip = `ip:${(req.headers.get('x-forwarded-for') || 'local').split(',')[0].trim()}`;
+    const recIp = plushToday.get(ip), todayIp = recIp?.day === day ? recIp : { day, kinds: [0, 0, 0, 0, 0] };
+    if (today.kinds[kind] >= PLUSH_PER_DAY[kind] || todayIp.kinds[kind] >= PLUSH_PER_DAY[kind] * PLUSH_IP) return fail('that is all of those for today, come back tomorrow', 429);
     today.kinds[kind]++;
+    todayIp.kinds[kind]++;
+    plushToday.set(ip, todayIp);
     plushToday.set(who, today);
     const msg = Buffer.concat([PLUSH_DOMAIN, Buffer.from([kind]), address(who), u64(nonce), u64(expiresMs)]);
     return Response.json({ plush: kind, nonce: nonce.toString(), expiresMs, signature: signMsg(msg) });

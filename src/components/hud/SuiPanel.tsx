@@ -1,5 +1,5 @@
-// The Sui panel: connect a wallet (Slush lets you sign in with Google, no
-// extension), the Den's lights and Lofiland's own numbers as counted on chain
+// The Sui panel: play as a guest in one click, or connect any Sui wallet
+// (Slush signs in with Google, no extension); the Den's lights and Lofiland's own numbers as counted on chain
 // (players, scores, gifts via the park), and the one thing you
 // can do on chain right now (press P). Plus the Well of Light's donation
 // card. Driven by src/game/fun/onchain.js.
@@ -10,6 +10,10 @@ export default function SuiPanel() {
         <div className="head">
           ◆ ON SUI <span className="net">testnet</span>
         </div>
+        <button id="guestBtn" type="button" className="guest hidden">
+          PLAY AS GUEST
+        </button>
+        <div id="guestNote" className="gnote hidden" />
         <div id="suiConnect" />
         <div className="row">
           <span>Lofiland lights</span>

@@ -1,5 +1,5 @@
-// Lofiglow on Sui: the wallet (dApp Kit, with Slush so a player can sign in
-// with Google and no extension), reads over gRPC (public JSON-RPC is gone),
+// Lofiglow on Sui: the wallet (dApp Kit: any Sui wallet in the browser, Slush
+// for Google sign-in, or our own Guest Pass, src/sui/guest.js), reads over gRPC (public JSON-RPC is gone),
 // gas paid by the game for its own moments (src/app/api/sponsor), and the
 // four things the game writes: lighting the Well of Light, posting
 // an arena score, claiming a Giant Claw plush and donating to Lofi
@@ -16,6 +16,7 @@ import { Transaction } from '@mysten/sui/transactions';
 import { bcs } from '@mysten/sui/bcs';
 import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import D from './deployment.json';
+import { GUEST, guestInitializer } from './guest.js';
 
 export const LOFI_COIN = '0xf22da9a24ad027cccb5f2d496cbe91de953d363513db08a3a734d361c7c17503::LOFI::LOFI';
 export const MYSTIC_YETI = '0xb07b09b016d28f989b6adda8069096da0c0a0ff6490f6e0866858c023b061bee::mystic_yeti::MysticYeti';
@@ -50,19 +51,33 @@ export function createChain() {
     networks: [D.network, 'mainnet'], // the game on testnet; gifts to Lofi Foundation on mainnet
     defaultNetwork: D.network,
     enableBurnerWallet: typeof location !== 'undefined' && new URLSearchParams(location.search).has('burner'), // ?burner: a throwaway wallet for testing
+    walletInitializers: [guestInitializer],
     createClient: (network) => (network === D.network ? client : new SuiGrpcClient({ network, baseUrl: URLS[network] })),
   });
   const conn = () => kit.stores.$connection.get();
   const address = () => (conn().isConnected ? conn().account?.address : null);
+  const isGuest = () => conn().isConnected && conn().wallet?.name === GUEST;
+  // connect the Guest Pass, unless a wallet is connected already
+  const guest = async () => {
+    if (address()) return;
+    if (conn().status !== 'disconnected') throw new Error('your wallet is still connecting, try again in a moment');
+    const wallet = kit.stores.$wallets.get().find((w) => w.name === GUEST);
+    if (!wallet) throw new Error('the Guest Pass is not ready yet, try again in a moment');
+    await kit.connectWallet({ wallet });
+  };
 
-  // the game pays the gas when its sponsor will (null when it won't: then the wallet pays)
+  // the game pays the gas when its sponsor will (null when it won't: then the wallet pays; a guest
+  // has no SUI to pay with, so it hears why instead)
   const sponsored = async (tx) => {
     let r;
     try {
       const kind = await tx.build({ client, onlyTransactionKind: true });
       r = await fetch('/api/sponsor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: toBase64(kind), sender: address() }) });
-    } catch { return null; }
-    if (!r.ok) return null;
+    } catch (e) { if (isGuest()) throw e; return null; }
+    if (!r.ok) {
+      if (isGuest()) throw new Error((await r.json().catch(() => ({}))).error || 'the gas station is closed right now');
+      return null;
+    }
     const { bytes, sponsorSignature } = await r.json();
     const { signature } = await kit.signTransaction({ transaction: bytes }); // a refusal here stops everything
     const res = await client.executeTransaction({ transaction: fromBase64(bytes), signatures: [signature, sponsorSignature] });
@@ -92,6 +107,8 @@ export function createChain() {
   return {
     kit,
     address,
+    isGuest,
+    guest,
     network: D.network,
     onChange: (fn) => kit.stores.$connection.subscribe(fn),
 
@@ -253,6 +270,7 @@ export function createChain() {
     // address, a plain transfer (no contract in between, nothing for the game to hold). Never
     // sponsored. Returns the mainnet transaction digest.
     async giveOnMainnet(sui) {
+      if (isGuest()) throw new Error('a gift needs your own wallet');
       const tx = new Transaction();
       const [coin] = tx.splitCoins(tx.gas, [tx.pure.u64(BigInt(Math.round(sui * 1000)) * (MIST / 1000n))]);
       tx.transferObjects([coin], tx.pure.address(D.foundation));
