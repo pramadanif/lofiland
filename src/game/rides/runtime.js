@@ -168,8 +168,7 @@ export function createRideRuntime(ctx, fun) {
     let sui = '';
     if (r.score > 0 && onChain) {
       if (!runs[ride.id]) sui = '<p class="sui off">This session ran offline, so it can\'t go on the board.</p>';
-      else if (!wallet) sui = '<p class="sui">Connect a wallet in the Sui panel to post your score on chain.</p>';
-      else sui = '<button type="button" class="sui go" data-a="post"><kbd>P</kbd> Post to the Sui board · replay-checked</button>';
+      else sui = `<button type="button" class="sui go" data-a="post"><kbd>P</kbd> Post to the Sui board · ${wallet ? 'replay-checked' : 'as a guest, no wallet'}</button>`;
     }
     const extra = st.mod.summary?.(st.s) || '';
     $('rideResult').innerHTML = `<div class="rr-t">${r.record ? 'NEW BEST!' : 'SESSION OVER'}</div><div class="rr-big">${r.score}</div><div class="rr-sub">best ${r.best} · +${r.reward} ❄</div>${extra}${sui}
@@ -187,7 +186,7 @@ export function createRideRuntime(ctx, fun) {
     const b = $('rideResult').querySelector('[data-a=post]');
     if (!b || !fun.onchain?.post) return;
     b.disabled = true;
-    b.textContent = 'Check your wallet…';
+    b.textContent = fun.onchain.address() && !fun.onchain.isGuest ? 'Check your wallet…' : 'Sending…';
     fun.onchain.post().then((ok) => { b.outerHTML = ok ? '<p class="sui done">On the board! ✓</p>' : '<p class="sui off">That didn\'t go through. Try again from the Sui panel.</p>'; });
   };
 

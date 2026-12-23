@@ -160,8 +160,12 @@ canvas { display: block; touch-action: none; }
 #sui .next { cursor: pointer; margin-top: 7px; padding-top: 6px; border-top: 3px solid #dfe6f0; color: #1b2336; }
 #sui .next kbd { font-family: var(--pix); font-size: 13px; padding: 0 6px; margin-right: 4px; background: #1b2336; color: #fff; }
 #sui .last { display: block; margin-top: 5px; font-size: 16px; color: #2c5ea8; }
-#sui mysten-dapp-kit-connect-button { display: block; --primary: #2c5ea8; --primary-foreground: #fff; --radius: 0px; --font-sans: 'Pixelify Sans', monospace; }
+#sui mysten-dapp-kit-connect-button { display: block; zoom: 0.8; --primary: #2c5ea8; --primary-foreground: #fff; --radius: 0px; --font-sans: 'Pixelify Sans', monospace; }
 #sui .pass { display: block; width: 100%; margin-top: 8px; padding: 5px 0 4px; border: 0; font: 600 13px var(--pix); letter-spacing: 0.08em; color: #1b2336; background: #ffd25a; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
+#sui .guest { display: block; width: 100%; margin: 0; padding: 6px 0 5px; border: 0; font: 600 13px var(--pix); letter-spacing: 0.08em; color: #fff; background: #2aa860; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
+#sui .guest:hover { background: #33bf6e; }
+#sui .guest.hidden { display: none; }
+#sui .gnote { margin: 7px 0 5px; font-size: 16px; line-height: 1; white-space: nowrap; color: #5b657c; }
 #sui .pass kbd { font-size: 10px; padding: 0 4px; margin-left: 4px; background: #1b2336; color: #fff; }
 #pass { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(760px, calc(100% - 48px)); max-height: calc(100% - 140px); display: flex; flex-direction: column; padding: 30px 22px 12px; font-family: 'VT323', monospace; font-size: 21px; line-height: 1.15; z-index: 15; transition: opacity 0.2s; }
 #pass .who { position: absolute; top: -26px; left: 18px; padding: 4px 12px; font-family: var(--pix); font-size: 15px; letter-spacing: 0.1em; color: #fff; background: #2c5ea8; box-shadow: 0 0 0 4px #1b2336; }

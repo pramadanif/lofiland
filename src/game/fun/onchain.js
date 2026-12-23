@@ -22,6 +22,22 @@ export function createOnchain(ctx, fun) {
   button.instance = chain.kit;
   button.textContent = 'Connect wallet';
   $('suiConnect').append(button);
+  // the Guest Pass (src/sui/guest.js): one click, no wallet
+  const guestBtn = $('guestBtn'), guestNote = $('guestNote');
+  const renderGuest = () => {
+    const who = chain.address(), idle = chain.kit.stores.$connection.get().status === 'disconnected';
+    guestBtn.classList.toggle('hidden', !!who || !idle);
+    guestNote.classList.toggle('hidden', !chain.isGuest() && (!!who || !idle));
+    guestNote.textContent = chain.isGuest() ? 'Guest Pass · this browser only' : 'no wallet · or use your own:';
+  };
+  guestBtn.addEventListener('click', () => {
+    guestBtn.blur(); // or Space would press it again
+    chain.guest()
+      .then(() => ctx.toast('GUEST PASS', 'You\'re on Sui! Scores, plushies and your Glow Lantern are yours on testnet, gas on us. The pass lives in this browser only.', 5))
+      .catch((e) => ctx.toast('GUEST PASS', `That didn't work: ${String(e?.message || e).slice(0, 140)}`, 5));
+  });
+  // something to do on chain, for a player with no wallet connected too: they get a Guest Pass first
+  const asGuest = (o) => ({ ...o, get label() { return o.label + (chain.address() ? '' : ' as a guest'); }, run: async () => { await chain.guest(); return o.run(); } });
 
   let claims = [];
   try { claims = JSON.parse(localStorage.getItem(CLAIMS) || '[]'); } catch {}
@@ -59,7 +75,7 @@ export function createOnchain(ctx, fun) {
   const hint = () => {
     if (st.hinted) return;
     st.hinted = true;
-    ctx.toast('ON SUI', 'Connect a wallet in the Sui panel (top right) to post scores and keep your plushies on chain. Slush lets you use your Google account.', 5);
+    ctx.toast('ON SUI', `${document.body.classList.contains('touch') ? 'Post it from the result card, or open SUI below,' : 'Press P'} to keep it on Sui as a guest: free, no wallet. Any Sui wallet works too, in the Sui panel.`, 5);
   };
 
   // what P does right now: the latest offer, else the oldest unclaimed plush
@@ -70,7 +86,7 @@ export function createOnchain(ctx, fun) {
   const render = () => {
     const o = current();
     nextEl.classList.toggle('hidden', !o);
-    if (o) nextEl.innerHTML = `<kbd>P</kbd> ${st.busy ? 'check your wallet…' : o.label}`;
+    if (o) nextEl.innerHTML = `<kbd>P</kbd> ${st.busy ? (chain.isGuest() ? 'sending…' : 'check your wallet…') : o.label}`;
     holderEl.classList.toggle('hidden', !st.holder);
   };
   const runAction = async (o) => {
@@ -95,8 +111,12 @@ export function createOnchain(ctx, fun) {
   addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !e.repeat && ctx.isStarted() && !fun.games.active) runAction(current()); });
   nextEl.addEventListener('click', () => runAction(current())); // tap it on a phone
 
+  let known; // the store also reports steps that don't change who is connected
   chain.onChange(async () => {
+    renderGuest();
     const who = chain.address();
+    if (who === known) return;
+    known = who;
     st.holder = false;
     st.lit = false;
     st.yetis = [];
@@ -142,17 +162,17 @@ export function createOnchain(ctx, fun) {
   fun.onScore = ({ id, name, score }) => {
     const slug = SLUG[id] || id;
     if (D.arenas[slug] === undefined) return;
-    if (!chain.address()) return hint();
+    if (!chain.address()) hint();
     // a verified arena's replayable round is stored when the round wraps up, after this: read it on P
-    st.offer = { label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score, fun.arcade?.runOf(slug) || fun.rideRuntime?.runOf(slug) || fun.district?.runOf(slug) || undefined).then((d) => { fun.district?.refreshBoard(slug); return d; }), done: `Your ${score} is on the ${name} board on Sui.` };
+    st.offer = asGuest({ label: `post ${score} to the ${name.toLowerCase()} board`, run: () => chain.postScore(slug, score, fun.arcade?.runOf(slug) || fun.rideRuntime?.runOf(slug) || fun.district?.runOf(slug) || undefined).then((d) => { fun.district?.refreshBoard(slug); return d; }), done: `Your ${score} is on the ${name} board on Sui.` });
     render();
   };
   // after a claw win: the plush waits to be claimed (now, or whenever a wallet is connected)
   fun.onPrize = ({ kind, name }) => {
     claims.push(kind);
     saveClaims();
-    if (!chain.address()) return hint();
-    st.offer = { label: `claim your ${name} on Sui`, run: claimNext, done: `Your ${name} is in your wallet: a Sui object you own and can trade.` };
+    if (!chain.address()) hint();
+    st.offer = asGuest({ label: `claim your ${name} on Sui`, run: claimNext, done: `Your ${name} is in your wallet: a Sui object you own and can trade.` });
     render();
   };
 
@@ -173,7 +193,7 @@ export function createOnchain(ctx, fun) {
     b.addEventListener('click', () => {
       const sui = Number(b.dataset.sui);
       donateEl.classList.add('hidden');
-      if (!chain.address()) { ctx.toast('WELL OF LIGHT', 'Connect a wallet in the Sui panel first.', 4); return; }
+      if (!chain.address() || chain.isGuest()) { ctx.toast('WELL OF LIGHT', chain.isGuest() ? 'A gift is real SUI, so it needs your own wallet. Disconnect the Guest Pass in the Sui panel, then connect yours.' : 'Connect your own wallet in the Sui panel first.', 5); return; }
       give(sui);
     });
   // A real gift: checked against the wallet's mainnet SUI first, sent on mainnet (the wallet asks),
@@ -215,14 +235,19 @@ export function createOnchain(ctx, fun) {
     lights: () => chain.lights(),
     donations: () => chain.mainnetGifts(), // real gifts made through the game: { gifts, sui }
     address: () => chain.address(),
+    guest: () => chain.guest(), // connect the Guest Pass (nothing happens if a wallet is connected)
+    get isGuest() { return chain.isGuest(); },
     // do what P would (the arcade's result screen has its own button): true if it went through
     post: async () => { const o = current(); if (!o) return false; await runAction(o); return !st.offer || st.offer !== o; },
     show(on) { panel.classList.toggle('hidden', !on); if (!on) donateEl.classList.add('hidden'); },
     // what pressing E at the (already lit) Well of Light does
     well() {
-      if (!chain.address()) return { label: 'Light it on Sui too (connect a wallet)', act: () => { st.hinted = false; hint(); } };
-      if (!st.lit)
-        return { label: 'Light it on Sui · mint your Glow Lantern', act: () => runAction({ run: () => chain.lightWell().then((d) => { st.lit = true; refreshLights(); fun.milestones?.refresh(); fun.fireworks.show([ctx.world.well[0], ctx.world.well[1] - 6], 4); showLantern(); return d; }), done: 'The Well of Light counts your light on Sui. Your Glow Lantern is in your wallet.' }) };
+      const wallet = !!chain.address();
+      if (!wallet || !st.lit)
+        return { label: `Light it on Sui${wallet ? '' : ' as a guest'} · mint your Glow Lantern`, act: () => runAction({ run: () => chain.guest().then(async () => {
+          if (!wallet && await chain.hasLit()) throw new Error('your Guest Pass has lit it already');
+          return chain.lightWell();
+        }).then((d) => { st.lit = true; refreshLights(); fun.milestones?.refresh(); fun.fireworks.show([ctx.world.well[0], ctx.world.well[1] - 6], 4); showLantern(); return d; }), done: 'The Well of Light counts your light on Sui. Your Glow Lantern is in your wallet.' }) };
       return { label: 'Donate to Lofi Foundation', act: () => openDonate('WELL OF LIGHT') };
     },
   };

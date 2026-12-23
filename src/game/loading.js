@@ -136,7 +136,7 @@ export function startLoading() {
     '💧 Clean water for <b>25,000+ people</b> across 5 countries.',
     '🕹️ <b>Tip:</b> sit at a cabinet in the Lofi Arcade with <b>E</b> to play a 2D game inside the game.',
     '💧 Solar facilities produce <b>65,000+ litres</b> of clean water a day.',
-    '⛽ <b>Tip:</b> gas is on us. Sign in with Google through Slush to keep your scores on Sui.',
+    '⛽ <b>Tip:</b> gas is on us. Play as a guest or connect any Sui wallet to keep your scores on Sui.',
   ];
   const factEl = document.getElementById('fact');
   let fi = 0;

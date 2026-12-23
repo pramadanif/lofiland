@@ -438,7 +438,7 @@ export function mount(ctx, { el, sfx, fun }) {
   const act = async (label, run, done) => {
     if (mineBusy) return;
     mineBusy = true;
-    mineMsg = 'Check your wallet…';
+    mineMsg = fun.onchain.isGuest ? 'Sending…' : 'Check your wallet…';
     renderMine();
     await fun.onchain.run({ run, done });
     mineBusy = false;
@@ -447,7 +447,7 @@ export function mount(ctx, { el, sfx, fun }) {
   };
   function renderMine() {
     if (!chain) { mineEl.innerHTML = '<header><b>MY MINE</b></header><p>Sui is unavailable right now.</p>'; return; }
-    if (!fun.onchain.address()) { mineEl.innerHTML = '<header><b>MY MINE</b><span>ON SUI</span></header><p>Connect a wallet in the Sui panel and your mine lives on chain: it keeps digging crystals while you\'re away. Gas is on us.</p>'; return; }
+    if (!fun.onchain.address()) { mineEl.innerHTML = '<header><b>MY MINE</b><span>ON SUI</span></header><p>Your mine can live on chain: it keeps digging crystals while you\'re away. No wallet needed, gas is on us.</p><button type="button" class="claim" data-a="guest">Play as guest</button>'; return; }
     if (!mine) {
       mineEl.innerHTML = `<header><b>MY MINE</b><span>ON SUI</span></header><p>You don't have a mine yet. Open one: it's yours on Sui, it digs on its own, and every upgrade shows up at the top of the shaft.</p><button type="button" class="claim" data-a="open" ${mineBusy ? 'disabled' : ''}>${mineBusy ? mineMsg : 'Open my mine on Sui'}</button>`;
       return;
@@ -468,6 +468,7 @@ export function mount(ctx, { el, sfx, fun }) {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const a = b.dataset.a;
+    if (a === 'guest') { b.disabled = true; fun.onchain.guest().then(refreshMine, (err) => { ctx.toast('GUEST PASS', String(err?.message || err).slice(0, 140), 4); renderMine(); }); }
     if (a === 'open') act('open', () => chain.openMine(), 'Your mine is open on Sui. It\'s digging already.');
     if (a === 'claim') act('claim', () => chain.claimMine(mine.id), 'Crystals claimed on Sui.');
     if (a === 'up') { const k = Number(b.dataset.k); act('up', () => chain.upgradeMine(mine.id, k), `${KIND_NAMES[k]} upgraded on Sui.`); }

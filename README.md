@@ -17,7 +17,7 @@ water wells Lofi Foundation builds. Every light in Lofiland stands for clean wat
 <p align="center"><img src="docs/screenshots/park.jpg" alt="Lofiland from above: the Big Top, the Glow Wheel, the Devil's Drop, the Well of Light and the lands round Santa Plaza" width="900"></p>
 
 Built for **CLAY Hackathon III** (Lofi × Sui, mini-game track) on the Sui stack: Move, `sui::random`, sponsored
-gas, Google sign-in through Slush, Walrus, DeepBook, SuiNS, Kiosk, and real gifts on mainnet.
+gas, one-click Guest Passes, Google sign-in through Slush, Walrus, DeepBook, SuiNS, Kiosk, and real gifts on mainnet.
 
 ---
 
@@ -34,7 +34,7 @@ card of one-click stops sits on the left:
 | 💧 **Foundation, live** | The Well of Light and its videotron, reading every gift to Lofi Foundation's address on mainnet. |
 | 🎪 **Lofi Big Top** | All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi. |
 | 🐾 **Mystic Yeti wardrobe** | Lofi wears the Mystic Yeti you hold, read from mainnet; try it with a demo wallet of five real yetis. |
-| ⛓️ **Scores on Sui** | The on-chain boards. Connect a wallet (Google through Slush works) and post a score: gas is on us. |
+| ⛓️ **Scores on Sui** | The on-chain boards. Post a score as a guest in one click, or with any Sui wallet: gas is on us. |
 
 <table>
 <tr><td width="50%"><img src="docs/screenshots/judges-guide.jpg" alt="The judges' guide card over the park"></td><td width="50%"><img src="docs/screenshots/water-express-station.jpg" alt="Lofi on the Water Express platform: the steam train, the level crossing and the water tower"></td></tr>
@@ -52,7 +52,8 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
   Foundation's published address (the game never holds it); the contract mints a soulbound **Patron Lantern**
   once per gift. The **Water Express** then takes you to the places those gifts go, built from the Foundation's
   own photos and posts.
-- 🔐 **No wallet to play; Google and zero gas to go on chain.** Slush signs in with Google and the game sponsors
+- 🔐 **No wallet to play, and none to go on chain.** **Play as guest** makes a testnet-only Guest Pass in one click; any
+  Sui wallet works too, and Slush signs in with Google. The game sponsors
   its own transactions, so a brand-new wallet holding 0 SUI posts scores and mints keepsakes.
 - ✅ **Scores you can trust.** Every arcade round and ride run is **replayed on the server with the game's own
   rules** before an ed25519 attestation is signed; Move checks the signature, the sender, the expiry and a
@@ -142,7 +143,7 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
      ├── /api/round ─────── a seed sealed with an HMAC (stateless, serverless-safe)
      ├── /api/attest ────── replays the round with the game's own rules (arcade kit, ride rules, arenas),
      │                      or reads a gift on Sui mainnet, then signs ed25519 over exactly the bytes Move rebuilds
-     ├── /api/sponsor ───── co-signs as gas owner, only for an allow-list of our own Move calls, capped per address and IP
+     ├── /api/sponsor ───── co-signs as gas owner, only for an allow-list of our own Move calls, capped per address, per IP and per day in all (counted on chain)
      ├── /api/daily ─────── draws the day's Lucky Ride with sui::random for the first player of each UTC day
      ├── /api/foundation ── reads every SUI/USDC gift to Lofi Foundation's address on mainnet (GraphQL)
      ├── /api/stats ─────── counts Lofiland's own events on chain: wallets, scores, lights, mines, plushies, gifts
@@ -194,6 +195,7 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 | **Move 2024** | 7 modules, 53 unit tests, shared objects, soulbound (`key`-only) and transferable NFTs, ed25519 verification, three compatible package upgrades |
 | **`sui::random`** | the Lucky Ride of the day: once per UTC day `daily::roll` lets Sui's random beacon pick one of the six cave rides, which pays double ❄ ([`daily.move`](move/lofiglow/sources/daily.move)); nobody, the game included, chooses it |
 | **Sponsored transactions** | `/api/sponsor` co-signs as gas owner for an allow-list of our own calls; a 0-SUI wallet can play the whole on-chain loop |
+| **Guest Pass** | A Wallet Standard wallet of our own (`src/sui/guest.js`): its key is made and kept in the browser, testnet only, so a player with no wallet can do everything but give real SUI |
 | **Google sign-in** | Slush in dApp Kit: zkLogin addresses with no extension and no seed phrase |
 | **Walrus** | the art of every keepsake and plush (Display V2 points at Walrus blobs); Mystic Yeti art from the collection's Walrus Site |
 | **DeepBook** | SUI/USDC from DeepBook's mainnet indexer prices every gift in dollars; $LOFI's price is read on chain from its Cetus pool and turned into dollars at DeepBook's rate (DeepBook has no LOFI pool) |
@@ -314,7 +316,7 @@ autopilot (for recording) · `?join=<id>` land next to a friend · `?debug` stat
 A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 
 - **Env vars:** `ATTESTOR_SECRET_KEY` and `SPONSOR_SECRET_KEY` (without them the game still runs; posting and
-  sponsored gas switch off).
+  sponsored gas switch off). `SPONSOR_DAILY_CAP` (optional, 600) is how many transactions the game pays for per Sui epoch.
 - **Round seeds** are stateless (sealed with an HMAC), so they work on serverless hosts.
 - **Presence and quick chat:** on serverless hosts deploy [`workers/presence`](workers/presence) (a Cloudflare
   Worker with two SQLite-backed Durable Objects, the park and the ride rooms, over hibernating WebSockets: `npx wrangler deploy`, the game's origins in `ALLOWED_ORIGINS`)
@@ -330,7 +332,7 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 | `src/game/arcade/` | The Lofi Arcade: the hall, the 2D kit every cabinet shares, the games. |
 | `src/game/arenas/` | The Arena SDK, the Arena District, the Giant Claw, the community arenas. |
 | `src/game/judge.js`, `director.js` | The judges' guide and the director mode. |
-| `src/sui/` | Wallet, Sui reads and writes (`chain.js`), deployment ids. |
+| `src/sui/` | Wallet, Guest Pass (`guest.js`), Sui reads and writes (`chain.js`), deployment ids. |
 | `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `daily` (the Lucky Ride), `foundation` (the Foundation's mainnet gifts), `stats` (Lofiland's numbers on chain), `art`, `presence`. |
 | `workers/presence/` | Presence, quick chat and the rooms for racing and fishing together, as Cloudflare Durable Objects. |
 | `move/lofiglow/` | The Move package, its 53 tests, its NFT art and deployment notes. |

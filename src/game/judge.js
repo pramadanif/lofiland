@@ -20,7 +20,7 @@ export function createJudge({ ctx, fun, director, deployment }) {
     ['well', '💧', 'Foundation, live', 'The videotron by the Well of Light reads every gift to the Foundation on mainnet. In-game gifts are real SUI on mainnet.', 'Go'],
     ['bigtop', '🎪', 'Lofi Big Top', 'All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi.', 'Go'],
     ['yeti', '🐾', 'Mystic Yeti wardrobe', 'Lofi wears the Mystic Yeti you hold, read on mainnet. Try it with a demo wallet of five real yetis.', 'Try'],
-    ['boards', '⛓️', 'Scores on Sui', 'The on-chain leaderboards (testnet). Connect a wallet, or Google through Slush, to post yours: gas is on us.', 'Open'],
+    ['boards', '⛓️', 'Scores on Sui', 'The on-chain leaderboards (testnet). Post yours as a guest in one click, or with any Sui wallet: gas is on us.', 'Open'],
   ];
   const el = document.createElement('div');
   el.id = 'judge';
