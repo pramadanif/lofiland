@@ -19,7 +19,7 @@ cp src/game/arenas/community/_template.js src/game/arenas/community/my-arena.js
 2. Add one line to `src/game/arenas/registry.js`:
    ```js
    import myArena from './community/my-arena.js';
-   export default [snowmanStack, myArena];
+   export default [snowmanStack, penguinRoundup, iceFishing, myArena];
    ```
 3. `pnpm dev`, open http://localhost:3000, press START and walk south down the festival boulevard, round the stage and through the **Arena District** gate. Arenas fill the plots in registry order, nearest the gate first; walk onto your plot's start pad and press **E**.
 

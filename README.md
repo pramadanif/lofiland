@@ -52,9 +52,9 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
   Foundation's published address (the game never holds it); the contract mints a soulbound **Patron Lantern**
   once per gift. The **Water Express** then takes you to the places those gifts go, built from the Foundation's
   own photos and posts.
-- 🔐 **No wallet to play, and none to go on chain.** **Play as guest** makes a testnet-only Guest Pass in one click; any
-  Sui wallet works too, and Slush signs in with Google. The game sponsors
-  its own transactions, so a brand-new wallet holding 0 SUI posts scores and mints keepsakes.
+- 🔐 **No wallet to play, and none to go on chain.** **Play as guest** makes a testnet-only Guest Pass in
+  one click; any Sui wallet works too, and Slush signs in with Google. The game sponsors its own transactions, so a
+  brand-new wallet holding 0 SUI posts scores and mints keepsakes.
 - ✅ **Scores you can trust.** Every arcade round and ride run is **replayed on the server with the game's own
   rules** before an ed25519 attestation is signed; Move checks the signature, the sender, the expiry and a
   single-use nonce.
@@ -83,7 +83,7 @@ and the founder's own posts:
    where villages had no running water: the pump that passed its test, the solar frame going up, and the public
    bathrooms Komodo Water built beside it. Then a board: *Next stop, Benin.*
 
-Back at the platform the gift card opens. Twenty-nine people go about their day along the way; the whole trip
+Back at the platform the gift card opens. Thirty-eight people go about their day along the way; the whole trip
 loads in the background, about 5.5 MB compressed, while you walk to the station.
 
 > *"A lot of talk about RWAs (real world assets) in 2026. Let's start talking about RWI (real world impact) in
@@ -112,9 +112,16 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 ## What's in the park
 
 - **The Mystic Games rides** (six caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a three-track
-  chase through four places, with snowboards to jump on, a jetpack, super sneakers, missions and a Walrus conductor behind you), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the
-  Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike) and
+  chase through four places, with snowboards to jump on, a jetpack, super sneakers, missions and a Walrus conductor
+  behind you), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike) and
   **Jeet Escape** (a stealth breakout past penguin guards).
+<table>
+<tr><td width="33%"><img src="public/rides/sui-surfers.jpg" alt="Lofi spinning on a snowboard above the tracks in SUI Surfers"></td><td width="33%"><img src="public/rides/yeti-kart.jpg" alt="Yeti Kart"></td><td width="33%"><img src="public/rides/walrus-fishing.jpg" alt="Walrus Fishing"></td></tr>
+<tr><td><b>SUI Surfers</b></td><td><b>Yeti Kart</b></td><td><b>Walrus Fishing</b></td></tr>
+<tr><td><img src="public/rides/cave-tycoon.jpg" alt="Cave Tycoon"></td><td><img src="public/rides/mystic-dungeon.jpg" alt="Mystic Dungeon"></td><td><img src="public/rides/jeet-escape.jpg" alt="Jeet Escape"></td></tr>
+<tr><td><b>Cave Tycoon</b></td><td><b>Mystic Dungeon</b></td><td><b>Jeet Escape</b></td></tr>
+</table>
+
 - **The Lofi Arcade**: real cabinets with their own 2D games: Lofi Leap, Snowball Storm, Ice Runner, Water Works.
 - **The Arena District**: community arenas (Snowman Stack, Penguin Round-Up, Ice Fishing) on walled plots,
   built with the [Arena SDK](ARENAS.md), and the **Giant Claw** for plushies.
@@ -137,13 +144,14 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 ## Architecture
 
 ```
-  Browser: Next.js 15 · three.js · dApp Kit + Slush (Google sign-in)          the game runs here, free, no wallet
+  Browser: Next.js 15 · three.js · dApp Kit (Guest Pass, any Sui wallet)      the game runs here, free, no wallet
      │  fixed-step rules + seeded random → every round's inputs are recorded
      │
      ├── /api/round ─────── a seed sealed with an HMAC (stateless, serverless-safe)
      ├── /api/attest ────── replays the round with the game's own rules (arcade kit, ride rules, arenas),
      │                      or reads a gift on Sui mainnet, then signs ed25519 over exactly the bytes Move rebuilds
-     ├── /api/sponsor ───── co-signs as gas owner, only for an allow-list of our own Move calls, capped per address, per IP and per day in all (counted on chain)
+     ├── /api/sponsor ───── co-signs as gas owner, only for an allow-list of our own Move calls,
+     │                      capped per address, per IP and per day in all (counted on chain)
      ├── /api/daily ─────── draws the day's Lucky Ride with sui::random for the first player of each UTC day
      ├── /api/foundation ── reads every SUI/USDC gift to Lofi Foundation's address on mainnet (GraphQL)
      ├── /api/stats ─────── counts Lofiland's own events on chain: wallets, scores, lights, mines, plushies, gifts
@@ -178,9 +186,12 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
   signed only if the mainnet transaction succeeded, came from this player and paid the Foundation.
 - **Money.** The game never holds anyone's funds. A gift goes from the player's wallet straight to Lofi
   Foundation's published address in a plain mainnet transfer; only its receipt is recorded on testnet.
-  The gas sponsor pays only for our own calls.
+  The gas sponsor pays only for our own calls, up to a daily total read back from the chain itself. A Guest
+  Pass's key stays in the player's browser and signs on testnet only; clearing the browser's data loses it.
 - **What it does not prove.** Rounds run in the browser, so a bot could press the keys; the caps limit what
-  that buys. Rate limits live in server memory, so on serverless hosts each instance keeps its own.
+  that buys. The gas caps per player and per day are counted on chain; the other rate limits live in server
+  memory, so on serverless hosts each instance keeps its own. A Guest Pass is free to make, so one person can
+  hold several: "players on Sui" counts addresses, not people.
 
 > ### ⚠️ Networks (judging window)
 > **Testnet to play, mainnet to give.** The game, its scores and keepsakes run on Sui testnet so playing
@@ -210,9 +221,9 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 
 | Key | Value |
 |---|---|
-| Package (types and events: original) | [`0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892) |
-| Package v2 (Cave Tycoon calls) | [`0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766`](https://suiscan.xyz/testnet/object/0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766) |
-| Package v3 (mainnet-gift calls) | [`0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270`](https://suiscan.xyz/testnet/object/0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270) |
+| Package v1 (scores, the Well, plushies) | [`0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892`](https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892) |
+| Package v2 (Cave Tycoon) | [`0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766`](https://suiscan.xyz/testnet/object/0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766) |
+| Package v3 (mainnet gifts) | [`0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270`](https://suiscan.xyz/testnet/object/0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270) |
 | Package v4 (`daily`: the Lucky Ride) | [`0x0f8fca2fcfec6bab349fd8db6cb2472666cfbb3ba75af82695e0d5fe3a750ac3`](https://suiscan.xyz/testnet/object/0x0f8fca2fcfec6bab349fd8db6cb2472666cfbb3ba75af82695e0d5fe3a750ac3) |
 | ArenaRegistry (shared, 15 boards) | [`0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc`](https://suiscan.xyz/testnet/object/0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc) |
 | Den: the Well of Light (shared) | [`0x09732bc9e086c6e3c2304def92b5f6147183ec916dc2a438114b20433f4eddc1`](https://suiscan.xyz/testnet/object/0x09732bc9e086c6e3c2304def92b5f6147183ec916dc2a438114b20433f4eddc1) |
@@ -222,8 +233,9 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 | MainnetGifts (shared) | [`0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce`](https://suiscan.xyz/testnet/object/0x30715c788d557bd4d53f8e6e4473228e54a56baac4f500afcb65848db990c2ce) |
 | Lofi Foundation (mainnet, published on donate.lofifoundation.com) | [`0xb1a99b2135e594ed62506352a79362a146dda11398cacb187cb42533b66ce69c`](https://suiscan.xyz/mainnet/account/0xb1a99b2135e594ed62506352a79362a146dda11398cacb187cb42533b66ce69c) |
 
-> A compatible Sui upgrade keeps the **original** package id for type tags and events, but gives new and
-> changed functions a **new** id to call, hence four package ids above. Details and every object id are in
+> Each compatible Sui upgrade gets a **new** package id. A type or event keeps the id of the version that first
+> defined it (scores under v1, mines under v2, gifts under v3), and new functions are called at their version's id,
+> hence four package ids above. Details and every object id are in
 > [move/lofiglow/DEPLOYMENT.md](move/lofiglow/DEPLOYMENT.md).
 
 **Verified on chain**
@@ -274,15 +286,16 @@ A judge gets one try, so nothing in Lofiland is allowed to hang or fail silently
 | Criterion | Lofiland |
 |---|---|
 | **Novel, scales long term** | A whole park with an Arena SDK and an on-chain registry anyone can propose to; open plots wait in the district; the Water Express gains a stop each time the Foundation finishes a well. |
-| **Onboards users / adds to TVL** | Free with no wallet; Google sign-in and zero gas for the first on-chain step; invite links and quick chat; the Big Top leads to $LOFI (priced on chain), the Mystic Yetis and the ambassadors; holder perks; gifts are real SUI on mainnet; [live numbers](https://lofiland.vercel.app/api/stats) anyone can check. |
+| **Onboards users / adds to TVL** | Free with no wallet; one-click Guest Pass, Google sign-in and zero gas for the first on-chain step; invite links and quick chat; the Big Top leads to $LOFI (priced on chain), the Mystic Yetis and the ambassadors; holder perks; gifts are real SUI on mainnet; [live numbers](https://lofiland.vercel.app/api/stats) anyone can check. |
 | **Uses Sui's resources well** | Move with soulbound and transferable objects, ed25519 attestations over replayed rounds, `sui::random`, sponsored transactions, Kiosk, Display V2, Walrus, DeepBook, SuiNS, the Clock, gRPC and GraphQL, mainnet reads, testnet and mainnet in one wallet kit. |
 | **Integrity and passion** | Lofi Foundation's water mission runs through it: the prologue, the Well of Light, real gifts with no custody, a live videotron, and a train to the wells built from the Foundation's own photos (Umerkot, the villages, Indonesia with Komodo Water). Free to play, no pay-to-win; its limits are written down. |
-| **X factor** | A 3D prologue, rides and an arcade inside the 3D world, Mystic Yetis worn by Lofi, statues and mascots from holders' own art, 29 people living their day along the railway, an aurora the community unlocks together. |
+| **X factor** | A 3D prologue, rides and an arcade inside the 3D world, Mystic Yetis worn by Lofi, statues and mascots from holders' own art, 38 people living their day along the railway, an aurora the community unlocks together. |
 
 ## Roadmap
 
 - **Now (CLAY III):** the park, 15 scored games, the Sui layer on testnet, real gifts on mainnet, the Water
-  Express to three of the Foundation's places, Mystic Yeti looks, quick chat and invites, the judges' guide.
+  Express to three of the Foundation's places, Mystic Yeti looks, racing and fishing together, quick chat and
+  invites, Guest Passes, the judges' guide.
 - **Next, January:** public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize
   pot that also sends a share to Lofi Foundation; ride replays stored on Walrus so the best runs can be watched.
 - **Then:** a Benin stop on the Water Express when its well is built; the Arena SDK opened to community builders
