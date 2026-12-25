@@ -147,7 +147,7 @@ export function createParty(ctx, fun, { onStart, onDrop }) {
 
 // a mate's yeti for a ride: the light Lofi in their colour, or in their Mystic Yeti's look
 let far = null;
-export function mateYeti(ctx, m) {
+export function mateYeti(ctx, m, pose = null) { // pose: { swing, side, sit }, to move their arms and legs
   const { THREE } = ctx, g = new THREE.Group();
   g.userData.tick = () => {};
   far ||= ctx.loadGLB('lofi_far.glb').catch((e) => { far = null; throw e; });
@@ -158,6 +158,7 @@ export function mateYeti(ctx, m) {
       if (!o.isMesh) return;
       o.geometry = o.geometry.clone(); // a ride throws its geometry away when it closes; this one is kept for the next
       o.material = dressMaterial(new THREE.MeshStandardMaterial({ vertexColors: !!o.geometry.attributes.color, color: tint, roughness: 0.85 }), U, 'mate');
+      if (pose) ctx.rigLofi(o, pose.swing, pose.side, pose.sit, 'mate-seated');
     });
     setUniforms(U, look);
     g.add(body);

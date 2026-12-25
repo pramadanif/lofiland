@@ -6,7 +6,7 @@
 // are in rules.js; this draws them and runs the HUD.
 import game, { TOTAL, READY, PICK } from './rules.js';
 import { LESSONS, TOPICS } from './questions.js';
-import { codeHtml, codeLength, desk, drawEditor, drawProfessor, drop, glasses } from './art.js';
+import { codeHtml, chair, codeLength, desk, drawEditor, drawProfessor, drop, glasses, SEAT } from './art.js';
 import { mateYeti, mateColor, mateTag } from '../party.js';
 import { labelSprite, bakeStatic } from '../../fun/util.js';
 
@@ -148,11 +148,12 @@ export function mount(ctx, { el, sfx, fun, party }) {
   scene.add(prof);
   const profSwing = { value: new THREE.Vector3() }, profSide = { value: new THREE.Vector2(0.14, 0.14) };
   // the yetis' own arms: a rig of their own each, so everyone types to their own beat
-  const rigged = (root, swing, side, tint) => root.traverse((o) => {
+  const seated = { value: SEAT.legs };
+  const rigged = (root, swing, side, tint, legs) => root.traverse((o) => {
     if (!o.isMesh || !o.geometry.attributes.color) return;
     o.geometry = o.geometry.clone();
     o.material = new THREE.MeshStandardMaterial({ vertexColors: true, color: tint || 0xffffff, roughness: 0.82 });
-    ctx.rigLofi(o, swing, side);
+    ctx.rigLofi(o, swing, side, legs);
   });
   ctx.loadGLB('lofi_anchor.glb').then((gl) => { const b = gl.scene; rigged(b, profSwing, profSide); b.add(glasses(THREE)); b.scale.setScalar(1.16); prof.add(b); }).catch(() => {});
   const pointer = new THREE.Group(); // in his raised hand, at the screen
@@ -223,25 +224,28 @@ export function mount(ctx, { el, sfx, fun, party }) {
   const home = desk(THREE, mine.tex, { color: 0x4da2ff });
   home.g.position.set(HOME[0], 0, HOME[1]);
   scene.add(home.g);
-  const lofi = new THREE.Group(), swing = { value: new THREE.Vector3(0, 0, -1) }, side = { value: new THREE.Vector2(0.14, 0.14) };
-  lofi.position.set(HOME[0], 0, HOME[1] + 0.98);
+  const seatAt = (x, z, color) => { const c = chair(THREE, { color }); c.position.set(x, 0, z + SEAT.z); scene.add(c); return c; };
+  seatAt(...HOME, 0x2f7fe0);
+  const lofi = new THREE.Group(), swing = { value: new THREE.Vector3(0, 0, SEAT.arms) }, side = { value: new THREE.Vector2(0.14, 0.14) };
+  lofi.position.set(HOME[0], SEAT.y, HOME[1] + SEAT.z);
   lofi.rotation.y = Math.PI;
   scene.add(lofi);
-  ctx.loadGLB('lofi.glb').then((gl) => { rigged(gl.scene, swing, side); lofi.add(gl.scene); ctx.dressLofi?.(gl.scene); }).catch(() => {});
+  ctx.loadGLB('lofi.glb').then((gl) => { rigged(gl.scene, swing, side, undefined, seated); lofi.add(gl.scene); ctx.dressLofi?.(gl.scene); }).catch(() => {});
 
   // ------------------------------------------------ the others: practice coders, or whoever is here
   const seats = SEATS.map(([x, z], i) => {
     const c = canvas(320, 192), d = desk(THREE, c.tex, { color: [0x3fd0b0, 0xff7ab8, 0xffb43a, 0xb48aff, 0x7ee24a][i], seed: i + 1 });
     d.g.position.set(x, 0, z);
     scene.add(d.g);
+    const seat = seatAt(x, z, [0x2fa890, 0xe0609a, 0xe09a2a, 0x8a62d8, 0x5cb83a][i]);
     const body = new THREE.Group();
-    body.position.set(x, 0, z + 0.98);
+    body.position.set(x, SEAT.y, z + SEAT.z);
     body.rotation.y = Math.PI;
     scene.add(body);
-    return { c, d, body, who: null, swing: { value: new THREE.Vector3() }, side: { value: new THREE.Vector2(0.14, 0.14) }, pop: null, popT: 0, drawn: '', phase: rand() * 9 };
+    return { c, d, seat, body, who: null, swing: { value: new THREE.Vector3() }, side: { value: new THREE.Vector2(0.14, 0.14) }, pop: null, popT: 0, drawn: '', phase: rand() * 9 };
   });
   // everything that stays put is baked; whoever moves, or comes and goes, is not
-  for (const o of [prof, lofi, ...seats.flatMap((s) => [s.body, s.d.g])]) o.userData.dynamic = true;
+  for (const o of [prof, lofi, ...seats.flatMap((s) => [s.body, s.d.g, s.seat])]) o.userData.dynamic = true;
   bakeStatic(THREE, scene, scene);
   const farYeti = ctx.loadGLB('lofi_far.glb').then((gl) => gl.scene);
   const bots = BOTS.map((b) => ({ ...b, n: 0, right: 0, score: 0, streak: 0, wait: b.pace }));
@@ -266,12 +270,12 @@ export function mount(ctx, { el, sfx, fun, party }) {
     const mates = [...party.mates.values()].slice(0, SEATS.length);
     seats.forEach((seat, i) => {
       const m = mates[i], b = mates.length ? null : bots[i];
-      if (m) sit(seat, { key: m.id, name: m.name, mate: m, n: -1 }, () => { const y = mateYeti(ctx, m), t = mateTag(ctx, m, 1.7); t.position.y = 2.35; seat.body.add(y, t); seat.who.tick = y.userData; seat.d.light.color.copy(mateColor(THREE, m)).multiplyScalar(1.6); });
+      if (m) sit(seat, { key: m.id, name: m.name, mate: m, n: -1 }, () => { const y = mateYeti(ctx, m, { swing: seat.swing, side: seat.side, sit: seated }), t = mateTag(ctx, m, 1.7); t.position.y = 2.35; seat.body.add(y, t); seat.who.tick = y.userData; seat.d.light.color.copy(mateColor(THREE, m)).multiplyScalar(1.6); });
       else if (b) sit(seat, { key: b.name, name: b.name, bot: b }, () => {
         const holder = new THREE.Group(), t = labelSprite(THREE, b.name, { w: 1.25, color: '#ffffff' });
         t.position.y = 2.35;
         seat.body.add(holder, t);
-        farYeti.then((src) => { const y = src.clone(true); rigged(y, seat.swing, seat.side, new THREE.Color().setHSL(b.hue, 0.55, 0.78)); holder.add(y); }).catch(() => {});
+        farYeti.then((src) => { const y = src.clone(true); rigged(y, seat.swing, seat.side, new THREE.Color().setHSL(b.hue, 0.55, 0.78), seated); holder.add(y); }).catch(() => {});
       });
       else sit(seat, null);
     });
@@ -503,19 +507,19 @@ export function mount(ctx, { el, sfx, fun, party }) {
       const cheer = playing && s.phase === 'right' && s.t < 70;
       const goal = cheer ? 0.4 : 0.14;
       swing.value.y += ((busy ? Math.sin(t * 22) * 0.09 : Math.sin(t * 3) * 0.02) - swing.value.y) * Math.min(1, dt * 30);
-      swing.value.z += ((cheer ? -2.7 : -1.05 + (busy ? Math.sin(t * 11) * 0.05 : 0)) - swing.value.z) * Math.min(1, dt * 12);
+      swing.value.z += ((cheer ? -2.7 : SEAT.arms + (busy ? Math.sin(t * 11) * 0.05 : 0)) - swing.value.z) * Math.min(1, dt * 12);
       side.value.x += (goal - side.value.x) * Math.min(1, dt * 12);
       side.value.y = side.value.x;
-      lofi.position.y = cheer ? Math.abs(Math.sin(s.t * 0.13)) * 0.22 : Math.sin(t * 2.2) * 0.012;
+      lofi.position.y = SEAT.y + (cheer ? Math.abs(Math.sin(s.t * 0.13)) * 0.22 : Math.sin(t * 2.2) * 0.012);
       lofi.rotation.z = playing && s.phase === 'wrong' ? Math.sin(t * 5) * 0.03 : 0;
       paintMine(s, playing || opened);
 
       seats.forEach((seat, i) => {
         const b = seat.who?.bot, m = seat.who?.mate, w = seat.who;
-        seat.d.g.visible = !!w; // no empty desks in the way
+        seat.d.g.visible = seat.seat.visible = !!w; // no empty desks in the way
         const go = t * (1 + i * 0.07) + seat.phase;
-        seat.swing.value.set(0, Math.sin(go * 20) * 0.09, -1.05 + Math.sin(go * 9) * 0.05);
-        seat.body.position.y = Math.sin(go * 2.1) * 0.014;
+        seat.swing.value.set(0, Math.sin(go * 20) * 0.09, SEAT.arms + Math.sin(go * 9) * 0.05);
+        seat.body.position.y = SEAT.y + Math.sin(go * 2.1) * 0.014;
         if (b) screenOf(seat, b);
         if (m) {
           w.tick?.tick?.(t);

@@ -414,9 +414,12 @@ export async function startGame() {
       attribute vec4 aSwing;
       #define RIG_SWING aSwing.xyz
       #define RIG_SIDE vec2(aSwing.w)
+      #define RIG_SIT 0.0
     #else
       uniform vec3 uSwing;
       uniform vec2 uSide;
+      uniform float uSit;
+      #define RIG_SIT uSit
       #define RIG_SWING uSwing
       #define RIG_SIDE uSide
     #endif
@@ -435,12 +438,12 @@ export async function startGame() {
     float rigAngle(out float py) {
       vec3 sw = RIG_SWING;
       py = 0.0;
-      if (aRig.x > 0.5 && aRig.x < 2.5) { py = 16.0 * uRigRes; return (aRig.x < 1.5 ? sw.x : -sw.x) * aRig.y; }
+      if (aRig.x > 0.5 && aRig.x < 2.5) { py = 16.0 * uRigRes; return ((aRig.x < 1.5 ? sw.x : -sw.x) - RIG_SIT) * aRig.y; }
       if (aRig.x > 2.5) { py = 41.0 * uRigRes; return ((aRig.x < 3.5 ? -sw.y : sw.y) + sw.z) * aRig.y; }
       return 0.0;
     }`;
   const rigShader = (sh, uniforms) => {
-    Object.assign(sh.uniforms, { uSide: { value: new THREE.Vector2() } }, uniforms);
+    Object.assign(sh.uniforms, { uSide: { value: new THREE.Vector2() }, uSit: { value: 0 } }, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + RIG_COMMON)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{ vec2 pv; float py; objectNormal = rigRot(rigRotZ(objectNormal, rigSide(pv)), rigAngle(py)); }')
@@ -465,11 +468,11 @@ export async function startGame() {
 
   // give another Lofi (a mesh of lofi.glb or lofi_far.glb, with a material of its own) the same arms and legs, driven by
   // its own swing and side uniforms: the other players in the park (src/game/fun/presence.js)
-  const rigLofi = (mesh, swing, side) => {
+  const rigLofi = (mesh, swing, side, sit = { value: 0 }, key = 'other') => { // sit: both legs forward, radians
     mesh.updateWorldMatrix(true, false);
     const S = resOf(mesh);
     addRig(mesh.geometry, S);
-    rigMaterial(mesh.material, { uSwing: swing, uSide: side, uRigRes: { value: S } }, 'other');
+    rigMaterial(mesh.material, { uSwing: swing, uSide: side, uRigRes: { value: S }, uSit: sit }, key);
   };
 
   const lofi = new THREE.Group();
@@ -854,7 +857,6 @@ export async function startGame() {
   const chimney = world.props.find((p) => p.model === 'gb_chimney');
   const SMOKE_SOURCES = [
     ...(chimney ? [[chimney.pos[0], chimney.pos[1] + 0.15 * chimney.scale, chimney.pos[2]]] : []),
-    [anchors.cave[0], 3.2, anchors.cave[2] + 4.6],
     ...world.cabins.map((c) => c.chimney),
   ];
   const puffs = [];
@@ -2237,10 +2239,10 @@ export async function startGame() {
     }
   }
 
-  // warm glows: the tree star, the cave fire, and a soft fill on Lofi
+  // warm glows: the tree star, the Coding Cave's portal, and a soft fill on Lofi
   const starLight = new THREE.PointLight(0xffd27a, 4, 9, 1.6);
   starLight.position.fromArray(anchors.tree);
-  const fire = new THREE.PointLight(0xff8a3a, 30, 12, 1.4);
+  const fire = new THREE.PointLight(0x7fd0ff, 16, 11, 1.5);
   fire.position.fromArray(anchors.cave);
   const treeGlow = new THREE.PointLight(0xffb870, 2, 6, 1.5);
   treeGlow.position.set(anchors.tree[0], 1.2, anchors.tree[2] + 2.4);
@@ -2865,7 +2867,7 @@ export async function startGame() {
     hud.update(t, dt);
     fun.update(t, dt);
 
-    fire.intensity = 26 + Math.sin(t * 13) * 3 + Math.sin(t * 7.3) * 4;
+    fire.intensity = 16 + Math.sin(t * 1.9) * 2;
 
     snowUniforms.uT.value = t;
     snowUniforms.uCam.value.copy(camera.position);

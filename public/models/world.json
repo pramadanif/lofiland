@@ -1042,16 +1042,16 @@
    "name": "cave-coding-cave",
    "pts": [
     [
-     -34.364000000000004,
-     25
+     0,
+     -28
     ],
     [
-     -27.964000000000002,
-     25
+     0,
+     -21.6
     ],
     [
-     -18.5,
-     29.2
+     0,
+     -21.6
     ]
    ],
    "w": 1.1
@@ -1124,7 +1124,7 @@
   },
   {
    "id": "cave",
-   "name": "Lofi's Cave",
+   "name": "Coding Cave",
    "center": [
     0,
     -25
@@ -4084,39 +4084,19 @@
    0
   ],
   [
-   -33.16,
-   25,
+   0,
+   -26.8,
    0
   ],
   [
-   -30.96,
-   25,
+   0,
+   -24.6,
    0
   ],
   [
-   -28.76,
-   25,
+   0,
+   -22.4,
    0
-  ],
-  [
-   -26.87,
-   25.49,
-   0
-  ],
-  [
-   -24.86,
-   26.38,
-   0
-  ],
-  [
-   -22.85,
-   27.27,
-   0
-  ],
-  [
-   -20.83,
-   28.16,
-   1
   ],
   [
    -36.3,
@@ -4136,7 +4116,7 @@
   [
    -30.11,
    63.67,
-   0
+   1
   ],
   [
    -28.28,
@@ -4161,7 +4141,7 @@
   [
    -20.99,
    69.82,
-   1
+   0
   ],
   [
    -19.16,
@@ -4285,7 +4265,7 @@
   "cave": [
    0,
    0.7,
-   -27
+   -29.4
   ]
  },
  "props": [
@@ -4810,16 +4790,6 @@
    "scale": 0.6
   },
   {
-   "model": "xmas_tree_small",
-   "pos": [
-    -7.778,
-    0,
-    -7.778
-   ],
-   "rot": 3.927,
-   "scale": 1.5
-  },
-  {
    "model": "gift_red_gold",
    "pos": [
     -7.295,
@@ -4848,16 +4818,6 @@
    ],
    "rot": 225,
    "scale": 0.6
-  },
-  {
-   "model": "xmas_tree_small",
-   "pos": [
-    7.778,
-    0,
-    -7.778
-   ],
-   "rot": 5.498,
-   "scale": 1.5
   },
   {
    "model": "gift_blue_dots",
@@ -5052,66 +5012,6 @@
   {
    "model": "lantern_candle",
    "pos": [
-    -2.9,
-    0,
-    -21.4
-   ],
-   "rot": 0,
-   "scale": 1.4
-  },
-  {
-   "model": "lantern_candle",
-   "pos": [
-    2.9,
-    0,
-    -21.4
-   ],
-   "rot": 0,
-   "scale": 1.4
-  },
-  {
-   "model": "fireplace_stone",
-   "pos": [
-    0,
-    0,
-    -27.8
-   ],
-   "rot": 0,
-   "scale": 1.1
-  },
-  {
-   "model": "wreath_classic",
-   "pos": [
-    0,
-    3.65,
-    -21.88
-   ],
-   "rot": 0,
-   "scale": 1.2
-  },
-  {
-   "model": "lantern_post",
-   "pos": [
-    -2,
-    0,
-    -19.9
-   ],
-   "rot": 1.571,
-   "scale": 0.6
-  },
-  {
-   "model": "lantern_post",
-   "pos": [
-    2,
-    0,
-    -19.9
-   ],
-   "rot": -1.571,
-   "scale": 0.6
-  },
-  {
-   "model": "lantern_candle",
-   "pos": [
     2.484,
     0,
     61.768
@@ -5183,16 +5083,6 @@
    "model": "garland_lit",
    "pos": [
     -8.78,
-    4.18,
-    -18.8
-   ],
-   "rot": 0,
-   "scale": 1
-  },
-  {
-   "model": "garland_lit",
-   "pos": [
-    -6.22,
     4.18,
     -18.8
    ],
@@ -6274,6 +6164,16 @@
   {
    "model": "rink_bench",
    "pos": [
+    -21.155,
+    0,
+    19.992
+   ],
+   "rot": 1.754,
+   "scale": 1
+  },
+  {
+   "model": "rink_bench",
+   "pos": [
     -19.789,
     0,
     17.127
@@ -6300,6 +6200,26 @@
    ],
    "rot": 3.033,
    "scale": 1.2
+  },
+  {
+   "model": "sled_wood",
+   "pos": [
+    -22.618,
+    0,
+    21.549
+   ],
+   "rot": 2.333,
+   "scale": 1.2
+  },
+  {
+   "model": "tv:woodpile",
+   "pos": [
+    -22.858,
+    0,
+    18.893
+   ],
+   "rot": 2.383,
+   "scale": 1
   },
   {
    "model": "snowman_classic",
@@ -6362,16 +6282,6 @@
    "scale": 0.7
   },
   {
-   "model": "snow_pine_small",
-   "pos": [
-    -5.495,
-    4.6,
-    -23.6
-   ],
-   "rot": -5.2,
-   "scale": 0.9
-  },
-  {
    "model": "snow_pine_medium",
    "pos": [
     -5.015,
@@ -6380,36 +6290,6 @@
    ],
    "rot": -4.2,
    "scale": 0.7
-  },
-  {
-   "model": "snow_pine_medium",
-   "pos": [
-    -0.159,
-    8,
-    -27.4
-   ],
-   "rot": 1,
-   "scale": 0.7
-  },
-  {
-   "model": "snow_pine_medium",
-   "pos": [
-    1.896,
-    8,
-    -27.4
-   ],
-   "rot": 3.6,
-   "scale": 0.7
-  },
-  {
-   "model": "snow_pine_small",
-   "pos": [
-    4.995,
-    4.6,
-    -23.6
-   ],
-   "rot": 5.2,
-   "scale": 0.9
   },
   {
    "model": "snow_pine_medium",
@@ -8872,6 +8752,36 @@
    "scale": 1.616
   },
   {
+   "model": "snow_pine_small",
+   "pos": [
+    -39.788,
+    11.08,
+    22.839
+   ],
+   "rot": 3.509,
+   "scale": 1.481
+  },
+  {
+   "model": "snow_pine_medium",
+   "pos": [
+    -40.45,
+    11.08,
+    25.914
+   ],
+   "rot": 5.355,
+   "scale": 1.103
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -40.426,
+    9.48,
+    32.213
+   ],
+   "rot": 0.382,
+   "scale": 1.894
+  },
+  {
    "model": "snow_pine_medium",
    "pos": [
     -40.102,
@@ -9000,6 +8910,36 @@
    ],
    "rot": 2.13,
    "scale": 2.25
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -37.19,
+    9.08,
+    21.229
+   ],
+   "rot": 1.993,
+   "scale": 1.491
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -37.921,
+    10.28,
+    24.07
+   ],
+   "rot": 6.141,
+   "scale": 1.499
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -37.522,
+    9.08,
+    29.09
+   ],
+   "rot": 2.837,
+   "scale": 1.773
   },
   {
    "model": "snow_pine_small",
@@ -9142,6 +9082,26 @@
    "scale": 1.862
   },
   {
+   "model": "snow_pine_small",
+   "pos": [
+    -34.679,
+    7.88,
+    20.283
+   ],
+   "rot": 5.84,
+   "scale": 1.51
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -35.708,
+    7.88,
+    28.523
+   ],
+   "rot": 3.949,
+   "scale": 1.885
+  },
+  {
    "model": "snow_pine_medium",
    "pos": [
     -35.784,
@@ -9280,6 +9240,56 @@
    ],
    "rot": 0.53,
    "scale": 1.342
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -32.252,
+    6.28,
+    21.159
+   ],
+   "rot": 1.438,
+   "scale": 2.044
+  },
+  {
+   "model": "snow_pine_medium",
+   "pos": [
+    -32.049,
+    6.28,
+    22.732
+   ],
+   "rot": 1.71,
+   "scale": 1.158
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -32.286,
+    4.68,
+    26.745
+   ],
+   "rot": 5.304,
+   "scale": 1.446
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -32.473,
+    2.68,
+    29.567
+   ],
+   "rot": 0.601,
+   "scale": 1.87
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -32.555,
+    1.88,
+    31.205
+   ],
+   "rot": 4.483,
+   "scale": 1.37
   },
   {
    "model": "snow_pine_medium",
@@ -9430,6 +9440,36 @@
    ],
    "rot": 0.535,
    "scale": 1.735
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -29.135,
+    2.28,
+    20.244
+   ],
+   "rot": 3.175,
+   "scale": 1.705
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -29.704,
+    3.08,
+    23.788
+   ],
+   "rot": 4.126,
+   "scale": 2.181
+  },
+  {
+   "model": "snow_pine_small",
+   "pos": [
+    -29.797,
+    1.88,
+    25.611
+   ],
+   "rot": 5.46,
+   "scale": 1.448
   },
   {
    "model": "snow_pine_small",
@@ -12134,6 +12174,66 @@
   {
    "model": "snow_bush",
    "pos": [
+    -25,
+    0,
+    27.6
+   ],
+   "rot": -25,
+   "scale": 0.6
+  },
+  {
+   "model": "snow_bush",
+   "pos": [
+    -22.8,
+    0,
+    27.6
+   ],
+   "rot": -22.8,
+   "scale": 0.6
+  },
+  {
+   "model": "snow_bush",
+   "pos": [
+    -20.6,
+    0,
+    27.6
+   ],
+   "rot": -20.6,
+   "scale": 0.6
+  },
+  {
+   "model": "snow_bush",
+   "pos": [
+    -18.4,
+    0,
+    27.6
+   ],
+   "rot": -18.4,
+   "scale": 0.6
+  },
+  {
+   "model": "snow_bush",
+   "pos": [
+    -16.2,
+    0,
+    27.6
+   ],
+   "rot": -16.2,
+   "scale": 0.6
+  },
+  {
+   "model": "snow_bush",
+   "pos": [
+    -14,
+    0,
+    27.6
+   ],
+   "rot": -14,
+   "scale": 0.6
+  },
+  {
+   "model": "snow_bush",
+   "pos": [
     -11.8,
     0,
     27.6
@@ -12244,6 +12344,16 @@
   {
    "model": "snow_pine_large",
    "pos": [
+    -24.679,
+    0,
+    24.544
+   ],
+   "rot": 0.827,
+   "scale": 0.755
+  },
+  {
+   "model": "snow_pine_large",
+   "pos": [
     -12.487,
     0,
     24.418
@@ -12260,26 +12370,6 @@
    ],
    "rot": 1.974,
    "scale": 1.023
-  },
-  {
-   "model": "snow_pine_small",
-   "pos": [
-    3.386,
-    0,
-    -19.13
-   ],
-   "rot": 3.099,
-   "scale": 1.246
-  },
-  {
-   "model": "snow_pine_small",
-   "pos": [
-    6.734,
-    0,
-    -17.601
-   ],
-   "rot": 3.426,
-   "scale": 1.254
   },
   {
    "model": "snow_pine_medium",
@@ -12480,6 +12570,36 @@
    ],
    "rot": -18.5,
    "scale": 0.9
+  },
+  {
+   "model": "snow_bush",
+   "pos": [
+    -14.933,
+    0,
+    24.814
+   ],
+   "rot": -17.87,
+   "scale": 0.65
+  },
+  {
+   "model": "snow_rock_small",
+   "pos": [
+    -22.468,
+    0,
+    24.521
+   ],
+   "rot": -16.61,
+   "scale": 0.9
+  },
+  {
+   "model": "snow_bush",
+   "pos": [
+    -24.665,
+    0,
+    21.22
+   ],
+   "rot": -15.98,
+   "scale": 0.65
   }
  ],
  "bunting": [
@@ -12584,19 +12704,6 @@
     2,
     2.15,
     25.5
-   ],
-   "sag": 0.35
-  },
-  {
-   "from": [
-    -2,
-    2.15,
-    -19.9
-   ],
-   "to": [
-    2,
-    2.15,
-    -19.9
    ],
    "sag": 0.35
   },
@@ -13157,24 +13264,6 @@
     "look": [
      3.1,
      23.8
-    ]
-   }
-  },
-  {
-   "mesh": "npc_hat",
-   "fur": "#e3e6ea",
-   "face": "#5fc0f0",
-   "accent": "#ff8a2a",
-   "scale": 0.78,
-   "act": {
-    "type": "idle",
-    "pos": [
-     1.2,
-     -27.9
-    ],
-    "look": [
-     0,
-     -27.9
     ]
    }
   },
@@ -14495,17 +14584,6 @@
    "post": true
   },
   {
-   "text": "Lofi's Cave",
-   "pos": [
-    2.9,
-    -20.6
-   ],
-   "rot": 0,
-   "w": 1.9,
-   "y": 1.25,
-   "post": true
-  },
-  {
    "text": "Well of Light",
    "pos": [
     0,
@@ -14729,10 +14807,11 @@
   {
    "id": "coding-cave",
    "pos": [
-    -28.364,
-    25
+    0,
+    -22
    ],
-   "yaw": 1.5707963267948966,
+   "yaw": 0,
+   "cliff": true,
    "tunnel": {
     "half": 2.2,
     "depth": 9.4,
@@ -14930,8 +15009,8 @@
  "cave": {
   "x": 0,
   "width": 4.4,
-  "height": 3.4,
-  "depth": 7
+  "height": 4.2,
+  "depth": 9.4
  },
  "cliffZ": -22
 }

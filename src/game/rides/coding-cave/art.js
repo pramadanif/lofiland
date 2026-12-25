@@ -1,6 +1,6 @@
 // What the Coding Cave draws: Move source with its colours (on canvases and
 // in the HUD), the monitors, the professor (Lofi in the news anchor's suit,
-// with glasses), and the desk a coder stands at. The cave's front uses the
+// with glasses), and a coder's desk and chair. The cave's front uses the
 // desk and a monitor too (../caves.js).
 import { bakeStatic } from '../../fun/util.js';
 
@@ -125,30 +125,51 @@ export function glasses(THREE, color = 0x1b2336) {
   return g;
 }
 
+/** where a coder sits: this far up and out from the desk's middle, legs forward, paws on the keys */
+export const SEAT = { y: 0.16, z: 0.94, arms: -1.36, legs: 1.45 };
+/** the chair they sit in, facing -z, its middle under theirs: a cushion, a winged back, a stem on five castors */
+export function chair(THREE, { color = 0x4da2ff } = {}) {
+  const g = new THREE.Group();
+  const flat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, flatShading: true });
+  const dark = flat(0x232c44), main = flat(color), white = flat(0xf2f6fc);
+  const box = (w, h, d, m, x, y, z, ry = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); };
+  box(0.86, 0.12, 0.8, main, 0, 0.3, 0); box(0.9, 0.05, 0.84, dark, 0, 0.225, 0);
+  box(0.12, 0.6, 0.06, dark, 0, 0.5, 0.52); // the back's post
+  box(0.84, 0.86, 0.11, main, 0, 0.86, 0.47); box(0.3, 0.88, 0.13, white, 0, 0.86, 0.47); // a white stripe up the back
+  for (const s of [-1, 1]) box(0.09, 0.66, 0.2, dark, s * 0.44, 0.88, 0.42);
+  box(0.46, 0.14, 0.14, dark, 0, 1.33, 0.47);
+  box(0.1, 0.16, 0.1, dark, 0, 0.14, 0);
+  for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; box(0.09, 0.05, 0.42, dark, Math.sin(a) * 0.2, 0.09, Math.cos(a) * 0.2, a); box(0.09, 0.08, 0.09, white, Math.sin(a) * 0.4, 0.04, Math.cos(a) * 0.4, a); }
+  bakeStatic(THREE, g, g);
+  g.matrixAutoUpdate = true;
+  return g;
+}
+
 /**
- * a coder's desk, 2.3 m wide with its top at 1.02 m, standing height for a yeti. The coder stands at local z +0.62 and looks
- * to -z; the monitor (its face towards the coder) shows `map`. `turn` swings the monitor round, so others can read it too.
+ * a coder's desk, `across` metres wide (its monitor `wide` by `high`) with its top at 1.02 m, high enough for a yeti's knees. The coder sits at SEAT and looks
+ * to -z; the monitor (its face towards the coder) shows `map`.
  */
-export function desk(THREE, map, { color = 0x4da2ff, seed = 0, wide = 1.9, turn = 0 } = {}) {
+export function desk(THREE, map, { color = 0x4da2ff, seed = 0, wide = 1.9, high = wide * 0.6, across = 2.3 } = {}) {
   const g = new THREE.Group();
   const flat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, flatShading: true, ...o });
   const wood = flat(0xb9824c), dark = flat(0x232c44), edge = flat(0x8a5a30);
   const box = (w, h, d, m, x, y, z, to = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); to.add(b); return b; };
-  box(2.3, 0.09, 0.95, wood, 0, 1.0, 0);
-  box(2.32, 0.05, 0.05, edge, 0, 0.98, 0.48);
-  for (const x of [-1.05, 1.05]) { box(0.1, 0.96, 0.8, dark, x, 0.48, 0); box(0.2, 0.05, 0.95, dark, x, 0.03, 0); }
-  box(1.95, 0.5, 0.05, dark, 0, 0.68, -0.38);
+  const hx = across / 2;
+  box(across, 0.09, 0.95, wood, 0, 1.0, 0);
+  box(across + 0.02, 0.05, 0.05, edge, 0, 0.98, 0.48);
+  const white = flat(0xe9eef8);
+  for (const z of [-0.38, 0.38]) box(0.09, 0.96, 0.09, white, 0.1 - hx, 0.48, z);
+  box(0.09, 0.07, 0.7, white, 0.1 - hx, 0.12, 0);
+  box(0.52, 0.94, 0.84, white, hx - 0.29, 0.48, -0.01); // drawers on the right, room for his knees on the left
+  for (const y of [0.24, 0.52, 0.8]) { box(0.46, 0.24, 0.02, flat(0xd5deee), hx - 0.29, y, 0.42); box(0.18, 0.04, 0.03, edge, hx - 0.29, y + 0.03, 0.44); }
   const lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.7), toneMapped: false });
-  box(1.9, 0.035, 0.03, lit, 0, 0.42, -0.41); // a strip of light under the desk
-  const high = wide * 0.6, mon = new THREE.Group();
-  if (turn) { mon.position.set(-0.3, 0, -0.32); mon.rotation.y = turn; }
-  g.add(mon);
-  box(0.5, 0.04, 0.3, dark, 0, 1.065, -0.3, mon);
-  box(0.1, 0.4, 0.08, dark, 0, 1.25, -0.32, mon);
-  box(wide + 0.1, high + 0.1, 0.07, dark, 0, 1.38 + high / 2, -0.23, mon);
+  box(across - 0.1, 0.035, 0.03, lit, 0, 0.93, -0.46); // a strip of light under the desk
+  box(0.5, 0.04, 0.3, dark, 0, 1.065, -0.3);
+  box(0.1, 0.4, 0.08, dark, 0, 1.25, -0.32);
+  box(wide + 0.1, high + 0.1, 0.07, dark, 0, 1.38 + high / 2, -0.23);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
   screen.position.set(0, 1.38 + high / 2, -0.19);
-  mon.add(screen);
+  g.add(screen);
   const logo = document.createElement('canvas'); // the drop glows on the monitor's back
   logo.width = logo.height = 128;
   drop(logo.getContext('2d'), 64, 72, 40, '#8fd0ff', '#232c44');
@@ -156,12 +177,12 @@ export function desk(THREE, map, { color = 0x4da2ff, seed = 0, wide = 1.9, turn 
   lt.colorSpace = THREE.SRGBColorSpace;
   const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: lt, transparent: true, toneMapped: false }));
   badge.position.set(0, 1.38 + high * 0.5, -0.268);
-  mon.add(badge);
+  g.add(badge);
   // the keyboard: four rows of keys in rainbow
-  box(0.98, 0.04, 0.34, dark, 0, 1.065, 0.24);
+  box(0.98, 0.04, 0.34, dark, 0, 1.065, 0.22);
   const keys = new THREE.InstancedMesh(new THREE.BoxGeometry(0.058, 0.03, 0.058), new THREE.MeshBasicMaterial({ toneMapped: false }), 48);
   const M = new THREE.Matrix4(), col = new THREE.Color();
-  for (let i = 0; i < 48; i++) { const c = i % 12, r = Math.floor(i / 12); M.makeTranslation(-0.42 + c * 0.0765, 1.095, 0.125 + r * 0.076); keys.setMatrixAt(i, M); keys.setColorAt(i, col.setHSL((c / 12 + r * 0.05 + seed * 0.13) % 1, 0.75, 0.6)); }
+  for (let i = 0; i < 48; i++) { const c = i % 12, r = Math.floor(i / 12); M.makeTranslation(-0.42 + c * 0.0765, 1.095, 0.105 + r * 0.076); keys.setMatrixAt(i, M); keys.setColorAt(i, col.setHSL((c / 12 + r * 0.05 + seed * 0.13) % 1, 0.75, 0.6)); }
   g.add(keys);
   box(0.1, 0.05, 0.15, flat(0xeef4ff), 0.68, 1.07, 0.26); // the mouse
   // a mug of cocoa, a rubber duck to explain bugs to, sticky notes on the monitor
@@ -169,7 +190,7 @@ export function desk(THREE, map, { color = 0x4da2ff, seed = 0, wide = 1.9, turn 
   box(0.11, 0.02, 0.11, flat(0x5a3420), -0.86, 1.226, 0.16);
   const duck = flat(0xffd23a);
   box(0.17, 0.11, 0.2, duck, 0.92, 1.1, -0.06); box(0.12, 0.12, 0.12, duck, 0.92, 1.21, 0.02); box(0.06, 0.035, 0.06, flat(0xff8a2a), 0.92, 1.195, 0.1);
-  for (const [i, c] of [0xffe27a, 0xff9ac8, 0x9affc8].entries()) box(0.15, 0.15, 0.012, flat(c), wide / 2 + 0.02 - (i % 2) * 0.03, 1.55 + i * 0.22, -0.185, mon).rotation.z = (i - 1) * 0.12;
+  for (const [i, c] of [0xffe27a, 0xff9ac8, 0x9affc8].entries()) box(0.15, 0.15, 0.012, flat(c), wide / 2 + 0.02 - (i % 2) * 0.03, 1.55 + i * 0.22, -0.185).rotation.z = (i - 1) * 0.12;
   bakeStatic(THREE, g, g); // forty boxes, a dozen draws
   g.matrixAutoUpdate = true;
   return { g, light: lit };

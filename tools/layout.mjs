@@ -3,12 +3,12 @@
 // promenade round it (the Flurry Loop), and six lands outside the ring, each
 // gathered round one landmark you can see from the loop. Main Street runs
 // south from the hub to the gate, the Well of Light sits on the north spoke
-// in front of Lofi's cave, and dense pine forest fills every gap between the
+// in front of the Coding Cave, and dense pine forest fills every gap between the
 // lands, the way the old snow-town maps did it. Everything is in metres on
 // the ground plane (x east, z south, y up); Lofi faces +z, towards the gate.
 //
 // Rolling pine-covered snow hills ring the whole park; only the ice mountain
-// with Lofi's cave breaks through them in the north.
+// with the Coding Cave breaks through them in the north.
 //
 // Props are CC0 models (ZaddyFi winter pack and Town & Village kit, Makovice
 // Cold Biome, Kenney Coaster Kit) the viewer instances; this file only
@@ -23,11 +23,12 @@ export const LOFI = [0, 18]; // where the player starts: Main Street, facing the
 export const SANTA = { pos: [0.6, 0.2], scale: 3, rot: Math.PI / 4 }; // Santa Lofi statue, faces south-east
 export const TREE = [-4.5, -3]; // the community Christmas tree
 export const CLIFF_Z = -22; // front face of the ice cliff
-export const CAVE = { x: 0, width: 4.4, height: 3.4, depth: 7 };
+export const TUNNEL = { half: 2.2, depth: 9.4, height: 4.2 }; // every ride cave's: round-topped, 1 m of curve
+export const CAVE = { x: 0, width: TUNNEL.half * 2, height: TUNNEL.height, depth: TUNNEL.depth }; // the one in the cliff: the Coding Cave
 export const PATH_HALF = 1.3; // spokes and Main Street
 const SPUR_HALF = 1; // ring -> land paths
 // Lofi Foundation's Well of Light: the point of the festival, so it sits on
-// the main axis (gate -> Santa statue -> well -> Lofi's cave, LOFI above),
+// the main axis (gate -> Santa statue -> well -> the Coding Cave, LOFI above),
 // where the north spoke meets the loop
 export const WELL = [0, 61]; // the Well of Light: the round plaza where the boulevard meets the Arena District
 export const WELL_PLAZA = 5.4; // the paved disc the monument stands on
@@ -92,7 +93,7 @@ export function stadium(s, d = 0) {
 // voxels (0.2 m). The front face bulges a little away from the cave and both
 // wings curve forward so the valley reads as enclosed from any angle.
 export const CLIFF_VOXEL = 0.2;
-// the Water Express bay: east of Lofi's cave the cliff face steps back 12 m, a snowy yard for its station and line
+// the Water Express bay: east of the Coding Cave the cliff face steps back 12 m, a snowy yard for its station and line
 export const BAY = { x0: 6, x1: 26, depth: 12 };
 const bayK = (xm) => { const a = Math.min(1, Math.max(0, (xm - BAY.x0) / 1.6)), b = Math.min(1, Math.max(0, (BAY.x1 - xm) / 1.6)); return a * a * (3 - 2 * a) * b * b * (3 - 2 * b); };
 export const bayDepth = (xm) => BAY.depth * bayK(xm); // how far back the face stands at x (metres)
@@ -153,9 +154,9 @@ export const CAVES = [
   { id: 'yeti-kart', pos: [0, VALLEY_END], yaw: Math.PI }, // the far end of the Arena District, behind the Big Top
   sideCave('mystic-dungeon', -1, -15),
   sideCave('cave-tycoon', -1, 11.5),
-  sideCave('coding-cave', -1, 25), // by Campfire Hill, the first cave you see from Main Street
+  { id: 'coding-cave', pos: [CAVE.x, CLIFF_Z], yaw: 0, cliff: true }, // in the ice mountain at the head of the park, under LOFI
   sideCave('jeet-escape', -1, 63),
-].map((c) => ({ ...c, tunnel: { half: 2.2, depth: 9.4, height: 4.2 } }));
+].map((c) => ({ ...c, tunnel: TUNNEL }));
 // the same axes as a three.js group at pos turned by yaw
 export const caveLocal = (c, x, z) => {
   const dx = x - c.pos[0], dz = z - c.pos[1], cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
@@ -186,7 +187,7 @@ export const ZONES = {
 export const LANDS = [
   { id: 'plaza', name: 'Santa Plaza', center: [0, 0], r: PLAZA.radius, color: '#e0283a' },
   { id: 'well', name: 'Well of Light', center: WELL, r: WELL_RING + 1.4, color: '#5fc0f0' },
-  { id: 'cave', name: "Lofi's Cave", center: [0, CLIFF_Z - 3], r: 4, color: '#9fd0f0' },
+  { id: 'cave', name: 'Coding Cave', center: [0, CLIFF_Z - 3], r: 4, color: '#9fd0f0' },
   { id: 'snowball', name: 'Snowball Yard', center: [-21.5, 0], r: 5.6, color: '#ffffff' },
   { id: 'rink', name: 'Ice Rink', center: [21.5, 2], r: 6.5, color: '#8fe0ff' },
   { id: 'stable', name: 'Reindeer Stable', center: [18.5, -16.2], r: 6.5, color: '#c8874a' },
@@ -357,12 +358,7 @@ place('hot_cocoa_mug', 3.0, 23.5, { y: 1.02, scale: 2 });
 place('hot_cocoa_whipped', 3.2, 24.1, { y: 1.02, scale: 2, rot: 2 });
 place('snowman_earmuffs', 3, 17.4, { rot: -Math.PI / 2, scale: 0.7 });
 
-// ---------------------------------------------------------------- cave and well
-place('lantern_candle', -CAVE.width / 2 - 0.7, CLIFF_Z + 0.6, { scale: 1.4 });
-place('lantern_candle', CAVE.width / 2 + 0.7, CLIFF_Z + 0.6, { scale: 1.4 });
-place('fireplace_stone', 0, CLIFF_Z - CAVE.depth + 1.2, { scale: 1.1 });
-place('wreath_classic', 0, CLIFF_Z + 0.12, { y: CAVE.height + 0.25, scale: 1.2 });
-for (const s of [-1, 1]) place('lantern_post', s * 2, -19.9, { rot: -s * Math.PI / 2, scale: 0.6 });
+// ---------------------------------------------------------------- the well
 // the well itself is voxels (tools/habitat.mjs); round it, the lanterns that
 // light up when you light the well
 for (let i = 0; i < 6; i++) {
@@ -512,7 +508,7 @@ for (const dx of [-1.28, 1.28]) place('garland_lit', BILLBOARD.pos[0] + dx, BILL
     const xv = x / CLIFF_VOXEL;
     const front = CLIFF_Z + cliffFrontOffset(xv) * CLIFF_VOXEL;
     ledge.forEach(([d, y], k) => {
-      if (k === 0 && Math.abs(x) < 4.5) return; // above the cave mouth
+      if (Math.abs(x) < (k ? 5 : 6)) return; // above the Coding Cave: its marquee, and Lofi at his desk on the ledge
       if ((Math.round(x / 2.6) + k) % 3 === 0) return; // gaps
       place(k ? 'snow_pine_medium' : 'snow_pine_small', x + jitter(x * 3, k) - 0.25, front - d, { y, rot: x + k, scale: k ? 0.7 : 0.9 });
     });
@@ -740,7 +736,6 @@ export const SIGNS = [
   spurSign('Campfire Hill', 'campfire', 1.4),
   sign('Gift Shop', -2.4, 18.6, { rot: Math.PI / 2 }),
   sign('Cocoa Lodge', 2.4, 18.6, { rot: -Math.PI / 2 }),
-  sign("Lofi's Cave", 2.9, CLIFF_Z + 1.4, { rot: 0 }),
   // the name plaque sits right on the front of the well's stone ring
   sign('Well of Light', WELL[0], WELL[1] - 1.02, { rot: Math.PI, w: 1.7, y: 0.42, post: false }),
   sign('Merry Christmas, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
@@ -758,7 +753,7 @@ export const BUNTING = [
   ...[38, 46, 54].map((z) => ({ from: [-2.05, 2.6, z], to: [2.05, 2.6, z], sag: 0.35 })),
   // across the Arena District's avenue, lamp to lamp
   ...[76, 84].map((z) => ({ from: [-2.3, 2.6, z], to: [2.3, 2.6, z], sag: 0.35 })),
-  ...[16, 25.5, -19.9].map((z) => ({ from: [-2, LANTERN_TOP, z], to: [2, LANTERN_TOP, z], sag: 0.35 })),
+  ...[16, 25.5].map((z) => ({ from: [-2, LANTERN_TOP, z], to: [2, LANTERN_TOP, z], sag: 0.35 })),
   // from the tree's crown out to the plaza rim, like a maypole
   ...[100, 140].map((deg) => {
     const a = (deg * Math.PI) / 180;
@@ -798,11 +793,10 @@ export const NPCS = [
   // two kids pelting the snowman
   npc('npc_hat', 'honey', 'teal', 'blue', 0.55, { type: 'throw', pos: [-20.2, -1], target: [-23.5, 0.2, 1.6], period: 2.1, phase: 0 }),
   npc('npc', 'lilac', 'rose', 'orange', 0.52, { type: 'throw', pos: [-20.6, 3.2], target: [-23.5, 0.2, 1.6], period: 2.6, phase: 1.1 }),
-  // standing about: the statue, the shops, the cave fire, the fawns, the cottage, the well, the campfire, the market
+  // standing about: the statue, the shops, the fawns, the cottage, the well, the campfire, the market
   npc('npc', 'mint', 'teal', 'red', 0.54, { type: 'idle', pos: [-2.6, 5.6], look: SANTA.pos, cheer: true }),
   npc('npc_hat', 'pink', 'violet', 'gold', 0.82, { type: 'idle', pos: [2.9, 5.3], look: SANTA.pos }),
   npc('npc_hat', 'cream', 'amber', 'red', 0.86, { type: 'idle', pos: [2.3, 22.6], look: [3.1, 23.8] }),
-  npc('npc_hat', 'ash', 'sky', 'orange', 0.78, { type: 'idle', pos: [1.2, CLIFF_Z - 5.9], look: [0, CLIFF_Z - 5.9] }), // warming up by Lofi's fire
   npc('npc', 'honey', 'rose', 'purple', 0.8, { type: 'idle', pos: [16.4, -11.4], look: [15, -15] }),
   npc('npc_hat', 'lilac', 'blue', 'green', 0.6, { type: 'idle', pos: [-15.8, -10.2], look: [-17, -15] }),
   npc('npc_hat', 'pink', 'sky', 'gold', 0.8, { type: 'idle', pos: [WELL[0] - 2.2, WELL[1] - 5.6], look: WELL }),

@@ -1,5 +1,5 @@
 // The hand-built voxel pieces of Lofiland: the terraced ice
-// mountain in the north (with Lofi's cave in the middle), the rolling snow
+// mountain in the north (with the Coding Cave in the middle), the rolling snow
 // hills that ring the park, and the community Christmas tree. The flat ground, the paths and every other
 // prop come from tools/layout.mjs and are drawn by the viewer.
 //
@@ -21,6 +21,7 @@ const C = {
   rock2: [98, 110, 134],
   rockLight: [128, 140, 162],
   rockDark: [84, 96, 120],
+  rockDeep: [66, 77, 101],
   lofi: [58, 128, 214],
   lofiEdge: [36, 92, 172],
   iceFall: [196, 232, 250],
@@ -29,7 +30,6 @@ const C = {
   stone2: [128, 134, 148],
   wood: [122, 84, 54],
   roof: [176, 52, 48],
-  floor: [176, 186, 204],
   ice: [176, 220, 244],
   trunk: [94, 62, 42],
   xmas: [28, 98, 60],
@@ -62,12 +62,11 @@ function cliffHeight(x, z) {
 }
 
 const CAVE_BACK = MC(CLIFF_Z - CAVE.depth);
-// cave hollow: a semi-elliptical arch that narrows slightly towards the back
+// cave hollow: the ride caves' tunnel, cut straight into the cliff
 function inCave(x, y, z) {
-  if (z > FRONT || z < CAVE_BACK || y < 1) return false;
-  const t = (FRONT - z) / (FRONT - CAVE_BACK);
-  const hw = MC(CAVE.width / 2) * (1 - 0.2 * t), hh = MC(CAVE.height) * (1 - 0.15 * t);
-  return ((x - MC(CAVE.x)) / hw) ** 2 + ((y - 1) / hh) ** 2 < 1;
+  if (z > FRONT || z < CAVE_BACK || y < 0) return false;
+  const u = ((x + 0.5) * CLIFF_VOXEL - CAVE.x) / (CAVE.width / 2);
+  return Math.abs(u) < 1 && (y + 0.5) * CLIFF_VOXEL < CAVE.height - 1 + Math.sqrt(1 - u * u);
 }
 const nearCave = (x, z) => Math.abs(x - MC(CAVE.x)) <= MC(CAVE.width / 2) + 6 && z >= CAVE_BACK - 6 && z <= FRONT;
 
@@ -95,7 +94,7 @@ export function buildHabitat() {
           const r = rand3(x, y, z, 3);
           col = r > 0.88 ? C.rockLight : r < 0.07 ? C.rockDark : band % 2 ? C.rock : C.rock2;
         }
-        if (nearCave(x, z) && y === 0 && inCave(x, 1, z)) col = C.floor;
+        if (z < FRONT && y < h - drip && [[1, 0], [-1, 0], [0, 1], [0, -1], [0, -2]].some(([a, b]) => inCave(x + a, y + b, z))) col = rand3(x, y, z, 3) > 0.5 ? C.rockDark : C.rockDeep; // the tunnel's walls
         cliff.set(x, y, z, col);
       }
     }
@@ -146,6 +145,7 @@ export function buildHabitat() {
     // icicles along the lip, and an arched tunnel into the hill
     const ROCK = [[138, 150, 172], [122, 134, 158], [150, 162, 184]], DARK = [[70, 80, 104], [58, 68, 92]], ICE = [[196, 232, 250], [170, 216, 244]];
     for (const c of CAVES) {
+      if (c.cliff) continue; // cut into the ice mountain, above
       const { half, depth, height } = c.tunnel;
       const arch = (xl) => height - 1 + Math.sqrt(Math.max(0, 1 - (xl / half) ** 2)); // round-topped, 1 m of curve
       const [cx, cz] = c.pos;
@@ -194,7 +194,12 @@ export function buildHabitat() {
     const widths = [...word].map((ch) => FONT[ch][0].length);
     const total = widths.reduce((a, w) => a + w, 0) + word.length - 1;
     let col = -Math.floor((total * PX) / 2);
-    const zl = FRONT - MC(9.6);
+    const zl = FRONT - MC(9.6), LIFT = MC(1.2);
+    // a rock plinth lifts them clear of the ledge and of the professor's screen below
+    for (let x = col - 3; x < col + total * PX + 3; x++) for (let z = zl - 2; z < zl + 4; z++) {
+      const g0 = cliffHeight(x, z), g1 = cliffHeight(x, zl) + LIFT;
+      for (let y = g0; y < g1; y++) if (!cliff.has(x, y, z)) cliff.set(x, y, z, y >= g1 - 2 ? C.snow : rand3(x, y, z, 3) > 0.7 ? C.rockLight : C.rock);
+    }
     for (const ch of word) {
       const rows = FONT[ch];
       for (let r = 0; r < 7; r++)
@@ -202,7 +207,7 @@ export function buildHabitat() {
           if (rows[r][c] !== '1') continue;
           for (let dx = 0; dx < PX; dx++) {
             const x = col + c * PX + dx;
-            const base = cliffHeight(x, zl);
+            const base = cliffHeight(x, zl) + LIFT;
             for (let dy = 0; dy < PX; dy++) {
               const y = base + (6 - r) * PX + dy;
               for (let dz = 0; dz < 2; dz++) cliff.set(x, y, zl + dz, C.lofi);
