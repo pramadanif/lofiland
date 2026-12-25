@@ -20,6 +20,7 @@ const MODULES = {
   'sui-surfers': () => import('./sui-surfers/ride.js'),
   'mystic-dungeon': () => import('./mystic-dungeon/ride.js'),
   'jeet-escape': () => import('./jeet-escape/ride.js'),
+  'coding-cave': () => import('./coding-cave/ride.js'),
 };
 const KEYS = {
   Space: BTN.A, KeyZ: BTN.A, KeyJ: BTN.A, Enter: BTN.A, KeyX: BTN.B, KeyK: BTN.B,
@@ -81,6 +82,7 @@ export function createRideRuntime(ctx, fun) {
       fun.lock.move = true;
       ctx.controls.enabled = false;
       st.mod.onTap?.(() => { st.latch |= BTN.A; });
+      st.mod.onButtons?.((mask) => { st.latch |= mask; });
       $('toast')?.classList.add('hidden'); // the Den's last word doesn't follow him in
       st.mod.intro?.();
       setTop();
@@ -174,6 +176,7 @@ export function createRideRuntime(ctx, fun) {
     $('rideResult').innerHTML = `<div class="rr-t">${r.record ? 'NEW BEST!' : 'SESSION OVER'}</div><div class="rr-big">${r.score}</div><div class="rr-sub">best ${r.best} · +${r.reward} ❄</div>${extra}${sui}
       <div class="rr-btns"><button type="button" data-a="again"><kbd>SPACE</kbd> Go again</button><button type="button" data-a="leave"><kbd>ESC</kbd> Leave the ride</button></div>`;
     $('rideResult').classList.remove('hidden');
+    st.mod.afterResult?.(st.s);
   }
   $('rideResult')?.addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
@@ -197,6 +200,7 @@ export function createRideRuntime(ctx, fun) {
     if (e.code === 'KeyP' && st.phase === 'result') { e.stopImmediatePropagation(); if (!e.repeat) post(); return; }
     if (e.code === 'KeyF') { st.mod?.togglePanel?.(); e.stopImmediatePropagation(); return; }
     if (e.code === 'KeyN' && DIRECTOR && !e.repeat) { st.autopilot = !st.autopilot; st.run = null; ctx.toast(st.ride.name, st.autopilot ? 'Autopilot on (this run can\'t be posted).' : 'Autopilot off.', 2); e.stopImmediatePropagation(); return; }
+    if (st.mod?.keys?.[e.code]) { if (!e.repeat) st.latch |= st.mod.keys[e.code]; e.preventDefault(); e.stopImmediatePropagation(); return; } // a ride's own keys (the Coding Cave's 1 to 4)
     const b = KEYS[e.code];
     if (b) { st.down |= b; if (!e.repeat) st.latch |= b; }
     if (!e.repeat && b === BTN.A && (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8))) { st.latch = 0; go(); }
@@ -211,11 +215,11 @@ export function createRideRuntime(ctx, fun) {
   el?.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, a, .ride-panel')) return;
     touch = { x: e.clientX, y: e.clientY, dir: 0 };
-    if (!st.mod.doubleTap) { st.down |= BTN.A; st.latch |= BTN.A; }
+    if (!st.mod.doubleTap && !(st.mod.buttonsOnly && st.phase === 'play')) { st.down |= BTN.A; st.latch |= BTN.A; }
     if (st.phase === 'intro' || (st.phase === 'result' && st.t > 0.8)) { st.latch = 0; go(); }
   });
   addEventListener('pointermove', (e) => {
-    if (!st.active || !touch || (touch.dir && !st.mod?.doubleTap)) return;
+    if (!st.active || !touch || st.mod?.buttonsOnly || (touch.dir && !st.mod?.doubleTap)) return;
     const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
     if (Math.hypot(dx, dy) < 28) return;
     const was = touch.dir, to = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? BTN.RIGHT : BTN.LEFT) : (dy > 0 ? BTN.DOWN : BTN.UP);

@@ -144,6 +144,29 @@ export const RIDES = [
       '...nnnnnn..........n...n..',
     ],
   },
+  {
+    id: 'coding-cave', shot: '/rides/coding-cave.jpg', name: 'CODING CAVE', title: 'Coding Cave', tagline: 'Learn Move. Race yetis. Ship code.', color: '#2c64c0', accent: '#7fe8ff',
+    desc: 'An office deep in the ice where yetis write Move, the language of Sui. A professor in a suit and glasses teaches it in eight short lessons, then the race is on: ten questions on real Move code, against practice coders or up to five friends at the next desks. The code was checked with the Sui compiler.',
+    tags: ['Learn Move', 'Quiz race', 'Code with friends'], open: true,
+    icon: [
+      'nnnnnnnnnnnnnnnnnnnn',
+      'nDDDDDDDDDDDDDDDDDDn',
+      'nDppDccccDDDDDDDDDDn',
+      'nDDDDDDDDDDDDDDDDDDn',
+      'nDDDyyyDcccccDDDDDDn',
+      'nDDDDDDDDDDDDDDDDDDn',
+      'nDDDccDtttttDyyDDDDn',
+      'nDDDDDDDDDDDDDDDDDDn',
+      'nDppDeDDDDDDDDDDDDDn',
+      'nDDDDDDDDDDDDDDDDDDn',
+      'nnnnnnnnnnnnnnnnnnnn',
+      '........nssn........',
+      '........nssn........',
+      '.....nnnnnnnnnn.....',
+      '.....nssssssssn.....',
+      '.....nnnnnnnnnn.....',
+    ],
+  },
 ];
 
 export const rideById = (id) => RIDES.find((r) => r.id === id);

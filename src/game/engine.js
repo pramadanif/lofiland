@@ -1028,7 +1028,7 @@ export async function startGame() {
       } },
     ];
     // the ticker is rendered once into a long strip of crisp pixels, then slid
-    const TICKER = '   *  WELCOME TO LOFILAND  *  RIDE THE SIX CAVE RIDES  -  LIGHT THE WELL OF LIGHT  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
+    const TICKER = '   *  WELCOME TO LOFILAND  *  RIDE THE SEVEN CAVE RIDES  -  LIGHT THE WELL OF LIGHT  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
     const tickerStrip = (() => {
       const tc = document.createElement('canvas');
       const tg = tc.getContext('2d');
@@ -2911,7 +2911,7 @@ export async function startGame() {
     how: ['HOW TO PLAY', false, `<div class="how">
       <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot.</div>
       <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
-      <div><h5>3 · Ride the six cave rides</h5>Six caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
+      <div><h5>3 · Ride the seven cave rides</h5>Seven caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon, Jeet Escape and the Coding Cave. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
       <div><h5>4 · The Arena District</h5>Past the stage: the <b>Lofi Arcade</b> (sit at a cabinet with <kbd>E</kbd>), the <b>Giant Claw</b>, community arenas and the <b>Lofi Big Top</b> with all of Lofi's world inside.</div>
       <div><h5>5 · Ride the Water Express</h5>The steam train in the north bay runs through the cliff to the wells Lofi Foundation builds: Umerkot's H2O Wheels and the Lofi × Tayaba solar facility from the Foundation's own photos, then the village wells. Board with <kbd>E</kbd> on the platform.</div>
       <div><h5>6 · The park</h5>Ride the Devil's Drop coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>. Today's <b>Lucky Ride</b> (picked on chain by Sui's random beacon) pays double ❄.</div>

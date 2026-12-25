@@ -31,7 +31,7 @@ card of one-click stops sits on the left:
 | Stop | What you'll see |
 |---|---|
 | 🎥 **Fly over Lofiland** | A two-minute camera tour of the whole park (Esc stops it). |
-| 🏔️ **Six cave rides** | The Ride Pass: pick any of the six; every run is recorded so the server can replay it before signing its score. |
+| 🏔️ **Seven cave rides** | The Ride Pass: pick any of the seven; every run is recorded so the server can replay it before signing its score. |
 | 🚂 **Water Express** | A steam train through the ice cliff to the wells Lofi Foundation builds: Umerkot, the village wells, Indonesia. About two minutes. |
 | 💧 **Foundation, live** | The Well of Light and its videotron, reading every gift to Lofi Foundation's address on mainnet. |
 | 🎪 **Lofi Big Top** | All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi. |
@@ -47,7 +47,7 @@ card of one-click stops sits on the left:
 
 Most entries are one minigame with a leaderboard. Lofiland is a place, and it is about something.
 
-- 🎡 **A whole park.** 6 cave rides, 4 arcade cabinets, minigames and community arenas, a coaster, a Ferris
+- 🎡 **A whole park.** 7 cave rides, 4 arcade cabinets, minigames and community arenas, a coaster, a Ferris
   wheel, a giant claw, a parade with fireworks, the Lofi Big Top and a train, in one world, with other players
   walking it beside you.
 - 💧 **Real gifts, real wells.** A gift is real SUI on **mainnet**, straight from the player's wallet to Lofi
@@ -66,7 +66,8 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
   on the chosen yeti's look in the park, in the rides and for other players.
 - 🤝 **Played together.** Presence shows everyone in the park; **T** sends safe quick-chat lines and an
   **invite link** drops a friend right next to you. On **Yeti Kart** up to six of you race from the same light;
-  on **Walrus Fishing** each friend rows up in a boat of their own, with a Walrus of their own. The others are
+  on **Walrus Fishing** each friend rows up in a boat of their own, with a Walrus of their own; in the **Coding Cave** up
+  to six take the desks and start together. The others are
   company, never part of the rules, so every score is still replayed and signed as if you had played alone.
 - 🧩 **Built to grow.** A new minigame is one file and one registry line; it gets a plot, a gate sign and a
   board on Sui, and anyone can propose one on chain ([ARENAS.md](ARENAS.md)).
@@ -135,15 +136,18 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 
 ## What's in the park
 
-- **The Mystic Games rides** (six caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a three-track
+- **The Mystic Games rides** (seven caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a three-track
   chase through four places, with snowboards to jump on, a jetpack, super sneakers, missions and a Walrus conductor
-  behind you), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike) and
-  **Jeet Escape** (a stealth breakout past penguin guards).
+  behind you), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike),
+  **Jeet Escape** (a stealth breakout past penguin guards) and the **Coding Cave** (learn Move from a professor in a suit, then race
+  other yetis through ten questions; [`check-questions.mjs`](tools/check-questions.mjs) runs the code through the Sui compiler).
 <table>
 <tr><td width="33%"><img src="public/rides/sui-surfers.jpg" alt="Lofi spinning on a snowboard above the tracks in SUI Surfers"></td><td width="33%"><img src="public/rides/yeti-kart.jpg" alt="Yeti Kart"></td><td width="33%"><img src="public/rides/walrus-fishing.jpg" alt="Walrus Fishing"></td></tr>
 <tr><td><b>SUI Surfers</b></td><td><b>Yeti Kart</b></td><td><b>Walrus Fishing</b></td></tr>
 <tr><td><img src="public/rides/cave-tycoon.jpg" alt="Cave Tycoon"></td><td><img src="public/rides/mystic-dungeon.jpg" alt="Mystic Dungeon"></td><td><img src="public/rides/jeet-escape.jpg" alt="Jeet Escape"></td></tr>
 <tr><td><b>Cave Tycoon</b></td><td><b>Mystic Dungeon</b></td><td><b>Jeet Escape</b></td></tr>
+<tr><td><img src="public/rides/coding-cave.jpg" alt="Lofi typing Move in the Coding Cave while the professor teaches at the big screen"></td><td></td><td></td></tr>
+<tr><td><b>Coding Cave</b></td><td></td><td></td></tr>
 </table>
 
 - **The Lofi Arcade**: real cabinets with their own 2D games: Lofi Leap, Snowball Storm, Ice Runner, Water Works.
@@ -375,6 +379,9 @@ pnpm dev                                  # http://localhost:3000 (add ?judge fo
 
 # Move package: build and test
 cd move/lofiglow && sui move test         # 53 tests
+
+# The Coding Cave's questions, through the Sui compiler
+node --no-warnings tools/check-questions.mjs
 
 # Voxel assets (already built into public/models)
 node tools/build.mjs habitat              # the park

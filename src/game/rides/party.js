@@ -1,5 +1,5 @@
 // Riding together. While Lofi is on a ride that takes company (Yeti Kart, up
-// to six karts; Walrus Fishing, up to four boats) a WebSocket puts you in a
+// to six karts; Walrus Fishing, up to four boats; the Coding Cave, up to six desks) a WebSocket puts you in a
 // room with whoever else is on it (the Party object in workers/presence).
 // Each game keeps playing its own run on its own rules, seed and buttons, and
 // only tells the others where its Lofi is; the ride draws them from `mates`.
@@ -14,8 +14,9 @@ import { labelSprite } from '../fun/util.js';
 
 export const SOCKET_URL = /^https?:/.test(process.env.NEXT_PUBLIC_PRESENCE_URL || '') ? process.env.NEXT_PUBLIC_PRESENCE_URL.replace(/^http/, 'ws') : null;
 const TOGETHER = {
-  'yeti-kart': { race: true, title: 'RACE TOGETHER', busy: 'racing', alone: 'Send a friend the link: you start on the same light.' },
-  'walrus-fishing': { race: false, title: 'FISH TOGETHER', busy: 'fishing', alone: 'Send a friend the link: they row up in a boat of their own, with a Walrus of their own.' },
+  'yeti-kart': { race: true, title: 'RACE TOGETHER', busy: 'racing', text: 'Race me at Yeti Kart in Lofiland 🏎️', alone: 'Send a friend the link: you start on the same light.' },
+  'walrus-fishing': { race: false, title: 'FISH TOGETHER', busy: 'fishing', text: 'Come fishing with me and the Walrus in Lofiland 🎣', alone: 'Send a friend the link: they row up in a boat of their own, with a Walrus of their own.' },
+  'coding-cave': { race: true, title: 'CODE TOGETHER', busy: 'coding', text: 'Beat me at Move in the Coding Cave in Lofiland 🧑‍💻', alone: 'Send a friend the link: they take the next desk and you start together.' },
 };
 
 export function createParty(ctx, fun, { onStart, onDrop }) {
@@ -67,7 +68,7 @@ export function createParty(ctx, fun, { onStart, onDrop }) {
 
   const invite = async () => {
     const url = `${location.origin}${location.pathname}?join=${fun.presence.id}&ride=${ride}`;
-    const text = ride === 'yeti-kart' ? 'Race me at Yeti Kart in Lofiland 🏎️' : 'Come fishing with me and the Walrus in Lofiland 🎣';
+    const text = cfg.text;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Lofiland', text, url });
       else { await navigator.clipboard.writeText(url); ctx.toast('INVITE', 'Link copied. Whoever opens it joins you on this ride.', 5); }

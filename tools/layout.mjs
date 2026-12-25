@@ -141,7 +141,7 @@ export const hillHeight = (x, z) => {
   const roll = noise3(x * 0.07, 0, z * 0.07, 31) * 2.6 + noise3(x * 0.19, 0, z * 0.19, 32) * 0.8;
   return Math.max(0, 10.5 * (1 - Math.exp(-d / 6)) + roll * Math.min(1, d / 6));
 };
-// the ride caves: six mouths cut into the hill walls, each the way into one
+// the ride caves: seven mouths cut into the hill walls, each the way into one
 // of the Mystic Games rides (src/game/rides/). A mouth stands on the valley's
 // edge and faces in; its tunnel runs 9 m back into the hill to the ride's
 // portal. caveLocal gives a point's place across (xl) and out of (zl) a
@@ -153,6 +153,7 @@ export const CAVES = [
   { id: 'yeti-kart', pos: [0, VALLEY_END], yaw: Math.PI }, // the far end of the Arena District, behind the Big Top
   sideCave('mystic-dungeon', -1, -15),
   sideCave('cave-tycoon', -1, 11.5),
+  sideCave('coding-cave', -1, 25), // by Campfire Hill, the first cave you see from Main Street
   sideCave('jeet-escape', -1, 63),
 ].map((c) => ({ ...c, tunnel: { half: 2.2, depth: 9.4, height: 4.2 } }));
 // the same axes as a three.js group at pos turned by yaw

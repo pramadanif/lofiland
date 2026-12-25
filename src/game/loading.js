@@ -130,7 +130,7 @@ export function startLoading() {
   // facts about the cause and tips for the park, taking turns
   const FACTS = [
     '💧 Lofi has raised <b>~$250K</b> for charity: <b>12 water wells</b> built, 2 more nearly finished.',
-    '🎢 <b>Tip:</b> six rides wait in the caves. <b>G</b> opens the Ride Pass.',
+    '🎢 <b>Tip:</b> seven rides wait in the caves. <b>G</b> opens the Ride Pass.',
     '💧 <b>12 water wells</b> funded so far, from Pakistan to Nigeria.',
     '✦ <b>Tip:</b> follow the gold arrow. The bar at the top always shows your next step.',
     '💧 Clean water for <b>25,000+ people</b> across 5 countries.',

@@ -15,7 +15,7 @@ export function createJudge({ ctx, fun, director, deployment }) {
   // one line each (the longer word is the button's tooltip), so the card stays small beside the HUD
   const STOPS = [
     ['tour', '🎥', 'Fly over Lofiland', 'A 2-minute camera tour of the whole park. Esc stops it.', 'Watch'],
-    ['caves', '🏔️', 'Six cave rides', 'Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape: pick one in the Ride Pass. Each run is replayed on our server before its score can go on chain; Esc leaves a ride.', 'Pick'],
+    ['caves', '🏔️', 'Seven cave rides', 'Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon, Jeet Escape and the Coding Cave: pick one in the Ride Pass. Each run is replayed on our server before its score can go on chain; Esc leaves a ride.', 'Pick'],
     ['train', '🚂', 'Water Express', 'A steam train through the cliff to the wells Lofi Foundation builds, from its own photos. About 2 minutes.', 'Board'],
     ['well', '💧', 'Foundation, live', 'The videotron by the Well of Light reads every gift to the Foundation on mainnet. In-game gifts are real SUI on mainnet.', 'Go'],
     ['bigtop', '🎪', 'Lofi Big Top', 'All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi.', 'Go'],
@@ -83,7 +83,7 @@ export function createJudge({ ctx, fun, director, deployment }) {
     },
     caves() {
       fold(true);
-      fun.rides?.toggle(true); // the Ride Pass: all six cave rides, each with a Play button
+      fun.rides?.toggle(true); // the Ride Pass: all seven cave rides, each with a Play button
     },
     yeti() {
       fold(true);

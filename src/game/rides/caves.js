@@ -10,9 +10,12 @@ import { RIDES, ICON_PAL, rideById } from './registry.js';
 import { bakeStatic, freeze } from '../fun/util.js';
 import { fishMesh } from './walrus/art.js';
 import { FISH } from './walrus/fishing.js';
+import D from '../../sui/deployment.json';
 import { dressFigure, lookOf } from '../fun/look.js';
+import { desk, drawEditor, glasses } from './coding-cave/art.js';
 
 const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
+const CAVE_CODE = 'module lofi::yeti;\n\npublic struct Yeti has key {\n    id: UID,\n    level: u64,\n}'; // typed on the monitor over the Coding Cave
 const BODY = 'Nunito, system-ui, sans-serif';
 
 function canvasTex(THREE, w, h) {
@@ -99,7 +102,7 @@ function drawBoard(g, w, h, ride, top) {
     g.fillText('Press G for the Ride Pass', w / 2, 160);
     return;
   }
-  if (!top || !top.length) { g.fillStyle = '#cfe3ff'; g.fillText('No scores yet. Be first!', w / 2, 100); return; }
+  if (!top || !top.length) { g.fillStyle = '#cfe3ff'; g.fillText(D.arenas[ride.id] === undefined ? 'The board opens soon' : 'No scores yet. Be first!', w / 2, 100); return; }
   g.textAlign = 'left';
   top.slice(0, 3).forEach((e, k) => {
     g.fillStyle = ['#ffd25a', '#dfe6f0', '#e8a86a'][k];
@@ -123,7 +126,7 @@ export function createCaves(ctx, fun, pass) {
   const bulbs = [], bulbCols = [];
   const portalMats = [];
   const icons = [];
-  const walrusTops = [], surferTops = [], nftTops = [], kartTops = [];
+  const walrusTops = [], surferTops = [], nftTops = [], kartTops = [], coderTops = [];
   const root = new THREE.Group();
   scene.add(root);
 
@@ -301,6 +304,40 @@ export function createCaves(ctx, fun, pass) {
       flag.rotation.y = Math.PI * 0.75;
       top.add(flag);
       kartTops.push({ kart, built, flag, flagX: Float32Array.from({ length: flagGeo.attributes.position.count }, (_, i) => flagGeo.attributes.position.getX(i)), get driver() { return driver; } });
+    } else if (ride.id === 'coding-cave') {
+      // over the Coding Cave, Lofi himself in round glasses at the very desk he has in there: his paws on the keys,
+      // the monitor turned so the path can read the Move he's typing
+      const top = new THREE.Group();
+      top.position.set(0.1, 7.85, 0.2);
+      grp.add(top);
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.2, 3.2), flat(0x24417c));
+      pad.position.y = -0.1;
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.06, 3.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(ride.accent).multiplyScalar(1.6), toneMapped: false }));
+      trim.position.y = -0.17;
+      const ed = canvasTex(THREE, 640, 384);
+      const set = new THREE.Group();
+      set.position.set(0.55, 0, 0);
+      set.rotation.y = -1.45;
+      set.scale.setScalar(1.3);
+      const d = desk(THREE, ed.tex, { color: 0x4da2ff, wide: 1.8, turn: 1.12 });
+      const lofi = new THREE.Group();
+      lofi.userData.dynamic = true;
+      lofi.position.set(0, 0, 0.98);
+      lofi.rotation.y = Math.PI - 0.6;
+      set.add(d.g, lofi);
+      top.add(pad, trim, set);
+      const swing = { value: new THREE.Vector3(0, 0, -1.05) }, side = { value: new THREE.Vector2(0.14, 0.14) };
+      ctx.loadGLB('lofi.glb').then((g) => {
+        const l = g.scene.clone(true);
+        l.traverse((o) => {
+          if (!o.isMesh || !o.geometry.attributes.color) return;
+          o.geometry = o.geometry.clone();
+          o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+          ctx.rigLofi(o, swing, side);
+        });
+        lofi.add(l, glasses(THREE));
+      }).catch(() => {});
+      coderTops.push({ c, lofi, swing, ed, drawn: -1 });
     } else if (ride.id === 'mystic-dungeon' || ride.id === 'jeet-escape' || ride.id === 'cave-tycoon') {
       // over three more caves, a Mystic Yeti that fits the ride, dressed from its own traits (src/game/fun/look.js):
       //   Mystic Dungeon: the one-of-one Mummy Yeti #4197, on a stone dais between torches, by a treasure chest
@@ -651,6 +688,17 @@ export function createCaves(ctx, fun, pass) {
           const ph = (t * 0.8) % 1;
           w.pick.rotation.z = ph < 0.62 ? -1.25 + (ph / 0.62) * 2.15 : ph < 0.78 ? 0.9 - ((ph - 0.62) / 0.16) * 2.15 : -1.25;
           w.fig.position.y = ph > 0.76 && ph < 0.84 ? 0.035 : 0;
+        }
+      }
+      for (const w of coderTops) {
+        w.swing.value.set(0, Math.sin(t * 22) * 0.09, -1.05 + Math.sin(t * 11) * 0.05);
+        w.lofi.position.y = Math.sin(t * 2.2) * 0.012;
+        const n = Math.floor(t * 9) % (CAVE_CODE.length + 30); // typed out, a rest, and again
+        if (n !== w.drawn && Math.hypot(player.pos.x - w.c.pos[0], player.pos.z - w.c.pos[1]) < 45) {
+          w.drawn = n;
+          const done = n >= CAVE_CODE.length;
+          drawEditor(w.ed.g, 640, 384, { code: CAVE_CODE, upto: Math.min(n, CAVE_CODE.length), caret: !done || n % 8 < 4, state: done ? 'right' : '', term: done ? '✓ build passed' : '$ sui move build' });
+          w.ed.tex.needsUpdate = true;
         }
       }
       for (const w of kartTops) {

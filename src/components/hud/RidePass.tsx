@@ -23,7 +23,7 @@ export default function RidePass() {
           </header>
           <div className="rp-bar">
             <b>Featured: the Mystic Rides</b>
-            <span>6 rides · each one behind a cave in the hill walls</span>
+            <span>7 rides · each one behind a cave in the hill walls</span>
           </div>
           <div className="rp-body">
             <div id="rpGrid" className="rp-grid" />

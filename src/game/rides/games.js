@@ -6,5 +6,6 @@ import yetiKart from './yeti-kart/rules.js';
 import suiSurfers from './sui-surfers/rules.js';
 import mysticDungeon from './mystic-dungeon/rules.js';
 import jeetEscape from './jeet-escape/rules.js';
+import codingCave from './coding-cave/rules.js';
 
-export default [walrusFishing, caveTycoon, yetiKart, suiSurfers, mysticDungeon, jeetEscape];
+export default [walrusFishing, caveTycoon, yetiKart, suiSurfers, mysticDungeon, jeetEscape, codingCave];
