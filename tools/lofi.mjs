@@ -526,3 +526,64 @@ export function buildAnchor(S = LOFI_RES) {
   }
   return g;
 }
+
+// The students of Lofi University (tools/university.mjs): Lofi's own shape in
+// three outfits, tagged like the Flurry so one mesh dresses a whole crowd:
+// fur and face take each student's colours, `cloth` is the gown, jacket or
+// coat, `accent` the hood of their subject, the bag or the goggles.
+//   grad    a black gown to the ankles with bell sleeves, white bands at the
+//           neck, a hood lined in the subject's colour, a mortarboard
+//   casual  a zipped jacket and a backpack
+//   lab     a white coat, open at the front, and goggles pushed up
+export const STUDENT_TAG = { fur: 255, skin: 200, cloth: 140, accent: 100, fixed: 60 };
+export function buildStudent(kind, S = 0.8) {
+  const T = STUDENT_TAG, base = buildLofi(S), g = new VoxelGrid(), U = (v) => (v + 0.5) / S;
+  const CLOTH = [226, 226, 230, T.cloth], FOLD = [196, 196, 204, T.cloth], TRIM = [240, 240, 240, T.accent], TRIM2 = [205, 205, 205, T.accent];
+  const WHITE = [246, 247, 250, T.fixed], GOLD = [246, 195, 74, T.fixed], DARK = [38, 44, 62, T.fixed], LENS = [150, 220, 250, T.fixed];
+  const isArm = (x, y) => { const ax = Math.abs(x); return (y < 20 && ax > 20) || (y >= 20 && y < 44 && ax > 17.5); };
+  for (const [x, y, z, c] of base.entries()) {
+    const px = U(x), py = U(y), pz = U(z), ax = Math.abs(px);
+    let col = [...c, SKIN.has(c) ? T.skin : FUR.has(c) ? T.fur : T.fixed];
+    if (FUR.has(c) && py < 45.5) {
+      const arm = isArm(px, py), fold = Math.floor((px + 60) / 3.4) % 2;
+      if (kind === 'grad') col = arm ? CLOTH : py > 33 && pz > 5 && ax < (py - 33) * 0.4 ? WHITE : fold ? FOLD : CLOTH;
+      else if (kind === 'lab') col = arm ? (py < 23 ? [...PALETTE.fur, T.fur] : CLOTH) : pz > 4 && ax < 3.4 + (py > 30 ? (py - 30) * 0.3 : 0) ? (py < 16 ? col : TRIM) : CLOTH;
+      else if (py >= 16) col = arm && py < 23 ? TRIM : pz > 5 && ax < 0.9 ? WHITE : py < 18.5 ? TRIM : Math.abs(ax - 9) < 1.3 && py > 25 ? TRIM : CLOTH; // hem, cuffs, zip, straps
+    }
+    g.set(x, y, z, col);
+  }
+  const add = (fn, [xa, xb], [ya, yb], [za, zb], over = false) => {
+    for (let x = Math.floor(xa * S); x < Math.ceil(xb * S); x++) for (let y = Math.floor(ya * S); y < Math.ceil(yb * S); y++) for (let z = Math.floor(za * S); z < Math.ceil(zb * S); z++) {
+      if (!over && g.has(x, y, z)) continue;
+      const c = fn(U(x), U(y), U(z)); if (c) g.set(x, y, z, c);
+    }
+  };
+  const skirt = (from, to, r0, r1, open) => add((x, y, z) => { // cloth falling from the chest, wider at the hem, in folds
+    const t = (from - y) / (from - to), a = Math.atan2(x, z + 1), f = Math.sin(a * 13) * 0.7 * t, r = r0 + (r1 - r0) * t + f, d = Math.hypot(x, (z + 1) * 1.16);
+    if (d > r || d < r - 2.2) return null;
+    if (open && z > 0 && Math.abs(x) < open * (0.35 + t)) return null;
+    return f > 0 ? CLOTH : FOLD;
+  }, [-24, 24], [to, from], [-24, 24]);
+  if (kind === 'grad') {
+    skirt(38, 5.5, 15.5, 20.5, 2.2);
+    // bell sleeves
+    for (const s of [-1, 1]) add((x, y, z) => { const t = (34 - y) / 15, cx = s * (23.6 + t * 5.4), d = Math.hypot(x - cx, (z - 0.6) * 0.85); return d < 6.4 + t * 2.4 && d > 4.6 ? (Math.sin(z * 1.4) > 0.3 ? FOLD : CLOTH) : null; }, s < 0 ? [-40, -16] : [16, 40], [19, 34], [-11, 12]);
+    // the hood: a band of the subject's colour round the shoulders to a point in front, and its lined cowl down the back
+    add((x, y, z) => { const ax = Math.abs(x), d = Math.hypot(x / 17.6, (z + 1.2) / 15), v = z > 0 ? 41 - Math.max(0, 9 - ax) * 0.95 : 40.5; return d < 1.03 && d > 0.62 && y > v - 2.4 && y < v + 2.2 ? (y < v - 1 ? TRIM2 : TRIM) : null; }, [-20, 20], [28, 46], [-18, 18], true);
+    add((x, y, z) => { const w = 8.5 - Math.abs(y - 31) * 0.42; return Math.abs(x) < w && z > -18.4 && z < -13 ? (Math.abs(x) < w - 2.4 ? TRIM : CLOTH) : null; }, [-10, 10], [19, 41], [-19, -12]);
+    // the mortarboard: a skull cap, a square board, a gold tassel over one corner
+    add((x, y, z) => (Math.hypot(x / 15.6, (z + 1) / 14.8) < 1 ? CLOTH : null), [-16, 16], [70, 75.5], [-17, 15]);
+    add((x, y, z) => (Math.abs(x) + Math.abs(z + 1) < 27 && Math.abs(x) < 19.5 && Math.abs(z + 1) < 19.5 ? CLOTH : null), [-20, 20], [75.5, 77.5], [-21, 20]);
+    add((x, y, z) => (y > 77 ? (Math.hypot(x, z + 1) < 1.8 || (Math.abs(x - (z + 1)) < 1.2 && x > 0 && x < 14) ? GOLD : null) : Math.abs(x - 14.5) < 1.3 && Math.abs(z - 13.5) < 1.3 ? GOLD : null), [-3, 17], [67, 79], [-3, 16]);
+  } else if (kind === 'lab') {
+    skirt(24, 9, 16.8, 18.6, 4.5);
+    add((x, y, z) => { const d = Math.hypot(x / 17.4, (z + 1) / 16.4); if (d > 1.06 || d < 0.9) return null; return z > 6 && Math.hypot(Math.abs(x) - 6, (y - 68.4) * 1.1) < 4.4 ? (Math.hypot(Math.abs(x) - 6, (y - 68.4) * 1.1) < 3 ? LENS : DARK) : Math.abs(y - 68.4) < 1.5 ? DARK : null; }, [-19, 19], [63, 74], [-18, 18], true);
+    add((x, y, z) => (x > 6 && x < 11 && y > 31 && y < 36.5 && z > 9 && z < 14.4 ? (y > 35.4 ? (x < 8 ? [...PALETTE.blueDark, T.fixed] : WHITE) : FOLD) : null), [5, 12], [30, 38], [8, 15]);
+  } else {
+    // the jacket's hood round the neck, and the backpack: a body, a pocket, a lid, a bottle in the side
+    add((x, y, z) => { const d = Math.hypot(x / 16.6, (z + 2.4) / 15); return d < 1.06 && d > 0.8 && z < 5 ? FOLD : null; }, [-19, 19], [40.5, 46], [-20, 6]);
+    add((x, y, z) => { const ax = Math.abs(x), top = 43 - Math.max(0, ax - 7) * 0.8; if (ax > 11 || y > top) return null; if (z < -23.4) return ax < 7.4 && y < 30 && y > 19.5 ? (Math.abs(y - 28) < 0.8 ? GOLD : TRIM2) : null; return Math.abs(y - 36) < 0.8 ? DARK : TRIM; }, [-12, 12], [17, 44], [-26, -12]);
+    add((x, y, z) => (Math.hypot(x - 12.4, z + 18) < 2 ? (y > 30 ? WHITE : LENS) : null), [10, 15], [19, 32.5], [-21, -15]);
+  }
+  return g;
+}

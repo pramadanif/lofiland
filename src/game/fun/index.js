@@ -31,6 +31,7 @@ import { createArcade } from '../arcade/hall.js';
 import { createCaves } from '../rides/caves.js';
 import { createRidePass } from '../rides/pass.js';
 import { createRideRuntime } from '../rides/runtime.js';
+import { createUniversity } from '../university/index.js';
 import { groundRing } from './util.js';
 import { fanfare } from './audio.js';
 
@@ -70,6 +71,7 @@ export function createFun(ctx) {
   fun.caves = createCaves(ctx, fun, fun.rides);
   fun.rides.attach(fun.caves);
   fun.rideRuntime = createRideRuntime(ctx, fun);
+  fun.university = createUniversity(ctx, fun); // the gate by Campfire Hill: ten departments to learn from
   fun.luckyRide = createLucky(ctx, fun); // today's Lucky Ride, drawn on chain by sui::random
   fun.waterExpress = createWaterExpress(ctx, fun); // the train to the wells the Foundation builds
   // what the player is in the middle of, if anything: every way into a ride, game, the train or a panel asks this
@@ -77,6 +79,7 @@ export function createFun(ctx) {
   // other's movement)
   fun.busy = () => (fun.waterExpress?.riding ? 'You are on the Water Express.'
     : fun.rideRuntime?.active ? 'You are on a ride. Esc leaves it.'
+    : fun.university?.active || fun.university?.entering ? 'You are at Lofi University. Esc leaves it.'
     : fun.games.active ? 'Finish the game you are playing first (Esc leaves it).'
     : fun.arcade?.open ? 'You are at an arcade cabinet. Esc leaves it.'
     : fun.wardrobe?.isOpen ? 'Close the Mystic Wardrobe first.' : null);
@@ -93,6 +96,7 @@ export function createFun(ctx) {
     const playing = ctx.isStarted();
     fireworks.update(dt);
     fun.wheel.update(t, dt);
+    fun.university.update(t);
     fun.shows.update(t, dt, playing);
     fun.pickups.update(t, playing && !fun.games.active);
     fun.games.update(t, dt);

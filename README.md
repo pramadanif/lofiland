@@ -150,6 +150,13 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 <tr><td><b>Coding Cave</b></td><td></td><td></td></tr>
 </table>
 
+- **Lofi University**: through the stone gate by Campfire Hill, a walk-around campus modelled on Oxford: a gatehouse after
+  Tom Tower, a round library after the Radcliffe Camera, and a graduation hall after the Sheldonian. Yetis in gowns and in
+  hoodies with backpacks are at work in ten departments: Science, Computer Science, Mathematics, Astronomy, Medicine,
+  Engineering, Economics, Law, Arts & Music, History. Each has three short lessons, an experiment you control (titrate an
+  acid, bend an orbit, mesh the gears) and a quiz. Pass all ten and you graduate, with a diploma to save. Your seals stay in your own browser.
+  <table><tr><td width="50%"><img src="public/university/campus.jpg" alt="Lofi in a graduation gown at the gatehouse, facing the round library, with students in gowns and hoodies"></td><td width="50%"><img src="public/university/science.jpg" alt="Yetis in lab coats titrating at the benches of the Science department"></td></tr></table>
+
 - **The Lofi Arcade**: real cabinets with their own 2D games: Lofi Leap, Snowball Storm, Ice Runner, Water Works.
 - **The Arena District**: community arenas (Snowman Stack, Penguin Round-Up, Ice Fishing) on walled plots,
   built with the [Arena SDK](ARENAS.md), and the **Giant Claw** for plushies.
@@ -383,8 +390,12 @@ cd move/lofiglow && sui move test         # 53 tests
 # The Coding Cave's questions, through the Sui compiler
 node --no-warnings tools/check-questions.mjs
 
+# Lofi University's lessons, quizzes and experiments
+node --no-warnings tools/check-university.mjs
+
 # Voxel assets (already built into public/models)
 node tools/build.mjs habitat              # the park
+node tools/build.mjs university           # Lofi University (and: students)
 node tools/build.mjs desert               # the Water Express's desert, village and Indonesia
 ```
 
@@ -413,7 +424,8 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 |---|---|
 | `src/game/engine.js` | The three.js game: the scene, Lofi and his friends, the festival rides, the Devil's Drop and its statue, the Well of Light, the HUD logic. |
 | `src/game/fun/` | Snowflakes and Glow Level, minigames, parade and fireworks, Gift Shop, guide, Lofiland Pass, milestones, share cards, the Big Top, Mystic Yeti looks and the wardrobe, quick chat, presence, the Foundation videotron, the **Water Express** (`waterexpress.js`), and the on-chain glue (`onchain.js`). |
-| `src/game/rides/` | The six Mystic Games rides: caves, Ride Pass, runtime, and one folder per ride whose rules the server replays. |
+| `src/game/rides/` | The seven Mystic Games rides: caves, Ride Pass, runtime, and one folder per ride whose rules the server replays. |
+| `src/game/university/` | Lofi University: the campus, the crowd, ten halls, lessons, experiments and quizzes. |
 | `src/game/arcade/` | The Lofi Arcade: the hall, the 2D kit every cabinet shares, the games. |
 | `src/game/arenas/` | The Arena SDK, the Arena District, the Giant Claw, the community arenas. |
 | `src/game/judge.js`, `director.js` | The judges' guide and the director mode. |

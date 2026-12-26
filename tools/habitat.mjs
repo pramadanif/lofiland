@@ -7,7 +7,7 @@
 // is a big backdrop, so it uses coarser CLIFF_VOXEL blocks. Voxel y = 0 sits
 // on the ground plane.
 import { VoxelGrid, noise3, rand3 } from './voxel.mjs';
-import { CAVE, CAVES, CLIFF_Z, HILL_VOXEL, MOUNTAIN_HALF, TREE, WELL, caveLocal, cliffFrontOffset, cliffTerrace, hillHeight, mountainEnvelope, VALLEY_END } from './layout.mjs';
+import { CAVE, CAVES, UNIVERSITY, CLIFF_Z, HILL_VOXEL, MOUNTAIN_HALF, TREE, WELL, caveLocal, cliffFrontOffset, cliffTerrace, hillHeight, mountainEnvelope, VALLEY_END } from './layout.mjs';
 
 export const HABITAT_VOXEL = 0.1;
 export const CLIFF_VOXEL = 0.2;
@@ -113,6 +113,7 @@ export function buildHabitat() {
       if (!h) return 0;
       // the ride caves' tunnels are cut out of the hill (their rock is added below)
       for (const c of CAVES) { const [xl, zl] = caveLocal(c, x, z); if (Math.abs(xl) < 2.8 && zl < 1.2 && zl > -10.2) return 0; }
+      { const [xl, zl] = caveLocal(UNIVERSITY, x, z); if (Math.abs(xl) < 6.8 && zl < 1.4 && zl > -6) return 0; }
       const cx = Math.floor(x / CLIFF_VOXEL), cz = Math.floor(z / CLIFF_VOXEL);
       if (cx >= -X_HALF && cx < X_HALF && z / CLIFF_VOXEL >= backAt(cx) && cliffHeight(cx, cz) * CLIFF_VOXEL >= h) return 0;
       return R(h / HV);

@@ -48,7 +48,7 @@ export function createQuickChat(ctx, fun) {
   document.body.append(btn, panel);
 
   const toggle = (on = !open) => {
-    if (on && (!ctx.isStarted() || fun.games.active || fun.rideRuntime?.active || fun.shop.open || fun.pass?.open)) return;
+    if (on && (!ctx.isStarted() || fun.games.active || fun.rideRuntime?.active || fun.university?.active || fun.shop.open || fun.pass?.open)) return;
     open = on;
     panel.classList.toggle('hidden', !on);
   };

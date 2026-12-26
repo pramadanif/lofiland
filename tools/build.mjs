@@ -1,15 +1,17 @@
 // Generates the GLB assets into public/models.
 //   node tools/build.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { meshGrid, writeGLB } from './voxel.mjs';
-import { buildAnchor, buildGuardian, buildLofiTagged, buildNpc, buildSanta, LOFI_RES } from './lofi.mjs';
+import { buildAnchor, buildGuardian, buildLofiTagged, buildNpc, buildSanta, buildStudent, LOFI_RES } from './lofi.mjs';
+import { buildBellTower, buildCamera, buildCrown, buildFiveOrders, buildGatehouse, buildHall, buildLibrary, buildRange, buildRoom, buildSheldonian, CROWNS, GATE_VOXEL, UNI_FINE, UNI_VOXEL } from './university.mjs';
 import { buildHabitat, CLIFF_VOXEL, HABITAT_VOXEL } from './habitat.mjs';
 import { buildWheel, WHEEL_VOXEL } from './wheel.mjs';
 import { buildWalrus } from './walrus.mjs';
 import { buildDesert, DESERT_SAND_VOXEL, DESERT_VOXEL, DESERT_PEOPLE_VOXEL } from './desert.mjs';
-import { BAY, RAIL, BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, NPCS, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
+import { BAY, RAIL, BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, NPCS, UNIVERSITY, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
 
 export const VOXEL = 0.025;
 // voxel-art shading for the characters: undersides dark, sides slightly
@@ -98,6 +100,40 @@ if (!only || only === 'desert') {
   writeFileSync(join(out, 'desert-people.json'), JSON.stringify(figs.map(({ x, z, face, poses, move }) => ({ x, z, face, poses, move }))));
 }
 
+const STONE = [0.93, 0.9, 1, 0.66, 1, 0.84]; // the campus: the sun comes from the south-west
+if (!only || only === 'university') {
+  const parts = [];
+  const add = (name, b, { scale = UNI_VOXEL, cavity = 3, shade = STONE, rough = 0.92 } = {}) => {
+    parts.push({ name, mesh: meshGrid(b.g, { scale, cavity, cavityStrength: 0.4, occluders: b.lit.size ? b.lit : null, skipFace: b.skip, greedy: true, faceShade: shade }), material: { roughness: rough } });
+    if (b.lit.size) parts.push({ name: `${name}Lit`, mesh: meshGrid(b.lit, { scale, ao: false, occluders: b.g, greedy: true }), material: { unlit: true } });
+    console.log(`  ${name}: ${b.g.size} voxels, ${parts.slice(b.lit.size ? -2 : -1).reduce((a, p) => a + p.mesh.indices.length / 3, 0)} tris`);
+  };
+  const near = { shade: [0.95, 0.95, 1, 0.7, 1, 0.9] };
+  add('Hall', buildHall(), near);
+  CROWNS.forEach((_, i) => add(`Crown${i}`, buildCrown(i), { cavity: 2 }));
+  add('Camera', buildCamera());
+  add('Sheldonian', buildSheldonian());
+  add('FiveOrders', buildFiveOrders());
+  add('BellTower', buildBellTower());
+  add('Range', buildRange(), near);
+  for (let i = 0; i < 10; i++) add(`Room${i}`, buildRoom(i), { scale: UNI_FINE, cavity: 2, rough: 0.75, ...near });
+  add('Library', buildLibrary(), { scale: UNI_FINE, cavity: 2, rough: 0.75, ...near });
+  const packed = gzipSync(writeGLB(parts), { level: 9 }); // 20 MB of voxels, 5 packed: the game unpacks it (world.js)
+  writeFileSync(join(out, 'university.glbz'), packed);
+  console.log(`university.glbz: ${(packed.length / 1024 / 1024).toFixed(2)} MB`);
+  parts.length = 0;
+  add('Gate', buildGatehouse(), { scale: GATE_VOXEL, ...near });
+  save('university_gate.glb', parts);
+}
+
+if (!only || only === 'students') {
+  for (const kind of ['grad', 'casual', 'lab']) for (const [suffix, S] of [['', 0.8], ['_far', 0.42]]) {
+    const mesh = meshGrid(buildStudent(kind, S), { scale: VOXEL / S, cavity: S > 0.6 ? 4 : 2, cavityStrength: 0.5, greedy: true, faceShade: CHAR_SHADE });
+    console.log(`student ${kind}${suffix}: ${mesh.indices.length / 3} tris`);
+    save(`student_${kind}${suffix}.glb`, [{ name: 'Student', mesh, material: { roughness: 0.85 } }]);
+  }
+}
+
 if (!only || only === 'habitat') {
   const { cliff, ice, solid, lights, hills, cliffHidden, treeHidden, anchors } = buildHabitat();
   console.log(`habitat voxels: cliff ${cliff.size}, hills ${hills.size}, tree ${solid.size} (+${ice.size} ice, ${lights.size} lights)`);
@@ -111,7 +147,7 @@ if (!only || only === 'habitat') {
   // the world layout the viewer draws (ground, paths, props) plus anchor
   // points for its dynamic lights, all in metres
   const world = { worldHalf: WORLD_HALF, plaza: PLAZA, ring: RING, lofi: LOFI, paths: PATHS, zones: ZONES, lands: LANDS, cabins: CABINS, drops: DROPS, penguins: PENGUINS, valley: VALLEY, flakes: FLAKES, games: GAMES, wheel: WHEEL, anchors, props: PROPS, bunting: BUNTING, npcs: NPCS, signs: SIGNS, billboard: BILLBOARD, well: WELL,
-    district: DISTRICT, caves: CAVES, race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, rail: RAIL, bay: BAY, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z };
+    district: DISTRICT, caves: CAVES, race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, rail: RAIL, bay: BAY, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z, university: UNIVERSITY };
   writeFileSync(join(out, 'world.json'), JSON.stringify(world, null, 1));
   console.log(`world: ${PROPS.length} props, ${NPCS.length} npcs, ${BUNTING.length} bunting strings`);
 }

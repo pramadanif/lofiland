@@ -860,3 +860,69 @@ body.touch #prompt kbd::after { content: 'USE'; font-size: 11px; }
   #ride .cc-prof { bottom: 8px; left: 10px; max-width: 45vw; } #ride .cc-prof canvas { width: 54px; height: 50px; } #ride .cc-prof p { font-size: 12.5px; padding: 7px 10px; margin-bottom: 2px; }
   #ride #rideHud[data-phase='play'] .cc-hint { display: none; } #ride .cc-hint { left: auto; right: 14px; bottom: 10px; transform: none; font-size: 12.5px; padding: 6px 12px; } #ride .cc-prof p { max-width: 300px; } #ride .cc-book nav button { padding: 5px 9px; font-size: 13px; } #ride .cc-book section { padding: 12px 16px; gap: 8px; } #ride .cc-title { top: 17%; }
 }
+
+/* Lofi University (src/game/university/): the park's HUD steps aside, the joystick stays */
+body.campus #hud, body.campus #wallet, body.campus #quest, body.campus #guide, body.campus #guideArrow, body.campus #mapWrap, body.campus #showChip, body.campus #sui, body.campus #prompt, body.campus #banner, body.campus #areaTag, body.campus #music, body.campus #view, body.campus #chat, body.campus #bubble, body.campus #judge, body.campus #judgeTab, body.campus #chatBtn, body.campus #quickchat, body.campus .wallet-chip, body.campus #toast, body.campus #touch .small { visibility: hidden; }
+body.campus #banner { display: none !important; }
+body.campus:has(#uniPanel:not(.hidden)) #touch, body.campus:has(#uniPanel:not(.hidden)) #touch * { visibility: hidden !important; }
+#uni { position: fixed; inset: 0; z-index: 11; font-family: Nunito, system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+#uni kbd, #uniPanel kbd { font: 800 11px Nunito, system-ui, sans-serif; background: #1b2336; color: #fff; padding: 1px 6px; border-radius: 4px; }
+#uni.intro .u-btns, #uni.intro .u-keys, #uni.intro .u-prompt { opacity: 0; }
+#uni .u-top { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 7px 14px 7px 8px; background: rgba(27, 35, 54, 0.88); border-radius: 12px; box-shadow: 0 0 0 2px #e6c990, 0 8px 18px rgba(0, 0, 0, 0.3); white-space: nowrap; }
+#uni .u-top b { font: 400 17px 'Lilita One', sans-serif; letter-spacing: 0.03em; background: #a82430; padding: 3px 10px; border-radius: 7px; }
+#uni .u-top span { font-weight: 800; font-size: 15px; }
+#uni .u-top i { display: flex; gap: 4px; }
+#uni .u-top u { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 2px #ffffff55; }
+#uni .u-top u.on { background: var(--dc); box-shadow: 0 0 0 2px #ffd25a; }
+#uni .u-btns { position: absolute; right: 16px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; transition: opacity 0.4s; }
+#uni .u-btns button { border: 0; cursor: pointer; font: 800 13px Nunito, system-ui, sans-serif; color: #1b2336; background: #fffdf6; padding: 7px 11px; border-radius: 9px; box-shadow: 0 3px 0 rgba(27, 35, 54, 0.45); }
+#uni .u-btns button:hover { background: #ffe9a8; }
+#uni .u-prompt { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); cursor: pointer; font-weight: 800; font-size: 17px; color: #1b2336; background: #fffdf6; padding: 10px 18px; border-radius: 12px; box-shadow: 0 0 0 3px #1b2336, 0 6px 16px rgba(0, 0, 0, 0.3); max-width: 84vw; text-align: center; }
+#uni .u-keys { position: absolute; left: 16px; bottom: 16px; font-size: 13px; font-weight: 700; background: rgba(27, 35, 54, 0.72); padding: 7px 12px; border-radius: 9px; transition: opacity 0.4s; }
+#uni .u-note { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); max-width: min(620px, 80vw); text-align: center; font-weight: 700; font-size: 15px; line-height: 1.4; background: rgba(27, 35, 54, 0.88); padding: 9px 16px; border-radius: 11px; }
+#uni .u-note b { color: #ffd25a; }
+body.touch #uni .u-keys { display: none; }
+#uniLoad { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 10px; color: #fff; font: 700 15px Nunito, system-ui, sans-serif; pointer-events: none; }
+#uniLoad b { font: 400 40px 'Lilita One', sans-serif; color: #ffd25a; letter-spacing: 0.03em; }
+#uniLoad i { width: 220px; height: 8px; border-radius: 4px; background: #ffffff33; overflow: hidden; }
+#uniLoad u { display: block; height: 100%; width: 4%; background: #ffd25a; transition: width 0.3s; }
+#uniPanel { position: absolute; inset: 0; z-index: 14; display: grid; place-items: center; padding: 14px; background: rgba(16, 20, 38, 0.5); touch-action: auto; }
+#uniPanel .book { --dc: #a82430; position: relative; width: min(1060px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; color: #1b2336; background: #fdf8ea; border-radius: 16px; box-shadow: 0 0 0 4px #1b2336, 0 0 0 8px var(--dc), 0 24px 60px rgba(0, 0, 0, 0.45); }
+#uniPanel header { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 14px; padding: 12px 16px; background: var(--dc); color: #fff; }
+#uniPanel .map header { grid-template-columns: auto 1fr auto; }
+#uniPanel header canvas { width: 58px; height: 58px; border-radius: 10px; box-shadow: 0 0 0 3px #ffffffcc; image-rendering: pixelated; }
+#uniPanel header b { display: block; font: 400 23px 'Lilita One', sans-serif; letter-spacing: 0.01em; }
+#uniPanel header span { font-weight: 800; font-size: 13px; opacity: 0.92; }
+#uniPanel header p { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; }
+#uniPanel .x { border: 0; cursor: pointer; font: 800 12px Nunito, system-ui, sans-serif; color: #fff; background: rgba(16, 20, 38, 0.55); padding: 8px 11px; border-radius: 8px; white-space: nowrap; }
+#uniPanel nav { display: flex; gap: 4px; padding: 10px 14px 0; border-bottom: 3px solid var(--dc); overflow-x: auto; }
+#uniPanel nav button { border: 0; cursor: pointer; font: 800 13.5px Nunito, system-ui, sans-serif; color: #4a5168; background: #ece3cc; padding: 8px 13px; border-radius: 9px 9px 0 0; white-space: nowrap; }
+#uniPanel nav button.on { background: var(--dc); color: #fff; }
+#uniPanel main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 18px; align-items: start; }
+#uniPanel h3 { margin: 0 0 8px; font: 400 25px/1.15 'Lilita One', sans-serif; color: #1b2336; }
+#uniPanel h3.q { font: 800 20px/1.3 Nunito, system-ui, sans-serif; margin: 10px 0 12px; }
+#uniPanel p { font-size: 16.5px; line-height: 1.55; margin: 0 0 12px; }
+#uniPanel code { font: 700 0.9em ui-monospace, Menlo, monospace; background: #ece3cc; padding: 0 5px; border-radius: 4px; }
+#uniPanel .demo canvas { width: 100%; display: block; border-radius: 12px; box-shadow: 0 0 0 4px #7d5029, 0 0 0 7px #5a371e; }
+#uniPanel .demo small { display: block; margin-top: 13px; font-weight: 700; font-size: 13px; color: #6a6250; text-align: center; }
+#uniPanel .go { border: 0; cursor: pointer; font: 800 16px Nunito, system-ui, sans-serif; color: #1b2336; background: #ffd25a; padding: 11px 18px; border-radius: 10px; box-shadow: 0 4px 0 #c8942a; }
+#uniPanel .go:hover { background: #ffdf86; }
+#uniPanel label { display: block; font-weight: 800; font-size: 15px; margin-bottom: 12px; }
+#uniPanel label b { font-variant-numeric: tabular-nums; }
+#uniPanel input[type=range] { width: 100%; height: 30px; accent-color: var(--dc); cursor: pointer; }
+#uniPanel .say { background: #ece3cc; border-radius: 10px; padding: 10px 13px; font-weight: 700; font-size: 15px; min-height: 24px; }
+#uniPanel .count { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 13px; color: #6a6250; }
+#uniPanel .count i { display: flex; gap: 5px; } #uniPanel .count i b { width: 22px; height: 8px; border-radius: 4px; background: #ddd2b6; } #uniPanel .count i b.y { background: #3f9a5c; } #uniPanel .count i b.n { background: #d8485a; }
+#uniPanel .opts { display: grid; gap: 8px; margin-bottom: 12px; }
+#uniPanel .opts button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; cursor: pointer; font: 700 16px Nunito, system-ui, sans-serif; color: #1b2336; background: #fff; padding: 11px 13px; border-radius: 10px; box-shadow: inset 0 0 0 2px #ddd2b6; }
+#uniPanel .opts button:not(:disabled):hover { box-shadow: inset 0 0 0 3px var(--dc); }
+#uniPanel .opts .right { background: #d6f2dc; box-shadow: inset 0 0 0 3px #3f9a5c; } #uniPanel .opts .wrong { background: #fbdcdf; box-shadow: inset 0 0 0 3px #d8485a; }
+#uniPanel .score { text-align: center; padding: 8px 0; } #uniPanel .score .big { font: 400 68px/1 'Lilita One', sans-serif; color: #d8485a; } #uniPanel .score.pass .big { color: #3f9a5c; }
+#uniPanel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; }
+#uniPanel .grid button { display: flex; align-items: center; gap: 12px; text-align: left; border: 0; cursor: pointer; color: #1b2336; background: #fff; padding: 8px 12px 8px 8px; border-radius: 12px; box-shadow: inset 0 0 0 2px #e6dcc2, inset 7px 0 0 var(--dc); font: 700 13px Nunito, system-ui, sans-serif; }
+#uniPanel .grid button:hover { box-shadow: inset 0 0 0 3px var(--dc), inset 7px 0 0 var(--dc); }
+#uniPanel .grid canvas { width: 46px; height: 46px; border-radius: 8px; margin-left: 7px; image-rendering: pixelated; }
+#uniPanel .grid span { flex: 1; } #uniPanel .grid b { display: block; font: 400 18px 'Lilita One', sans-serif; } #uniPanel .grid small { color: #5a6072; font-size: 13px; } #uniPanel .grid i { font: 400 24px serif; color: #d8a13a; } #uniPanel .grid .wide { padding-left: 18px; }
+#uniPanel .diploma { width: min(880px, 100%); padding: 16px; } #uniPanel .diploma canvas { width: 100%; display: block; border-radius: 8px; } #uniPanel .diploma .x { position: absolute; right: 26px; top: 26px; } #uniPanel .diploma .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; flex-wrap: wrap; } #uniPanel .diploma label { margin: 0; } #uniPanel .diploma input { font: 700 16px Nunito, system-ui, sans-serif; padding: 9px 12px; border-radius: 9px; border: 2px solid #ddd2b6; margin-left: 6px; width: 240px; max-width: 50vw; user-select: text; -webkit-user-select: text; }
+@media (max-width: 760px) { #uniPanel main { grid-template-columns: 1fr; } #uniPanel main .demo { order: -1; } #uniPanel .grid { grid-template-columns: 1fr; } #uniPanel header { grid-template-columns: auto 1fr auto; } #uniPanel header p { grid-column: 1 / -1; } #uni .u-top { left: 12px; transform: none; } #uni .u-top b, #uni .u-top i { display: none; } }
+@media (max-height: 520px) { #uniPanel { padding: 8px; } #uniPanel header { padding: 6px 12px; } #uniPanel header canvas { width: 40px; height: 40px; } #uniPanel header b { font-size: 18px; } #uniPanel header p { font-size: 13px; } #uniPanel main { padding: 12px; gap: 14px; } #uniPanel p { font-size: 14.5px; margin-bottom: 9px; } #uniPanel h3 { font-size: 20px; } #uniPanel h3.q { font-size: 16.5px; margin: 6px 0 8px; } #uniPanel .opts { gap: 6px; } #uniPanel .opts button { font-size: 14px; padding: 8px 10px; } #uni .u-prompt { bottom: 22px; font-size: 15px; } #uni .u-btns button { font-size: 12px; } }

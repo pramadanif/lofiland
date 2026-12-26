@@ -157,6 +157,9 @@ export const CAVES = [
   { id: 'coding-cave', pos: [CAVE.x, CLIFF_Z], yaw: 0, cliff: true }, // in the ice mountain at the head of the park, under LOFI
   sideCave('jeet-escape', -1, 63),
 ].map((c) => ({ ...c, tunnel: TUNNEL }));
+// Lofi University's gatehouse (tools/university.mjs, src/game/university/): in the west hill by Campfire Hill, a passage
+// through it rather than a cave. The hill is cut away for the passage and for the building itself.
+export const UNIVERSITY = { pos: [-28.2, 24.8], yaw: Math.PI / 2, half: 6.6, tunnel: { half: 2.2, depth: 4.4 } };
 // the same axes as a three.js group at pos turned by yaw
 export const caveLocal = (c, x, z) => {
   const dx = x - c.pos[0], dz = z - c.pos[1], cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
@@ -192,6 +195,7 @@ export const LANDS = [
   { id: 'rink', name: 'Ice Rink', center: [21.5, 2], r: 6.5, color: '#8fe0ff' },
   { id: 'stable', name: 'Reindeer Stable', center: [18.5, -16.2], r: 6.5, color: '#c8874a' },
   { id: 'candy', name: 'Candy Corner', center: [-17, -15.5], r: 5.8, color: '#ff8fc8' },
+  { id: 'university', name: 'Lofi University', center: [UNIVERSITY.pos[0] + 3, UNIVERSITY.pos[1]], r: 5, color: '#e6c990' },
   { id: 'market', name: 'Christmas Market', center: [18.5, 19.5], r: 5.8, color: '#f2b632' },
   { id: 'campfire', name: 'Campfire Hill', center: [-18.5, 19.5], r: 5.8, color: '#ff8a2a' },
   { id: 'main', name: 'Main Street', center: [0, 21.5], r: 5.6, color: '#2aa860' },
@@ -246,7 +250,7 @@ export const PATHS = [
 ];
 
 // a trail from each ride cave's mouth to the nearest path
-for (const c of CAVES) {
+for (const c of [...CAVES, UNIVERSITY]) {
   const from = caveWorld(c, 0, 0.4);
   let best = null, bd = Infinity;
   for (const p of PATHS) for (let i = 0; i + 1 < p.pts.length; i++) {
@@ -255,7 +259,7 @@ for (const c of CAVES) {
     const d = Math.hypot(q[0] - from[0], q[1] - from[1]);
     if (d < bd) { bd = d; best = q; }
   }
-  PATHS.push({ name: `cave-${c.id}`, pts: [caveWorld(c, 0, -6), from, best], w: 1.1 });
+  PATHS.push({ name: `cave-${c.id || 'university'}`, pts: [caveWorld(c, 0, -6), from, best], w: 1.1 });
 }
 
 // the Arena District: through the gate, the Lofi Arcade on the right and the
@@ -276,10 +280,10 @@ const props = [];
 // rot: yaw; tilt: pitch about the model's own x axis (roof panels)
 // the square in front of each ride cave (its queue, lanterns and board) stays clear of trees and clutter
 // and trees stay out of the way further out too, so the marquee and board can be seen as you walk up
-const caveApron = (model, x, z) => CAVES.some((c) => {
+const caveApron = (model, x, z) => [...CAVES, UNIVERSITY].some((c) => {
   const [xl, zl] = caveLocal(c, x, z);
   if (Math.abs(xl) < 6.5 && zl > -1 && zl < 7.5) return true;
-  return /pine|tree|bush/.test(model) && Math.abs(xl) < 8.5 && zl > -1 && zl < 15;
+  return /pine|tree|bush/.test(model) && Math.abs(xl) < 8.5 && zl > -1 && zl < (c === UNIVERSITY ? 22 : 15);
 });
 const place = (model, x, z, { rot = 0, scale = 1, y = 0, tilt = 0 } = {}) => {
   if (caveApron(model, x, z) || onRail(x, z)) return;
@@ -486,7 +490,8 @@ for (const dx of [-1.28, 1.28]) place('garland_lit', BILLBOARD.pos[0] + dx, BILL
     place('rink_bench', x, z, { rot: facing(x, z, cx, cz) });
   }
   const back = open + Math.PI;
-  [['sleigh', 1.3, -0.9], ['toboggan_red', 1.2, -0.35], ['sled_wood', 1.2, 0.35]].forEach(([m, s, da]) => {
+  // (the sleigh stands clear of the university's gate; Santa's and the racers' sleighs are cloned from it, so it must be somewhere)
+  [['sleigh', 1.3, -1.8], ['toboggan_red', 1.2, -0.35], ['sled_wood', 1.2, 0.35]].forEach(([m, s, da]) => {
     const a = back + da, x = cx + Math.cos(a) * 4.6, z = cz + Math.sin(a) * 4.6;
     place(m, x, z, { rot: facing(x, z, cx, cz) + 0.3, scale: s });
   });
@@ -620,6 +625,7 @@ for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp',
       const d = hillOut(x, z);
       if (d < 0.9 || d > 15 || h(gx, gz, 7) < (d - 2) / 15) continue;
       if (z < CLIFF_Z + 1 && mountainEnvelope(x) > 0.05 && z > CLIFF_Z - 18) continue;
+      { const [ul, uz] = caveLocal(UNIVERSITY, x, z); if (Math.abs(ul) < 8.5 && uz < 3 && uz > -9) continue; }
       if (inCave(x, z, 2.5)) continue; // the ride caves stand clear
       const [model, scale] = MIX[Math.floor(h(gx, gz, 4) * MIX.length)];
       place(model, x, z, { y: hillTop(x, z) - 0.12, rot: h(gx, gz, 5) * 6.28, scale: scale * (0.85 + h(gx, gz, 6) * 0.3) });

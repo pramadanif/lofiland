@@ -59,7 +59,7 @@ export function createGuide(ctx, fun) {
   const guide = {
     target: null,
     update(t, active) {
-      const busy = !active || fun.games.active || fun.shop.open || fun.pass?.open || fun.arcade?.open || fun.rides?.open || fun.rideRuntime?.active;
+      const busy = !active || fun.games.active || fun.shop.open || fun.pass?.open || fun.arcade?.open || fun.rides?.open || fun.rideRuntime?.active || fun.university?.active;
       // advance through any steps already done
       while (step < STEPS.length && STEPS[step].done()) {
         step++;
