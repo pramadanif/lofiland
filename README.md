@@ -150,7 +150,7 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 <tr><td><b>Coding Cave</b></td><td></td><td></td></tr>
 </table>
 
-- **Lofi University**: through the stone gate by Campfire Hill, a walk-around campus modelled on Oxford: a gatehouse after
+- **Lofi University**: through the stone gate between the Ice Rink and the Reindeer Stable, a walk-around campus modelled on Oxford: a gatehouse after
   Tom Tower, a round library after the Radcliffe Camera, and a graduation hall after the Sheldonian. Yetis in gowns and in
   hoodies with backpacks are at work in ten departments: Science, Computer Science, Mathematics, Astronomy, Medicine,
   Engineering, Economics, Law, Arts & Music, History. Each has three short lessons, an experiment you control (titrate an

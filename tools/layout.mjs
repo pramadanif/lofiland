@@ -157,9 +157,10 @@ export const CAVES = [
   { id: 'coding-cave', pos: [CAVE.x, CLIFF_Z], yaw: 0, cliff: true }, // in the ice mountain at the head of the park, under LOFI
   sideCave('jeet-escape', -1, 63),
 ].map((c) => ({ ...c, tunnel: TUNNEL }));
-// Lofi University's gatehouse (tools/university.mjs, src/game/university/): in the west hill by Campfire Hill, a passage
+// Lofi University's gatehouse (tools/university.mjs, src/game/university/): in the east hill between the Ice Rink and the
+// Reindeer Stable, with no cave beside it and Santa Plaza in front of it: a passage
 // through it rather than a cave. The hill is cut away for the passage and for the building itself.
-export const UNIVERSITY = { pos: [-28.2, 24.8], yaw: Math.PI / 2, half: 6.6, tunnel: { half: 2.2, depth: 4.4 } };
+export const UNIVERSITY = { pos: [28.2, -8.3], yaw: -Math.PI / 2, half: 6.6, tunnel: { half: 2.2, depth: 4.4 } };
 // the same axes as a three.js group at pos turned by yaw
 export const caveLocal = (c, x, z) => {
   const dx = x - c.pos[0], dz = z - c.pos[1], cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
@@ -195,7 +196,7 @@ export const LANDS = [
   { id: 'rink', name: 'Ice Rink', center: [21.5, 2], r: 6.5, color: '#8fe0ff' },
   { id: 'stable', name: 'Reindeer Stable', center: [18.5, -16.2], r: 6.5, color: '#c8874a' },
   { id: 'candy', name: 'Candy Corner', center: [-17, -15.5], r: 5.8, color: '#ff8fc8' },
-  { id: 'university', name: 'Lofi University', center: [UNIVERSITY.pos[0] + 3, UNIVERSITY.pos[1]], r: 5, color: '#e6c990' },
+  { id: 'university', name: 'Lofi University', center: [UNIVERSITY.pos[0] - 3, UNIVERSITY.pos[1]], r: 5, color: '#e6c990' },
   { id: 'market', name: 'Christmas Market', center: [18.5, 19.5], r: 5.8, color: '#f2b632' },
   { id: 'campfire', name: 'Campfire Hill', center: [-18.5, 19.5], r: 5.8, color: '#ff8a2a' },
   { id: 'main', name: 'Main Street', center: [0, 21.5], r: 5.6, color: '#2aa860' },
@@ -283,7 +284,7 @@ const props = [];
 const caveApron = (model, x, z) => [...CAVES, UNIVERSITY].some((c) => {
   const [xl, zl] = caveLocal(c, x, z);
   if (Math.abs(xl) < 6.5 && zl > -1 && zl < 7.5) return true;
-  return /pine|tree|bush/.test(model) && Math.abs(xl) < 8.5 && zl > -1 && zl < (c === UNIVERSITY ? 22 : 15);
+  return /pine|tree|bush/.test(model) && Math.abs(xl) < 8.5 && zl > -1 && zl < 15;
 });
 const place = (model, x, z, { rot = 0, scale = 1, y = 0, tilt = 0 } = {}) => {
   if (caveApron(model, x, z) || onRail(x, z)) return;
@@ -305,7 +306,7 @@ export const CABINS = [
   { id: 'gift', name: 'Gift Shop', pos: [-5.7, 21], rot: Math.PI / 2 },
   { id: 'cocoa', name: 'Cocoa Lodge', pos: [5.7, 21], rot: -Math.PI / 2 },
   { id: 'skate', name: 'Skate Shack', pos: [21.5, 9.6], rot: Math.PI },
-  { id: 'stable', name: 'Reindeer Stable', pos: [22.9, -16.2], rot: -Math.PI / 2 },
+  { id: 'stable', name: 'Reindeer Stable', pos: [22.9, -17.8], rot: -Math.PI / 2 },
 ].map((c) => {
   const [x, z] = c.pos, [cx, cz] = local(x, z, c.rot, CABIN.chimney[0], CABIN.chimney[2]);
   return { ...c, half: CABIN.half, chimney: [+cx.toFixed(2), CABIN.chimney[1], +cz.toFixed(2)] };
@@ -490,8 +491,7 @@ for (const dx of [-1.28, 1.28]) place('garland_lit', BILLBOARD.pos[0] + dx, BILL
     place('rink_bench', x, z, { rot: facing(x, z, cx, cz) });
   }
   const back = open + Math.PI;
-  // (the sleigh stands clear of the university's gate; Santa's and the racers' sleighs are cloned from it, so it must be somewhere)
-  [['sleigh', 1.3, -1.8], ['toboggan_red', 1.2, -0.35], ['sled_wood', 1.2, 0.35]].forEach(([m, s, da]) => {
+  [['sleigh', 1.3, -0.9], ['toboggan_red', 1.2, -0.35], ['sled_wood', 1.2, 0.35]].forEach(([m, s, da]) => {
     const a = back + da, x = cx + Math.cos(a) * 4.6, z = cz + Math.sin(a) * 4.6;
     place(m, x, z, { rot: facing(x, z, cx, cz) + 0.3, scale: s });
   });

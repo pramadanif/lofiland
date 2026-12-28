@@ -1,6 +1,6 @@
 // Lofi University's gate in the park, and the way through it. The gatehouse
-// (Tom Tower's shape, tools/university.mjs) stands in the hill by Campfire
-// Hill with its iron gates open on a view of the quad; E, or the G panel's
+// (Tom Tower's shape, tools/university.mjs) stands in the east hill, between the Ice Rink
+// and the Reindeer Stable with its iron gates open on a view of the quad; E, or the G panel's
 // link, swaps the park for the campus (world.js, loaded only then) through
 // the same renderer, the way the cave rides do.
 import { createCrowd } from './crowd.js';
@@ -35,8 +35,8 @@ export function createUniversity(ctx, fun) {
   }
   const bc = document.createElement('canvas'); bc.width = 512; bc.height = 384; const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
   { const g = bc.getContext('2d'); g.fillStyle = '#fbf3dc'; g.fillRect(0, 0, 512, 384); g.fillStyle = '#a82430'; g.fillRect(0, 0, 512, 62); g.fillStyle = '#fff'; g.font = '800 34px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('WHAT WE TEACH', 256, 43); g.textAlign = 'left'; DEPTS.forEach((d, i) => { const y = 104 + (i % 5) * 58, x = i < 5 ? 26 : 270; g.fillStyle = d.color; g.fillRect(x, y - 21, 26, 26); g.fillStyle = '#1b2336'; let px = 25; do g.font = `800 ${px}px Nunito, sans-serif`; while (g.measureText(d.name).width > 188 && --px > 12); g.fillText(d.name, x + 38, y); }); }
-  const post = box(0.14, 1.6, 0.14, 5, 0.8, 3.5, iron); box(2.3, 1.75, 0.1, 5, 1.9, 3.5, iron); const board = new THREE.Mesh(new THREE.PlaneGeometry(2.16, 1.62), new THREE.MeshBasicMaterial({ map: bt, toneMapped: false, color: 0xeeeeee })); board.position.set(5, 1.9, 3.56); grp.add(board); void post;
-  ctx.addCollider(...at(4, 3.5), 0.2, ...at(6, 3.5));
+  const post = box(0.14, 1.6, 0.14, 4.9, 0.8, 1.8, iron); box(2.3, 1.75, 0.1, 4.9, 1.9, 1.8, iron); const board = new THREE.Mesh(new THREE.PlaneGeometry(2.16, 1.62), new THREE.MeshBasicMaterial({ map: bt, toneMapped: false, color: 0xeeeeee })); board.position.set(4.9, 1.9, 1.86); grp.add(board); void post;
+  ctx.addCollider(...at(3.9, 1.8), 0.2, ...at(5.9, 1.8));
 
   // graduates and freshmen by the gate, once someone comes near
   let crowd = null, loading = false;
@@ -44,7 +44,7 @@ export function createUniversity(ctx, fun) {
     if (loading) return; loading = true;
     Promise.all(['grad', 'casual'].map((k) => ctx.loadGLB(`student_${k}.glb`))).then(([grad, casual]) => {
       crowd = createCrowd(THREE, scene, { grad, casual }, 10);
-      for (const [x, z, yaw, o] of [[-3.9, 2.7, 0.35, { act: 'wave', accent: 0xffd25a, fur: 0xffffff }], [3.9, 2.2, -0.3, { act: 'read', accent: 0xe0525a, fur: 0xffb4d2, cloth: 0x23232c }], [-5.6, 4, 1.2, { act: 'chat', kind: 'casual', fur: 0x8fbcff, cloth: 0xf0a03a, accent: 0x3a4260 }], [-4.4, 4.9, -2.2, { act: 'chat', accent: 0x3f9a5c, fur: 0xffb066 }], [2.1, 6, 3.0, { act: 'idle', kind: 'casual', fur: 0x7fe0ae, cloth: 0x8a5ac8, accent: 0xffd25a }]]) { const [X, Z] = at(x, z); crowd.add({ ...o, x: X, z: Z, yaw: yaw + U.yaw, out: true }); ctx.addCollider(X, Z, 0.35); }
+      for (const [x, z, yaw, o] of [[-3.5, 2, 0.35, { act: 'wave', accent: 0xffd25a, fur: 0xffffff }], [3.3, 4.6, -0.5, { act: 'read', accent: 0xe0525a, fur: 0xffb4d2, cloth: 0x23232c }], [-4.4, 4.2, 1.2, { act: 'chat', kind: 'casual', fur: 0x8fbcff, cloth: 0xf0a03a, accent: 0x3a4260 }], [-3.3, 5.2, -2.2, { act: 'chat', accent: 0x3f9a5c, fur: 0xffb066 }], [2.1, 6, 3.0, { act: 'idle', kind: 'casual', fur: 0x7fe0ae, cloth: 0x8a5ac8, accent: 0xffd25a }]]) { const [X, Z] = at(x, z); crowd.add({ ...o, x: X, z: Z, yaw: yaw + U.yaw, out: true }); ctx.addCollider(X, Z, 0.35); }
     }).catch(() => { loading = false; });
   };
   let lastT = 0;

@@ -71,7 +71,7 @@ export function createFun(ctx) {
   fun.caves = createCaves(ctx, fun, fun.rides);
   fun.rides.attach(fun.caves);
   fun.rideRuntime = createRideRuntime(ctx, fun);
-  fun.university = createUniversity(ctx, fun); // the gate by Campfire Hill: ten departments to learn from
+  fun.university = createUniversity(ctx, fun); // the gate between the Ice Rink and the Reindeer Stable: ten departments to learn from
   fun.luckyRide = createLucky(ctx, fun); // today's Lucky Ride, drawn on chain by sui::random
   fun.waterExpress = createWaterExpress(ctx, fun); // the train to the wells the Foundation builds
   // what the player is in the middle of, if anything: every way into a ride, game, the train or a panel asks this
