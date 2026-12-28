@@ -86,7 +86,7 @@ Every on-chain moment is something a player does for fun. This is what happens u
 |---|---|---|
 | **Play as guest** | A testnet address is made in the browser, as a **Wallet Standard** wallet of our own. No extension, no seed phrase, no SUI. | [`guest.js`](src/sui/guest.js) |
 | **Sign in with Google** | Slush gives the player a **zkLogin** address through dApp Kit. | [`chain.js`](src/sui/chain.js) |
-| **Post a score** from any of 15 games (the Coding Cave's board is next) | The server signs the score, **Move** checks the signature and puts it on a shared top-10 board. The first score on a board mints a soulbound **Arena Badge**. | [`arena.move`](move/lofiglow/sources/arena.move) |
+| **Post a score** from any of 16 games | The server signs the score, **Move** checks the signature and puts it on a shared top-10 board. The first score on a board mints a soulbound **Arena Badge**. | [`arena.move`](move/lofiglow/sources/arena.move) |
 | **Light the Well of Light** | One light per address on a shared object everyone sees. Mints a numbered, soulbound **Glow Lantern**. | [`den.move`](move/lofiglow/sources/den.move) |
 | **Win a plush** from the Giant Claw | Mints a **Plush**, an NFT the player owns, can send and can trade through **Kiosk**. | [`plush.move`](move/lofiglow/sources/plush.move) |
 | **Open a mine** in Cave Tycoon | Mints a **Mine** the player owns. It digs by Sui's **Clock**, even with the tab closed, until its carts are full. | [`tycoon.move`](move/lofiglow/sources/tycoon.move) |
@@ -125,8 +125,9 @@ suit and glasses at the big screen. It is the seventh Mystic Games ride, for one
   it is listed in the script with the reason. There are 42 questions at three levels.
 - **The score can be replayed.** The rules are a pure machine ([`rules.js`](src/game/rides/coding-cave/rules.js)): a seed picks
   and shuffles the questions, so the server can play a run again from its button presses, as it does for the other rides.
-- **What isn't there yet.** Its board isn't registered on Sui, so scores stay in the park for now; the sign by the cave says
-  *The board opens soon*.
+- **Its board is on Sui.** It is arena 15 in the registry
+  ([proposed and approved in one transaction](https://suiscan.xyz/testnet/tx/26DeuphMaHKU8vA1d2x3gi56amh8cHGBSgR1MKytf3z3)): post a score as a guest or
+  with a wallet, and the top ten hangs by the cave.
 
 ## Lofi University
 
@@ -377,7 +378,7 @@ instant and they carry no value, so a transaction would only slow the game down.
 | Package v2 (Cave Tycoon) | [`0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766`](https://suiscan.xyz/testnet/object/0x085a1a8558b11d4550d12fa88c02eaadd62daa5066058a7228e8430bcc3ac766) |
 | Package v3 (mainnet gifts) | [`0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270`](https://suiscan.xyz/testnet/object/0xabda7fe7f7c78b724d3a7a86ea3e947f0b12cfc77e7dc0424a9151786723e270) |
 | Package v4 (`daily`: the Lucky Ride) | [`0x0f8fca2fcfec6bab349fd8db6cb2472666cfbb3ba75af82695e0d5fe3a750ac3`](https://suiscan.xyz/testnet/object/0x0f8fca2fcfec6bab349fd8db6cb2472666cfbb3ba75af82695e0d5fe3a750ac3) |
-| ArenaRegistry (shared, 15 boards) | [`0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc`](https://suiscan.xyz/testnet/object/0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc) |
+| ArenaRegistry (shared, 16 boards) | [`0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc`](https://suiscan.xyz/testnet/object/0x4f8e08893df92e2e9bc34bf10e9e41d3e774cd89970e3bffeab76f99703062dc) |
 | Den: the Well of Light (shared) | [`0x09732bc9e086c6e3c2304def92b5f6147183ec916dc2a438114b20433f4eddc1`](https://suiscan.xyz/testnet/object/0x09732bc9e086c6e3c2304def92b5f6147183ec916dc2a438114b20433f4eddc1) |
 | Daily: the Lucky Ride (shared) | [`0xf5c7d19631c5c728e581b5ab2350b33644f9a6d2998966c050dd151f85d0dea2`](https://suiscan.xyz/testnet/object/0xf5c7d19631c5c728e581b5ab2350b33644f9a6d2998966c050dd151f85d0dea2) |
 | PlushMachine (shared) | [`0xc0122af370011de127b9563768dfcc574867b41f9ba0ec818ec9d927e43fc3eb`](https://suiscan.xyz/testnet/object/0xc0122af370011de127b9563768dfcc574867b41f9ba0ec818ec9d927e43fc3eb) |
@@ -450,10 +451,10 @@ A judge gets one try, so nothing in Lofiland is allowed to hang or fail silently
 
 ## Roadmap
 
-- **Now (CLAY III):** the park, 16 scored games (15 with a board on Sui), Lofi University, the Sui layer on testnet, real gifts on mainnet, the Water
-  Express to three of the Foundation's places, Mystic Yeti looks, racing and fishing together, quick chat and
+- **Now (CLAY III):** the park, 16 scored games, each with a board on Sui, Lofi University, the Sui layer on testnet, real gifts on mainnet, the Water
+  Express to three of the Foundation's places, Mystic Yeti looks, racing, coding and fishing together, quick chat and
   invites, Guest Passes, the judges' guide.
-- **Next, January:** the Coding Cave's board on Sui; public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize
+- **Next, January:** public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize
   pot that also sends a share to Lofi Foundation; ride replays stored on Walrus so the best runs can be watched.
 - **Then:** a Benin stop on the Water Express when its well is built; the Arena SDK opened to community builders
   (open plots approved on chain); Mystic Yeti and $LOFI holder seasons; FrostFi in the Big Top once it launches;
