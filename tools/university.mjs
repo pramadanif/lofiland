@@ -343,6 +343,9 @@ export function buildGatehouse() {
   // vault ribs in the passage, and mouldings round the arch, front and back
   for (const z of [-D + 0.6, -D / 2, -0.8]) b.put(-W, W, 0, 7, z, z + 0.2, (i, j, k, x, y) => (arch(x, y, W, S) && !arch(x, y, W - 0.25, S) ? PALE[0] : null));
   for (const [z0, z1] of [[0.6, 1], [-D - 1, -D - 0.6]]) b.put(-W - 0.6, W + 0.6, 0, 7.2, z0, z1, (i, j, k, x, y) => (arch(x, y - 0.3, W + 0.5, S) && !arch(x, y, W, S) ? pale(i, j, k) : null));
+  // a footing below ground: the park stands the gate 5 cm up, so its floor never shares a height with the snow and the path
+  b.put(-6.4, 6.4, -V, 0, -D, 0, stone); b.put(-3.8, 3.8, -V, 0, -D - 0.6, 0.6, stone);
+  for (const sx of [-1, 1]) for (const sz of [0.4, -D - 0.4]) b.put(sx * 3.8 - 1.2, sx * 3.8 + 1.2, -V, 0, sz - 1.2, sz + 1.2, (i, j, k, x, y, z) => (Math.max(Math.abs(x - sx * 3.8), Math.abs(z - sz), (Math.abs(x - sx * 3.8) + Math.abs(z - sz)) * 0.7071) < 1.15 ? deep(i, j, k) : null));
   b.put(-W, W, -V, 0, -D - 1, 1, (i, j, k) => ((Math.floor(i / 3) + Math.floor(k / 3)) & 1 ? rgb(0xcdbb98) : rgb(0xb8a680)));
   // two eight-sided turrets beside the arch, with little ogee caps
   const oct = (x, z) => Math.max(Math.abs(x), Math.abs(z), (Math.abs(x) + Math.abs(z)) * 0.7071);

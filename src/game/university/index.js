@@ -17,6 +17,7 @@ export function createUniversity(ctx, fun) {
   const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; grp.add(b); return b; };
   ctx.loadGLB('university_gate.glb').then((g) => {
     g.scene.traverse((o) => { if (!o.isMesh) return; const lit = o.name.startsWith('GateLit') || o.parent?.name === 'GateLit'; if (lit) o.material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new THREE.Color(1.1, 0.98, 0.8) }); else o.material.color.setScalar(1.18); o.castShadow = o.receiveShadow = !lit; });
+    g.scene.position.y = 0.05; // clear of the snow (0) and the path (0.012): at one height the three flickered
     grp.add(g.scene); g.scene.updateMatrixWorld(true);
   }).catch((e) => console.warn('university gate:', e));
   // the name over the arch
