@@ -98,7 +98,7 @@ export function createPresence(ctx, fun) {
 
   // the friend from an invite link is here: land next to them
   const join = (o) => {
-    if (!ctx.isStarted() || fun.rideRuntime?.active || fun.games.active) return; // try again on the next report
+    if (!ctx.isStarted() || fun.rideRuntime?.active || fun.university?.active || fun.games.active) return; // try again on the next report
     joinState = 'done';
     player.pos.x = o.x + Math.sin(o.yaw + 1.2) * 1.6;
     player.pos.z = o.z + Math.cos(o.yaw + 1.2) * 1.6;

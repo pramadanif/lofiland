@@ -3,8 +3,8 @@
 <h1 align="center">Lofiland</h1>
 
 <p align="center"><b>Lofi the Yeti's multiplayer voxel theme park, built on Sui.</b><br>
-Fifteen scored games and rides in one shared world, free to play with no wallet, and a steam train to the<br>
-water wells Lofi Foundation builds. Every light in Lofiland stands for clean water.</p>
+Sixteen scored games and rides in one shared world, a university to study in, and a steam train to the<br>
+water wells Lofi Foundation builds. Free to play, no wallet needed. Every light in Lofiland stands for clean water.</p>
 
 <table align="center">
 <tr><td>▶️ <b>Play (judges)</b></td><td><a href="https://lofiland.vercel.app/?judge"><b>lofiland.vercel.app/?judge</b></a>: straight into the park with a one-click guide. No wallet needed, gas is on us, desktop or phone.</td></tr>
@@ -15,6 +15,8 @@ water wells Lofi Foundation builds. Every light in Lofiland stands for clean wat
 </table>
 
 <p align="center"><a href="https://youtu.be/Hq3ay5OysL4"><img src="docs/screenshots/demo-video.jpg" alt="Watch the Lofiland demo video on YouTube: Lofi on his snowboard in front of the Devil's Drop, with the words A Yeti Built This" width="640"></a><br><sub>▶ The demo video</sub></p>
+
+<p align="center"><b>New:</b> <a href="#the-coding-cave-learn-move-then-race">the Coding Cave</a>, where a professor teaches Move and you race other yetis on it · <a href="#lofi-university">Lofi University</a>, ten departments on a campus after Oxford</p>
 
 <p align="center"><img src="docs/screenshots/park.jpg" alt="Lofiland from above: the Big Top, the Glow Wheel, the Devil's Drop, the Well of Light and the lands round Santa Plaza" width="900"></p>
 
@@ -31,7 +33,8 @@ card of one-click stops sits on the left:
 | Stop | What you'll see |
 |---|---|
 | 🎥 **Fly over Lofiland** | A two-minute camera tour of the whole park (Esc stops it). |
-| 🏔️ **Six cave rides** | The Ride Pass: pick any of the six; every run is recorded so the server can replay it before signing its score. |
+| 🏔️ **Seven cave rides** | The Ride Pass: pick any of the seven; every run is recorded so the server can replay it before signing its score. |
+| 🎓 **Lofi University** | Straight onto the campus: ten departments, each with lessons, an experiment you control and a quiz. |
 | 🚂 **Water Express** | A steam train through the ice cliff to the wells Lofi Foundation builds: Umerkot, the village wells, Indonesia. About two minutes. |
 | 💧 **Foundation, live** | The Well of Light and its videotron, reading every gift to Lofi Foundation's address on mainnet. |
 | 🎪 **Lofi Big Top** | All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi. |
@@ -47,9 +50,12 @@ card of one-click stops sits on the left:
 
 Most entries are one minigame with a leaderboard. Lofiland is a place, and it is about something.
 
-- 🎡 **A whole park.** 6 cave rides, 4 arcade cabinets, minigames and community arenas, a coaster, a Ferris
+- 🎡 **A whole park.** 7 cave rides, 4 arcade cabinets, minigames and community arenas, a coaster, a Ferris
   wheel, a giant claw, a parade with fireworks, the Lofi Big Top and a train, in one world, with other players
   walking it beside you.
+- 🎓 **You leave knowing something.** The [Coding Cave](#the-coding-cave-learn-move-then-race) teaches Move with code that
+  the real Sui compiler has checked; [Lofi University](#lofi-university) has 30 short lessons in ten subjects, among
+  them Move and Sui, order books, and why clean water saves lives.
 - 💧 **Real gifts, real wells.** A gift is real SUI on **mainnet**, straight from the player's wallet to Lofi
   Foundation's published address (the game never holds it); the contract mints a soulbound **Patron Lantern**
   once per gift. The **Water Express** then takes you to the places those gifts go, built from the Foundation's
@@ -66,7 +72,8 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
   on the chosen yeti's look in the park, in the rides and for other players.
 - 🤝 **Played together.** Presence shows everyone in the park; **T** sends safe quick-chat lines and an
   **invite link** drops a friend right next to you. On **Yeti Kart** up to six of you race from the same light;
-  on **Walrus Fishing** each friend rows up in a boat of their own, with a Walrus of their own. The others are
+  on **Walrus Fishing** each friend rows up in a boat of their own, with a Walrus of their own; in the **Coding Cave** up
+  to six take the desks and start together. The others are
   company, never part of the rules, so every score is still replayed and signed as if you had played alone.
 - 🧩 **Built to grow.** A new minigame is one file and one registry line; it gets a plot, a gate sign and a
   board on Sui, and anyone can propose one on chain ([ARENAS.md](ARENAS.md)).
@@ -79,7 +86,7 @@ Every on-chain moment is something a player does for fun. This is what happens u
 |---|---|---|
 | **Play as guest** | A testnet address is made in the browser, as a **Wallet Standard** wallet of our own. No extension, no seed phrase, no SUI. | [`guest.js`](src/sui/guest.js) |
 | **Sign in with Google** | Slush gives the player a **zkLogin** address through dApp Kit. | [`chain.js`](src/sui/chain.js) |
-| **Post a score** from any of 15 games | The server signs the score, **Move** checks the signature and puts it on a shared top-10 board. The first score on a board mints a soulbound **Arena Badge**. | [`arena.move`](move/lofiglow/sources/arena.move) |
+| **Post a score** from any of 15 games (the Coding Cave's board is next) | The server signs the score, **Move** checks the signature and puts it on a shared top-10 board. The first score on a board mints a soulbound **Arena Badge**. | [`arena.move`](move/lofiglow/sources/arena.move) |
 | **Light the Well of Light** | One light per address on a shared object everyone sees. Mints a numbered, soulbound **Glow Lantern**. | [`den.move`](move/lofiglow/sources/den.move) |
 | **Win a plush** from the Giant Claw | Mints a **Plush**, an NFT the player owns, can send and can trade through **Kiosk**. | [`plush.move`](move/lofiglow/sources/plush.move) |
 | **Open a mine** in Cave Tycoon | Mints a **Mine** the player owns. It digs by Sui's **Clock**, even with the tab closed, until its carts are full. | [`tycoon.move`](move/lofiglow/sources/tycoon.move) |
@@ -92,6 +99,82 @@ Every on-chain moment is something a player does for fun. This is what happens u
 | **Pay gas** | You don't. The game co-signs as gas owner (**sponsored transactions**). | [`sponsor`](src/app/api/sponsor/route.ts) |
 
 The [full Sui stack](#sui-stack), with the reason for each piece, is further down.
+
+## The Coding Cave: learn Move, then race
+
+Under the LOFI sign in the north mountain, a cave has been turned into an office: desks, monitors, and a professor in a
+suit and glasses at the big screen. It is the seventh Mystic Games ride, for one player or up to six friends.
+
+1. **Learn.** Press **F** for eight short lessons: modules, objects, abilities, ownership, references, coins, events with
+   time and luck, and safety with tests. Each is a few sentences and a piece of code, with a link to the Move Book.
+2. **Race.** Ten questions in three minutes, easy ones first: most fill a gap in real Move code. A right answer gives 100
+   points, up to 50 more for speed and up to 50 more for a run of right ones. Alone, you race practice coders; with an
+   invite link, friends take the next desks and everyone starts together, each on their own draw of questions.
+3. **Find out why.** After every answer the professor explains it, and the clock stops while you read. The result card
+   lists what you missed.
+
+<table>
+<tr><td width="50%"><img src="docs/screenshots/coding-cave-entrance.jpg" alt="The Coding Cave's entrance in the ice mountain, with a voxel Lofi in a suit at a desk above the sign"></td><td width="50%"><img src="docs/screenshots/coding-cave-lesson.jpg" alt="The lesson book open at Events, time and luck, with a Move module that uses sui::random"></td></tr>
+<tr><td><b>The entrance</b>, under the LOFI sign</td><td><b>The lessons</b>: short, with code that compiles</td></tr>
+<tr><td><img src="docs/screenshots/coding-cave-race.jpg" alt="Lofi at a desk answering a question on shared objects, with the race standings on the left"></td><td><img src="docs/screenshots/coding-cave-professor.jpg" alt="The professor pointing at the big screen after a wrong answer about sui::random"></td></tr>
+<tr><td><b>The race</b>: a right answer on shared objects</td><td><b>A wrong answer</b>, and the professor says why</td></tr>
+</table>
+
+- **The questions are checked by the Sui compiler.** [`check-questions.mjs`](tools/check-questions.mjs) builds 131 pieces of
+  Move: right answers must compile and wrong ones must not. Where a wrong answer would also build but mean something else,
+  it is listed in the script with the reason. There are 42 questions at three levels.
+- **The score can be replayed.** The rules are a pure machine ([`rules.js`](src/game/rides/coding-cave/rules.js)): a seed picks
+  and shuffles the questions, so the server can play a run again from its button presses, as it does for the other rides.
+- **What isn't there yet.** Its board isn't registered on Sui, so scores stay in the park for now; the sign by the cave says
+  *The board opens soon*.
+
+## Lofi University
+
+Between the Ice Rink and the Reindeer Stable stands a stone gate. Walk through it (**E**) and you are on a campus of its
+own, modelled on Oxford: a gatehouse after **Tom Tower**, a round library after the **Radcliffe Camera**, and a graduation
+hall after the **Sheldonian Theatre**, with ten departments along the quad. Yetis of every colour are at work in it, some in
+gowns and caps, some in hoodies with backpacks.
+
+<table>
+<tr><td width="50%"><img src="docs/screenshots/university-gate.jpg" alt="The stone gate of Lofi University in the park, with the campus seen through the arch"></td><td width="50%"><img src="docs/screenshots/university-campus.jpg" alt="The campus from above: the round library in the quad and the departments on both sides"></td></tr>
+<tr><td><b>The gate</b>, in the park</td><td><b>The Great Quad</b> and the round library</td></tr>
+<tr><td><img src="docs/screenshots/university-students.jpg" alt="Lofi in a gown walking through the quad among students in gowns and on benches"></td><td><img src="docs/screenshots/university-library.jpg" alt="Inside the round library: the librarian's desk, students reading and shelves of books all round"></td></tr>
+<tr><td><b>Students</b> in the quad; <b>G</b> puts your gown on or off</td><td><b>The library</b>: ask the librarian for your record</td></tr>
+</table>
+
+In each department a professor teaches three short lessons, hands you an experiment, and sets a quiz:
+
+| Department | With | Lessons | The experiment you control |
+|---|---|---|---|
+| 🧪 **Science** | Professor Flask | Atoms and elements · Water, molecule by molecule · Acids, bases and pH | Titrate an acid and find where it turns |
+| 💻 **Computer Science** | Professor Byte | Bits and bytes · Algorithms · **Move and Sui** | Build a number out of eight switches |
+| 📐 **Mathematics** | Professor Pi | Pi · Right triangles · Sine and cosine | Turn a point on a circle and draw its wave |
+| 🪐 **Astronomy** | Professor Comet | Our neighbourhood · Light takes its time · Kepler's laws | Stretch an orbit and see when the planet is fastest |
+| 🫀 **Medicine** | Doctor Fern | The heart · Germs and defences · **Clean water saves lives** | Change a heart rate and see how much blood it moves |
+| ⚙️ **Engineering** | Professor Bolt | Simple machines · Gears · Why bridges use triangles | Add teeth to a gear: what you gain, what you lose |
+| 📈 **Economics** | Professor Coin | Supply and demand · Opportunity cost and compounding · **Order books** | Price cocoa so nobody queues and nothing is left |
+| ⚖️ **Law** | Judge Drift | The rule of law · Innocent until proven guilty · Contracts | Weigh the evidence and see what it is enough for |
+| 🎨 **Arts & Music** | Maestro Hue | Mixing colour · What a note is · Perspective | Slide along a piano and see each note's wave |
+| 🏺 **History & Archaeology** | Professor Relic | Reading the ground · The first writing · How universities began | Travel along 5,000 years |
+
+<table>
+<tr><td width="50%"><img src="docs/screenshots/university-computer-science.jpg" alt="Computer Science: a professor in front of a screen showing 25 in binary and in Move"></td><td width="50%"><img src="docs/screenshots/university-medicine.jpg" alt="Medicine: a voxel heart, a heartbeat monitor and a skeleton"></td></tr>
+<tr><td><b>Computer Science</b></td><td><b>Medicine</b></td></tr>
+<tr><td><img src="docs/screenshots/university-engineering.jpg" alt="Engineering: a train of three turning gears"></td><td><img src="docs/screenshots/university-arts.jpg" alt="Arts and Music: a screen with a note's wave over a keyboard, an easel and a piano"></td></tr>
+<tr><td><b>Engineering</b></td><td><b>Arts & Music</b></td></tr>
+<tr><td><img src="docs/screenshots/university-experiment.jpg" alt="The Astronomy experiment: sliders stretch an orbit and move the planet"></td><td><img src="docs/screenshots/university-quiz.jpg" alt="A Science quiz question on why ice floats, answered and explained"></td></tr>
+<tr><td><b>An experiment</b>: Kepler's planet</td><td><b>A quiz</b>: every answer is explained</td></tr>
+</table>
+
+**Graduating.** A quiz draws five questions from the department's seven; four right earns its seal. With all ten seals you go
+to Graduation Court, where the caps go up and you can save a diploma with your name on it. Seals are kept in your own
+browser, not on chain, and the diploma says what it is: *a diploma from a game: made for learning, not a real degree*.
+
+<p align="center"><img src="docs/screenshots/university-diploma.jpg" alt="The Lofi University diploma with its ten seals, marked Demo record" width="640"><br><sub>The diploma (filmed with a demo record)</sub></p>
+
+**Light, and checked.** The campus downloads only when you go through the gate, and the crowd is drawn in instances with
+simpler models far away. [`check-university.mjs`](tools/check-university.mjs) goes through all 30 lessons, 70 questions and ten
+experiments. **M** opens a map of the departments, and Esc always leads back to the park.
 
 ## The Water Express: to where the gifts go
 
@@ -135,17 +218,21 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 
 ## What's in the park
 
-- **The Mystic Games rides** (six caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a three-track
+- **The Mystic Games rides** (seven caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a three-track
   chase through four places, with snowboards to jump on, a jetpack, super sneakers, missions and a Walrus conductor
-  behind you), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike) and
-  **Jeet Escape** (a stealth breakout past penguin guards).
+  behind you), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike),
+  **Jeet Escape** (a stealth breakout past penguin guards) and the **[Coding Cave](#the-coding-cave-learn-move-then-race)** (learn Move
+  from a professor in a suit, then race other yetis through ten questions).
 <table>
 <tr><td width="33%"><img src="public/rides/sui-surfers.jpg" alt="Lofi spinning on a snowboard above the tracks in SUI Surfers"></td><td width="33%"><img src="public/rides/yeti-kart.jpg" alt="Yeti Kart"></td><td width="33%"><img src="public/rides/walrus-fishing.jpg" alt="Walrus Fishing"></td></tr>
 <tr><td><b>SUI Surfers</b></td><td><b>Yeti Kart</b></td><td><b>Walrus Fishing</b></td></tr>
 <tr><td><img src="public/rides/cave-tycoon.jpg" alt="Cave Tycoon"></td><td><img src="public/rides/mystic-dungeon.jpg" alt="Mystic Dungeon"></td><td><img src="public/rides/jeet-escape.jpg" alt="Jeet Escape"></td></tr>
 <tr><td><b>Cave Tycoon</b></td><td><b>Mystic Dungeon</b></td><td><b>Jeet Escape</b></td></tr>
+<tr><td><img src="public/rides/coding-cave.jpg" alt="Lofi typing Move in the Coding Cave while the professor teaches at the big screen"></td><td></td><td></td></tr>
+<tr><td><b>Coding Cave</b></td><td></td><td></td></tr>
 </table>
 
+- **[Lofi University](#lofi-university)**: a walk-around campus behind a stone gate, with ten departments to study in.
 - **The Lofi Arcade**: real cabinets with their own 2D games: Lofi Leap, Snowball Storm, Ice Runner, Water Works.
 - **The Arena District**: community arenas (Snowman Stack, Penguin Round-Up, Ice Fishing) on walled plots,
   built with the [Arena SDK](ARENAS.md), and the **Giant Claw** for plushies.
@@ -328,8 +415,11 @@ A judge gets one try, so nothing in Lofiland is allowed to hang or fail silently
 - **The train always arrives.** The desert downloads once in the background with its bytes counted; boarding
   early shows a progress bar; a stalled download is retried twice and then lets you off; a watchdog ends any leg
   of the trip that runs too long.
-- **QA pass (Dec 21):** all 18 games (6 cave rides, 8 minigames and arenas, 4 arcade cabinets) were started,
+- **QA pass (Dec 21):** all 18 games (the 6 cave rides of that day, 8 minigames and arenas, 4 arcade cabinets) were started,
   played and left with Esc on desktop and on a phone in landscape: no errors, nothing left locked or faded.
+- **Before this release (Dec 28):** the production build was checked again on desktop and in a phone-sized window: all seven
+  cave rides opened and left with Esc, and the campus opened from the judges' guide and led back to the park, with no errors
+  from the game.
 - **Light.** Voxel scenes are meshed greedily with colours in bands so faces merge; the desert, the village and
   Indonesia ship in about 5.5 MB compressed and load only when you near the station. Phones get lighter shadows.
 
@@ -340,6 +430,8 @@ A judge gets one try, so nothing in Lofiland is allowed to hang or fail silently
   The test signatures are made by `move/lofiglow/scripts/` with the exact message layout the server
   signs, so the off-chain signer and the Move verifier are checked against each other.
 - **Replays**: the browser and `/api/attest` run the same rule files, so a round replays exactly.
+- **Lessons**: `tools/check-questions.mjs` builds the Coding Cave's Move with the real compiler, and
+  `tools/check-university.mjs` goes through the university's lessons, quizzes and experiments.
 - **Mainnet gifts** were checked end to end without spending: the server signed a real past gift to the
   Foundation, the live testnet contract accepted it for the right donor and refused another sender and an
   inflated amount, and the mainnet transfer was dry-run.
@@ -351,17 +443,17 @@ A judge gets one try, so nothing in Lofiland is allowed to hang or fail silently
 | Criterion | Lofiland |
 |---|---|
 | **Novel, scales long term** | A whole park with an Arena SDK and an on-chain registry anyone can propose to; open plots wait in the district; the Water Express gains a stop each time the Foundation finishes a well. |
-| **Onboards users / adds to TVL** | Free with no wallet; one-click Guest Pass, Google sign-in and zero gas for the first on-chain step; invite links and quick chat; the Big Top leads to $LOFI (priced on chain), the Mystic Yetis and the ambassadors; holder perks; gifts are real SUI on mainnet; [live numbers](https://lofiland.vercel.app/api/stats) anyone can check. |
+| **Onboards users / adds to TVL** | Free with no wallet; the Coding Cave and Lofi University teach newcomers what Sui and Move are; one-click Guest Pass, Google sign-in and zero gas for the first on-chain step; invite links and quick chat; the Big Top leads to $LOFI (priced on chain), the Mystic Yetis and the ambassadors; holder perks; gifts are real SUI on mainnet; [live numbers](https://lofiland.vercel.app/api/stats) anyone can check. |
 | **Uses Sui's resources well** | Move with soulbound and transferable objects, ed25519 attestations over replayed rounds, `sui::random`, sponsored transactions, Kiosk, Display V2, Walrus, DeepBook, SuiNS, the Clock, gRPC and GraphQL, mainnet reads, testnet and mainnet in one wallet kit. |
 | **Integrity and passion** | Lofi Foundation's water mission runs through it: the prologue, the Well of Light, real gifts with no custody, a live videotron, and a train to the wells built from the Foundation's own photos (Umerkot, the villages, Indonesia with Komodo Water). Free to play, no pay-to-win; its limits are written down. |
-| **X factor** | A 3D prologue, rides and an arcade inside the 3D world, Mystic Yetis worn by Lofi, statues and mascots from holders' own art, 38 people living their day along the railway, an aurora the community unlocks together. |
+| **X factor** | A 3D prologue, rides and an arcade inside the 3D world, a university with ten working departments, Mystic Yetis worn by Lofi, statues and mascots from holders' own art, 38 people living their day along the railway, an aurora the community unlocks together. |
 
 ## Roadmap
 
-- **Now (CLAY III):** the park, 15 scored games, the Sui layer on testnet, real gifts on mainnet, the Water
+- **Now (CLAY III):** the park, 16 scored games (15 with a board on Sui), Lofi University, the Sui layer on testnet, real gifts on mainnet, the Water
   Express to three of the Foundation's places, Mystic Yeti looks, racing and fishing together, quick chat and
   invites, Guest Passes, the judges' guide.
-- **Next, January:** public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize
+- **Next, January:** the Coding Cave's board on Sui; public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize
   pot that also sends a share to Lofi Foundation; ride replays stored on Walrus so the best runs can be watched.
 - **Then:** a Benin stop on the Water Express when its well is built; the Arena SDK opened to community builders
   (open plots approved on chain); Mystic Yeti and $LOFI holder seasons; FrostFi in the Big Top once it launches;
@@ -376,8 +468,15 @@ pnpm dev                                  # http://localhost:3000 (add ?judge fo
 # Move package: build and test
 cd move/lofiglow && sui move test         # 53 tests
 
+# The Coding Cave's questions, through the Sui compiler
+node --no-warnings tools/check-questions.mjs
+
+# Lofi University's lessons, quizzes and experiments
+node --no-warnings tools/check-university.mjs
+
 # Voxel assets (already built into public/models)
 node tools/build.mjs habitat              # the park
+node tools/build.mjs university           # Lofi University (and: students)
 node tools/build.mjs desert               # the Water Express's desert, village and Indonesia
 ```
 
@@ -406,7 +505,8 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 |---|---|
 | `src/game/engine.js` | The three.js game: the scene, Lofi and his friends, the festival rides, the Devil's Drop and its statue, the Well of Light, the HUD logic. |
 | `src/game/fun/` | Snowflakes and Glow Level, minigames, parade and fireworks, Gift Shop, guide, Lofiland Pass, milestones, share cards, the Big Top, Mystic Yeti looks and the wardrobe, quick chat, presence, the Foundation videotron, the **Water Express** (`waterexpress.js`), and the on-chain glue (`onchain.js`). |
-| `src/game/rides/` | The six Mystic Games rides: caves, Ride Pass, runtime, and one folder per ride whose rules the server replays. |
+| `src/game/rides/` | The seven Mystic Games rides: caves, Ride Pass, runtime, and one folder per ride whose rules the server replays. |
+| `src/game/university/` | Lofi University: the campus, the crowd, ten halls, lessons, experiments and quizzes. |
 | `src/game/arcade/` | The Lofi Arcade: the hall, the 2D kit every cabinet shares, the games. |
 | `src/game/arenas/` | The Arena SDK, the Arena District, the Giant Claw, the community arenas. |
 | `src/game/judge.js`, `director.js` | The judges' guide and the director mode. |
@@ -414,7 +514,7 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 | `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `daily` (the Lucky Ride), `foundation` (the Foundation's mainnet gifts), `stats` (Lofiland's numbers on chain), `art`, `presence`. |
 | `workers/presence/` | Presence, quick chat and the rooms for racing and fishing together, as Cloudflare Durable Objects. |
 | `move/lofiglow/` | The Move package, its 53 tests, its NFT art and deployment notes. |
-| `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the park (`layout.mjs`, `habitat.mjs`), the Water Express's places and people (`desert.mjs`), the NFT mosaics (`mosaic.mjs`), the logo (`logo.html`). |
+| `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the park (`layout.mjs`, `habitat.mjs`), the Water Express's places and people (`desert.mjs`), the NFT mosaics (`mosaic.mjs`), Lofi University (`university.mjs`), the logo (`logo.html`), and the lesson checks (`check-*.mjs`). |
 
 ## Credits
 

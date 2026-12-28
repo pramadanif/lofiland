@@ -5,7 +5,7 @@
 //   Den    the park. Every game reports where its Lofi is about once a
 //          second and hears where the others are, over one WebSocket (or as
 //          plain POSTs, exactly what src/app/api/presence speaks).
-//   Party  one room of a ride: up to six yetis racing or fishing together
+//   Party  one room of a ride: up to six yetis racing, fishing or coding together
 //          (src/game/rides/party.js). It passes each one's position on to
 //          the others and starts a race for everyone at the same moment.
 //          Nothing here touches a score: every run is replayed from its own
@@ -15,7 +15,7 @@
 
 const STALE_MS = 6000;
 const MAX = 60; // players sent back, nearest first
-const ROOMS = { 'yeti-kart': { max: 6, race: true }, 'walrus-fishing': { max: 4, race: false } };
+const ROOMS = { 'yeti-kart': { max: 6, race: true }, 'walrus-fishing': { max: 4, race: false }, 'coding-cave': { max: 6, race: true } };
 const WAIT_MS = 10_000; // from the first yeti ready to the race leaving without the others
 const LEAD_MS = 1500; // from "everyone's ready" to the countdown
 const PER_SECOND = 30; // messages one socket may send

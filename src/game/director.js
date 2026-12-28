@@ -69,7 +69,7 @@ export function createDirector({ camera, fun, THREE, scene }) {
 
   if (DIRECTOR) {
     addEventListener('keydown', (e) => {
-      if (e.repeat || fun.rideRuntime?.active) return;
+      if (e.repeat || fun.rideRuntime?.active || fun.university?.active) return;
       if (e.code === 'KeyH') { document.body.classList.toggle('director'); e.stopImmediatePropagation(); }
       if (e.code === 'KeyB') {
         e.stopImmediatePropagation();

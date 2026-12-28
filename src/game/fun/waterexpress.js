@@ -1,6 +1,6 @@
 // The Water Express: a train from Lofiland to where the gifts become water.
 //
-// A steam engine and a coach wait at a platform east of Lofi's cave. Board it
+// A steam engine and a coach wait at a platform east of the Coding Cave. Board it
 // and it pulls out north, over the level crossing on the loop walk (its lights
 // flash) and into a tunnel in the ice cliff, and comes out in the Thar desert
 // at Umerkot, Sindh: mud-brick houses, the Lofi × Tayaba solar water facility
@@ -78,7 +78,7 @@ export function createWaterExpress(ctx, fun) {
   };
   const glbs = Promise.all(['locomotive.glb', 'carriage.glb', 'railroad-straight.glb', 'crossing.glb'].map(load)); // the Quaternius train in its own colours
 
-  // ------------------------------------------------ in the park (the bay east of Lofi's cave)
+  // ------------------------------------------------ in the park (the bay east of the Coding Cave)
   const park = new THREE.Group();
   scene.add(park);
   const RZ = R.z, LEN = 4 * S; // a rail piece runs 4 kit units (its mesh spans z 0..4)
@@ -101,7 +101,7 @@ export function createWaterExpress(ctx, fun) {
     coach.position.set(parked.coach, 0.14, RZ);
     train.add(engine, coach);
     // the rails, from the buffer stop west into the tunnel
-    for (let x = R.x1; x > R.x0 - LEN; x -= LEN) {
+    for (let x = R.x1; x > R.tunnelX - 0.5; x -= LEN) { // (no further: the Coding Cave's tunnel is behind that wall)
       const r = rail.clone(true);
       r.scale.setScalar(S);
       r.rotation.y = -Math.PI / 2;

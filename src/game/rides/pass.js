@@ -3,6 +3,7 @@
 // ride's page, and "Take me there" walks Lofi (with a quick fade) to the
 // front of its cave in the hill wall.
 import { RIDES, ICON_PAL } from './registry.js';
+import D from '../../sui/deployment.json';
 
 const W = 320, H = 200; // a card's scene, in pixels before it's scaled up
 const rect = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -79,6 +80,16 @@ const SCENES = {
     const sw = Math.sin(t * 6) > 0 ? -0.6 : 0.3; yeti(g, 200, 128, 2);
     g.save(); g.translate(228, 136); g.rotate(sw); rect(g, '#7a4a22', -2, -26, 4, 28); rect(g, '#a8b4c8', -12, -30, 24, 6); g.restore();
   },
+  'coding-cave'(g, t) {
+    sky(g, '#0d1b3e', '#1b3a78');
+    for (let i = 0; i < 12; i++) rect(g, i % 2 ? '#24407c' : '#1f386f', i * 28 - 6, 0, 26, 26 + (i * 13) % 22);
+    rect(g, '#141c33', 96, 40, 150, 92); rect(g, '#0c1530', 102, 46, 138, 80);
+    const inks = ['#ff8ac6', '#7fe8ff', '#ffd98a', '#8fb8ff'];
+    for (let i = 0; i < 8; i++) { const n = Math.max(0, Math.min(1, ((t * 1.5) % 10) - i)); rect(g, inks[i % 4], 110 + (i % 3) * 8, 53 + i * 9, (34 + (i * 37) % 60) * n, 4); }
+    rect(g, '#b9824c', 60, 158, 220, 10); rect(g, '#6a4422', 70, 168, 8, 32); rect(g, '#6a4422', 262, 168, 8, 32); rect(g, '#141c33', 160, 132, 20, 26);
+    yeti(g, 70, 118 + (Math.sin(t * 9) > 0 ? 1 : 0), 2);
+    for (let i = 0; i < 9; i++) rect(g, inks[(i + Math.floor(t * 6)) % 4], 112 + i * 9, 152, 6, 4);
+  },
   'jeet-escape'(g, t) {
     sky(g, '#5a2f98', '#c86ad8');
     rect(g, '#2e1a5a', 200, 30, 90, 150); for (let i = 0; i < 5; i++) rect(g, '#ffd84a', 212 + i * 15, 48, 8, 12);
@@ -143,7 +154,7 @@ export function createRidePass(ctx, fun) {
           <p class="rp-tag">${r.tagline}</p>
           <p>${r.desc}</p>
           <div class="rp-tags">${r.tags.map((t) => `<span>${t}</span>`).join('')}</div>
-          <p class="rp-status ${r.open ? 'on' : ''}">${r.open ? 'Open now: scores go to its board on Sui.' : 'Opening soon. Its cave is already in the hill wall: go and see it.'}</p>
+          <p class="rp-status ${r.open ? 'on' : ''}">${r.open ? D.arenas[r.id] === undefined ? 'Open now. Its board on Sui comes next.' : 'Open now: scores go to its board on Sui.' : 'Opening soon. Its cave is already in the hill wall: go and see it.'}</p>
         </div>
         <div class="rp-actions"><button type="button" class="rp-play big" data-go="${r.id}">${r.open ? '▶ Play' : '➜ Take me to the cave'}</button></div>
       </div>`;

@@ -414,9 +414,12 @@ export async function startGame() {
       attribute vec4 aSwing;
       #define RIG_SWING aSwing.xyz
       #define RIG_SIDE vec2(aSwing.w)
+      #define RIG_SIT 0.0
     #else
       uniform vec3 uSwing;
       uniform vec2 uSide;
+      uniform float uSit;
+      #define RIG_SIT uSit
       #define RIG_SWING uSwing
       #define RIG_SIDE uSide
     #endif
@@ -435,12 +438,12 @@ export async function startGame() {
     float rigAngle(out float py) {
       vec3 sw = RIG_SWING;
       py = 0.0;
-      if (aRig.x > 0.5 && aRig.x < 2.5) { py = 16.0 * uRigRes; return (aRig.x < 1.5 ? sw.x : -sw.x) * aRig.y; }
+      if (aRig.x > 0.5 && aRig.x < 2.5) { py = 16.0 * uRigRes; return ((aRig.x < 1.5 ? sw.x : -sw.x) - RIG_SIT) * aRig.y; }
       if (aRig.x > 2.5) { py = 41.0 * uRigRes; return ((aRig.x < 3.5 ? -sw.y : sw.y) + sw.z) * aRig.y; }
       return 0.0;
     }`;
   const rigShader = (sh, uniforms) => {
-    Object.assign(sh.uniforms, { uSide: { value: new THREE.Vector2() } }, uniforms);
+    Object.assign(sh.uniforms, { uSide: { value: new THREE.Vector2() }, uSit: { value: 0 } }, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + RIG_COMMON)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{ vec2 pv; float py; objectNormal = rigRot(rigRotZ(objectNormal, rigSide(pv)), rigAngle(py)); }')
@@ -465,11 +468,11 @@ export async function startGame() {
 
   // give another Lofi (a mesh of lofi.glb or lofi_far.glb, with a material of its own) the same arms and legs, driven by
   // its own swing and side uniforms: the other players in the park (src/game/fun/presence.js)
-  const rigLofi = (mesh, swing, side) => {
+  const rigLofi = (mesh, swing, side, sit = { value: 0 }, key = 'other') => { // sit: both legs forward, radians
     mesh.updateWorldMatrix(true, false);
     const S = resOf(mesh);
     addRig(mesh.geometry, S);
-    rigMaterial(mesh.material, { uSwing: swing, uSide: side, uRigRes: { value: S } }, 'other');
+    rigMaterial(mesh.material, { uSwing: swing, uSide: side, uRigRes: { value: S }, uSit: sit }, key);
   };
 
   const lofi = new THREE.Group();
@@ -854,7 +857,6 @@ export async function startGame() {
   const chimney = world.props.find((p) => p.model === 'gb_chimney');
   const SMOKE_SOURCES = [
     ...(chimney ? [[chimney.pos[0], chimney.pos[1] + 0.15 * chimney.scale, chimney.pos[2]]] : []),
-    [anchors.cave[0], 3.2, anchors.cave[2] + 4.6],
     ...world.cabins.map((c) => c.chimney),
   ];
   const puffs = [];
@@ -1028,7 +1030,7 @@ export async function startGame() {
       } },
     ];
     // the ticker is rendered once into a long strip of crisp pixels, then slid
-    const TICKER = '   *  WELCOME TO LOFILAND  *  RIDE THE SIX CAVE RIDES  -  LIGHT THE WELL OF LIGHT  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
+    const TICKER = '   *  WELCOME TO LOFILAND  *  RIDE THE SEVEN CAVE RIDES  -  LIGHT THE WELL OF LIGHT  *  BUILT ON SUI  *  SIGN IN WITH GOOGLE, NO GAS';
     const tickerStrip = (() => {
       const tc = document.createElement('canvas');
       const tg = tc.getContext('2d');
@@ -2112,7 +2114,7 @@ export async function startGame() {
       } else p.z = cliffZ + 0.5;
     }
     // a ride cave's tunnel runs out of the valley into the hill wall (src/game/rides/caves.js)
-    for (const c of world.caves || []) {
+    for (const c of [...(world.caves || []), world.university]) {
       const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), dx = p.x - c.pos[0], dz = p.z - c.pos[1];
       const xl = dx * cs - dz * sn, zl = dx * sn + dz * cs, { half, depth } = c.tunnel;
       if (Math.abs(xl) < half - 0.3 && zl < 2.5 && zl > -depth - 1) {
@@ -2237,10 +2239,10 @@ export async function startGame() {
     }
   }
 
-  // warm glows: the tree star, the cave fire, and a soft fill on Lofi
+  // warm glows: the tree star, the Coding Cave's portal, and a soft fill on Lofi
   const starLight = new THREE.PointLight(0xffd27a, 4, 9, 1.6);
   starLight.position.fromArray(anchors.tree);
-  const fire = new THREE.PointLight(0xff8a3a, 30, 12, 1.4);
+  const fire = new THREE.PointLight(0x7fd0ff, 16, 11, 1.5);
   fire.position.fromArray(anchors.cave);
   const treeGlow = new THREE.PointLight(0xffb870, 2, 6, 1.5);
   treeGlow.position.set(anchors.tree[0], 1.2, anchors.tree[2] + 2.4);
@@ -2846,7 +2848,7 @@ export async function startGame() {
     const dt = Math.min(0.05, Math.max(0, t - (lastT ?? t)));
     lastT = t;
     // seated at a Lofi Arcade cabinet its screen fills the view: the Den waits, saving the battery
-    if (fun.arcade?.open || fun.rideRuntime?.active) { fun.presence?.update(t, dt); return; } // (a ride draws its own world)
+    if (fun.arcade?.open || fun.rideRuntime?.active || fun.university?.active) { fun.presence?.update(t, dt); return; } // (a ride draws its own world)
     // keep the sun's shadow box centred on what the camera is looking at
     const focus = fun.camFocus || (!started ? START_SHOT.focus : view === 'fpp' || fun.camHold ? player.pos : controls.target); // a minigame camera follows Lofi's spot; the director tour, its shot; the title holds still so its shadows don't jump
     aimSun(focus.x, focus.z);
@@ -2865,7 +2867,7 @@ export async function startGame() {
     hud.update(t, dt);
     fun.update(t, dt);
 
-    fire.intensity = 26 + Math.sin(t * 13) * 3 + Math.sin(t * 7.3) * 4;
+    fire.intensity = 16 + Math.sin(t * 1.9) * 2;
 
     snowUniforms.uT.value = t;
     snowUniforms.uCam.value.copy(camera.position);
@@ -2911,13 +2913,14 @@ export async function startGame() {
     how: ['HOW TO PLAY', false, `<div class="how">
       <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot.</div>
       <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
-      <div><h5>3 · Ride the six cave rides</h5>Six caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
-      <div><h5>4 · The Arena District</h5>Past the stage: the <b>Lofi Arcade</b> (sit at a cabinet with <kbd>E</kbd>), the <b>Giant Claw</b>, community arenas and the <b>Lofi Big Top</b> with all of Lofi's world inside.</div>
-      <div><h5>5 · Ride the Water Express</h5>The steam train in the north bay runs through the cliff to the wells Lofi Foundation builds: Umerkot's H2O Wheels and the Lofi × Tayaba solar facility from the Foundation's own photos, then the village wells. Board with <kbd>E</kbd> on the platform.</div>
-      <div><h5>6 · The park</h5>Ride the Devil's Drop coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>. Today's <b>Lucky Ride</b> (picked on chain by Sui's random beacon) pays double ❄.</div>
-      <div><h5>7 · Snowflakes ❄</h5>Earn them in every game and on the paths. Spend them on hats at the <b>Gift Shop</b>; open the daily gift by its door.</div>
-      <div><h5>8 · Your Mystic Yeti</h5>Hold a <b>Mystic Yeti</b> (in your wallet or a kiosk) and Lofi becomes it: open the <b>Mystic Wardrobe</b> with <kbd>Y</kbd> to pick which one, or try a demo wallet from the judges' guide.</div>
-      <div class="wide"><h5>9 · Keep it on Sui (optional)</h5>Open the Sui panel and <b>play as a guest</b> (one click, no wallet), or connect any Sui wallet; Slush signs in with Google. <b>Gas is on us.</b> Post your scores (every run is replayed before it's signed; boards show .sui names), collect soulbound keepsakes, open your own Cave Tycoon mine and give to Lofi Foundation (the one thing on mainnet: real SUI, straight to the Foundation, priced in dollars by DeepBook). $LOFI holders get a gold aura and the Golden Flurry Beanie. The videotron beside the Well of Light shows what Lofi Foundation has received on Sui, live.</div>
+      <div><h5>3 · Ride the seven cave rides</h5>Seven caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon, Jeet Escape and the Coding Cave. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
+      <div><h5>4 · Study at Lofi University</h5>Through the stone gate between the Ice Rink and the Reindeer Stable: ten departments with lessons, experiments you control and a quiz each. Ten seals and you graduate. <kbd>M</kbd> lists the departments, <kbd>G</kbd> puts on your gown.</div>
+      <div><h5>5 · The Arena District</h5>Past the stage: the <b>Lofi Arcade</b> (sit at a cabinet with <kbd>E</kbd>), the <b>Giant Claw</b>, community arenas and the <b>Lofi Big Top</b> with all of Lofi's world inside.</div>
+      <div><h5>6 · Ride the Water Express</h5>The steam train in the north bay runs through the cliff to the wells Lofi Foundation builds: Umerkot's H2O Wheels and the Lofi × Tayaba solar facility from the Foundation's own photos, then the village wells. Board with <kbd>E</kbd> on the platform.</div>
+      <div><h5>7 · The park</h5>Ride the Devil's Drop coaster and the Glow Wheel, play the minigames, catch the <b>Flurry Parade</b> and the fireworks, and hunt the twelve <b>Glow Drops</b>. Today's <b>Lucky Ride</b> (picked on chain by Sui's random beacon) pays double ❄.</div>
+      <div><h5>8 · Snowflakes ❄</h5>Earn them in every game and on the paths. Spend them on hats at the <b>Gift Shop</b>; open the daily gift by its door.</div>
+      <div><h5>9 · Your Mystic Yeti</h5>Hold a <b>Mystic Yeti</b> (in your wallet or a kiosk) and Lofi becomes it: open the <b>Mystic Wardrobe</b> with <kbd>Y</kbd> to pick which one, or try a demo wallet from the judges' guide.</div>
+      <div class="wide"><h5>10 · Keep it on Sui (optional)</h5>Open the Sui panel and <b>play as a guest</b> (one click, no wallet), or connect any Sui wallet; Slush signs in with Google. <b>Gas is on us.</b> Post your scores (every run is replayed before it's signed; boards show .sui names), collect soulbound keepsakes, open your own Cave Tycoon mine and give to Lofi Foundation (the one thing on mainnet: real SUI, straight to the Foundation, priced in dollars by DeepBook). $LOFI holders get a gold aura and the Golden Flurry Beanie. The videotron beside the Well of Light shows what Lofi Foundation has received on Sui, live.</div>
       <div class="wide keys"><kbd>W A S D</kbd> walk · <kbd>SHIFT</kbd> run · <kbd>SPACE</kbd> jump · <kbd>E</kbd> use · <kbd>V</kbd> first / third person · <kbd>G</kbd> Ride Pass · <kbd>TAB</kbd> Lofiland Pass · <kbd>Y</kbd> Mystic Wardrobe · <kbd>T</kbd> quick chat and invite a friend · <kbd>K</kbd> share · <kbd>ESC</kbd> leave a ride or a game. On a phone: the joystick and buttons.</div>
     </div>`],
     credits: ['CREDITS', false, `Made for <b>CLAY Hackathon III</b> on Sui. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made entry.<br />

@@ -1,7 +1,7 @@
 // The judges' guide (?judge): the game opens straight into the Den, no
 // prologue and no menu, with a card of one-click stops that show what
-// Lofiland is in a few minutes: the fly-over tour, a ride, scores on Sui,
-// Lofi Foundation's live gifts, the Water Express to its wells, the Big Top
+// Lofiland is in a few minutes: the fly-over tour, a ride, Lofi University,
+// scores on Sui, Lofi Foundation's live gifts, the Water Express to its wells, the Big Top
 // and the Mystic Yeti look. Nothing here needs
 // a wallet. The card folds away to a small tab and comes back from it.
 
@@ -15,7 +15,8 @@ export function createJudge({ ctx, fun, director, deployment }) {
   // one line each (the longer word is the button's tooltip), so the card stays small beside the HUD
   const STOPS = [
     ['tour', '🎥', 'Fly over Lofiland', 'A 2-minute camera tour of the whole park. Esc stops it.', 'Watch'],
-    ['caves', '🏔️', 'Six cave rides', 'Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon and Jeet Escape: pick one in the Ride Pass. Each run is replayed on our server before its score can go on chain; Esc leaves a ride.', 'Pick'],
+    ['caves', '🏔️', 'Seven cave rides', 'Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon, Jeet Escape and the Coding Cave: pick one in the Ride Pass. Each run is replayed on our server before its score can go on chain; Esc leaves a ride.', 'Pick'],
+    ['uni', '🎓', 'Lofi University', 'A campus after Oxford with ten departments: lessons, an experiment you control, and a quiz for each. Esc brings you back to the park.', 'Enter'],
     ['train', '🚂', 'Water Express', 'A steam train through the cliff to the wells Lofi Foundation builds, from its own photos. About 2 minutes.', 'Board'],
     ['well', '💧', 'Foundation, live', 'The videotron by the Well of Light reads every gift to the Foundation on mainnet. In-game gifts are real SUI on mainnet.', 'Go'],
     ['bigtop', '🎪', 'Lofi Big Top', 'All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi.', 'Go'],
@@ -83,7 +84,11 @@ export function createJudge({ ctx, fun, director, deployment }) {
     },
     caves() {
       fold(true);
-      fun.rides?.toggle(true); // the Ride Pass: all six cave rides, each with a Play button
+      fun.rides?.toggle(true); // the Ride Pass: all seven cave rides, each with a Play button
+    },
+    uni() {
+      fold(true);
+      fun.university?.enter(); // straight through the gate, onto the campus
     },
     yeti() {
       fold(true);
