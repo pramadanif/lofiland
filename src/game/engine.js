@@ -20,6 +20,7 @@ import { setupTouch } from './touch.js';
 import { createDirector } from './director.js';
 import { createJudge } from './judge.js';
 import { dressFigure, lookOf } from './fun/look.js';
+import { tidy } from './tidy.js';
 import DEPLOYMENT from '../sui/deployment.json';
 
 export async function startGame() {
@@ -2711,6 +2712,9 @@ export async function startGame() {
     wellPulse: () => wellBeacon.pulse(),
     music: { parade: setParadeMusic, tour: setTourMusic, arena: setArenaMusic, get on() { return musicOn; } },
     draw: () => ctxDraw(), // a frame with the resolution kept in step with the machine
+    // build the shaders of something about to appear, off to the side, so its first frame doesn't wait for them. They
+    // depend on what is drawn into, so the composer's target is in place meanwhile.
+    warm: (what, cam = camera, into = scene) => { tidy(what); const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.renderTarget1); let done; try { done = renderer.compileAsync(what, cam, into); } catch (e) { done = Promise.resolve(e); } finally { renderer.setRenderTarget(was); } return done.catch(() => {}); },
   });
 
   setupTouch(); // a joystick and buttons on phones and tablets
@@ -2957,5 +2961,6 @@ export async function startGame() {
     player.pos.copy(START_SHOT.lofi);
     setTimeout(() => { startEl.classList.remove('hidden'); bubbleEl.classList.remove('hidden'); }, 500);
   }
+  tidy(scene);
   document.body.dataset.ready = '1';
 }

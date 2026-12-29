@@ -13,11 +13,21 @@ export function ringOf(scene, parts, { bays = BAYS, gates = [0, BAYS / 2], shado
   const step = (Math.PI * 2) / bays, R = 5.4 / 2 / Math.tan(step / 2) - 1.8, at = [];
   for (let i = 0; i < bays; i++) if (!gates.some((g) => Math.min((i - g + bays) % bays, (g - i + bays) % bays) < 2)) at.push(i * step);
   const mats = { solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), lit: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.1, 1.05, 1.0) }) };
-  const each = (src, f) => { src.updateMatrixWorld(true); src.traverse((o) => { if (o.isMesh) f(o); }); };
-  for (const n of ['Bay', 'BayLit']) each(parts[n], (o) => { const im = new THREE.InstancedMesh(o.geometry, n === 'Bay' ? mats.solid : mats.lit, at.length); at.forEach((a, i) => { _m.makeRotationY(a).multiply(new THREE.Matrix4().makeTranslation(-2.7, 0, R)).multiply(o.matrixWorld); im.setMatrixAt(i, _m); }); im.castShadow = shadow && n === 'Bay'; im.receiveShadow = n === 'Bay'; im.computeBoundingSphere(); scene.add(im); });
+  const own = { solid: mats.solid.clone(), lit: mats.lit.clone() }; // the gates' own: never one material for instanced and plain meshes (../tidy.js)
+  const rings = [], each = (src, f) => { src.updateMatrixWorld(true); src.traverse((o) => { if (o.isMesh) f(o); }); };
+  for (const n of ['Bay', 'BayLit']) each(parts[n], (o) => { const im = new THREE.InstancedMesh(o.geometry, n === 'Bay' ? mats.solid : mats.lit, at.length); const own = at.map((a) => new THREE.Matrix4().makeRotationY(a).multiply(_m.makeTranslation(-2.7, 0, R)).multiply(o.matrixWorld)); own.forEach((m, i) => im.setMatrixAt(i, m)); rings.push({ im, own }); im.castShadow = shadow && n === 'Bay'; im.receiveShadow = n === 'Bay'; im.computeBoundingSphere(); scene.add(im); });
   const Rp = (R + 1.8) / Math.cos(step / 2) * Math.cos(step * 1.5) - 1.8;
-  for (const g of gates) { const G = new THREE.Group(); G.rotation.y = g * step; for (const n of ['Portal', 'PortalLit']) { const m = parts[n].clone(true); m.position.set(-8.1, 0, Rp); m.traverse((o) => { if (o.isMesh) { o.material = n === 'Portal' ? mats.solid : mats.lit; o.castShadow = shadow; o.receiveShadow = n === 'Portal'; } }); G.add(m); } scene.add(G); }
-  return { R, Rp, mats };
+  for (const g of gates) { const G = new THREE.Group(); G.rotation.y = g * step; for (const n of ['Portal', 'PortalLit']) { const m = parts[n].clone(true); m.position.set(-8.1, 0, Rp); m.traverse((o) => { if (o.isMesh) { o.material = n === 'Portal' ? own.solid : own.lit; o.castShadow = shadow; o.receiveShadow = n === 'Portal'; } }); G.add(m); } scene.add(G); }
+  // the wall is the heaviest thing in the park: draw only the bays in the picture, and from outside, from below its
+  // rim, not the far half that the near half hides
+  let drawn = -1; const frustum = new THREE.Frustum(), ball = new THREE.Sphere(), eye = new THREE.Vector3(), inv = new THREE.Matrix4();
+  const cull = (cam, host = scene) => {
+    frustum.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); inv.copy(host.matrixWorld).invert(); eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);
+    const far = Math.hypot(eye.x, eye.z) > R * 2 && eye.y < 14, on = []; let key = 0;
+    at.forEach((a, i) => { const s = Math.sin(a), c = Math.cos(a); if (far && eye.x * s + eye.z * c < R * 0.5) return; ball.center.set(s * R, 9, c * R); ball.radius = 14; if (!frustum.intersectsSphere(ball.applyMatrix4(host.matrixWorld))) return; on.push(i); key += 2 ** i; });
+    if (key === drawn) return; drawn = key; for (const { im, own } of rings) { on.forEach((i, n) => im.setMatrixAt(n, own[i])); im.count = on.length; im.visible = on.length > 0; im.instanceMatrix.needsUpdate = true; }
+  };
+  return { R, Rp, mats, cull };
 }
 export const nameplate = (title, sub, w = 1024, h = 256) => { // letters for the plate over a gate (12.6 x 3 m on the big one)
   const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -57,7 +67,7 @@ const clansFloor = () => {
 
 export function buildArena(scene, parts) {
   const coarse = matchMedia('(pointer: coarse)').matches;
-  ringOf(scene, parts);
+  const ring = ringOf(scene, parts);
   scene.fog = new THREE.Fog(0x3f58ac, 80, 300);
   const hemi = new THREE.HemisphereLight(0xc4d6ff, 0x7f96e0, 1.25); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d6, 1.95); sun.position.set(-12, 30, 16); sun.castShadow = true; sun.shadow.mapSize.setScalar(coarse ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 4, far: 70 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
@@ -118,6 +128,6 @@ export function buildArena(scene, parts) {
 
   let joy = 0.15, base = 0.15;
   return { sun, show, dim(v) { sun.intensity = 1.95 * (1 - 0.62 * v); hemi.intensity = 1.25 * (1 - 0.5 * v); }, cheer(v = 1) { cheer(v); joy = Math.max(joy, v); }, set mood(v) { base = v; }, seats: seats.length,
-    update(t, dt, cam) { cu.uT.value = t; cu.uJoy.value = joy; joy += (base - joy) * Math.min(1, dt * 0.55); sky.material.uniforms.uT.value = t; sky.position.copy(cam.position); snow.material.uniforms.uT.value = t;
+    update(t, dt, cam) { ring.cull(cam); cu.uT.value = t; cu.uJoy.value = joy; joy += (base - joy) * Math.min(1, dt * 0.55); sky.material.uniforms.uT.value = t; sky.position.copy(cam.position); snow.material.uniforms.uT.value = t;
       let i = 0; fires.forEach(([x, y, z, s], k) => { for (let q = 0; q < 9; q++) { const u = (t * (0.6 + rnd(q + k) * 0.3) + rnd(q * 3 + k)) % 1, w = (0.5 - u * 0.42) * Math.min(1, u * 5) * Math.min(1, (1 - u) * 6) * s; fire.setMatrixAt(i++, _m.compose(_p.set(x + Math.sin(q * 2.1 + t * 3) * 0.24 * s * (1 - u), y + u * 1.5 * s, z + Math.cos(q * 1.7 + t * 2.6) * 0.24 * s * (1 - u)), _q.identity(), _s.set(w, w, w))); } }); fire.instanceMatrix.needsUpdate = true; } };
 }
