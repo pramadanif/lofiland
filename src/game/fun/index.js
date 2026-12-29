@@ -23,6 +23,7 @@ import { createFriends } from './friends.js';
 import { createPresence } from './presence.js';
 import { createLook } from './look.js';
 import { createQuickChat } from './quickchat.js';
+import { createMap } from './map.js';
 import { createWardrobe } from './wardrobe.js';
 import { createLucky } from '../rides/lucky.js';
 import { createWaterExpress } from './waterexpress.js';
@@ -54,6 +55,7 @@ export function createFun(ctx) {
   const chatter = createChatter(ctx, fun);
   fun.guide = createGuide(ctx, fun);
   fun.district = createDistrict(ctx, fun.games);
+  fun.map = createMap(ctx, fun); // M: the park map, and the map boards by the plaza and the videotron
   fun.look = createLook(ctx); // a Mystic Yeti holder's Lofi wears their yeti (set by onchain)
   // Sui is an extra, never a requirement: if the wallet kit can't start, the Den plays on
   try { fun.onchain = createOnchain(ctx, fun); } catch (e) { console.warn('Sui layer off:', e); }
@@ -126,6 +128,7 @@ export function createFun(ctx) {
     fun.waterExpress.update(t, dt);
     fun.chat.update();
     fun.foundation.update(t, dt);
+    fun.map.update(t);
     fun.guide.update(t, playing);
     ctx.guideAt(fun.guide.target);
   };

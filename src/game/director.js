@@ -23,11 +23,11 @@ const SHOTS = [
   [[13, 4.5, 8], [15, 5.5, 22], [27.5, 6.5, 15.5], [27.5, 6.5, 15.5], 6], // Walrus Fishing's cave
   [[18, 4.5, 28], [19, 5.5, 41], [31.5, 6.5, 34.5], [31.5, 6.5, 34.5], 6], // SUI Surfers' cave
   [[-13, 4.5, -20], [-15, 5.5, 8], [-27.5, 6.5, -15], [-27.5, 6.5, 11.5], 7], // the west wall: Mystic Dungeon to Cave Tycoon
+  [[-12, 4.5, 15], [-15, 5.5, 25], [-28, 6, 25.5], [-28, 6, 25.5], 6], // Yeti Kart's cave, by Campfire Hill
   [[0, 5, 60], [0, 9, 82], [0, 4, 100], [0, 6, 100], 8], // through the district gate to the Big Top
   { orbit: [0, 6, 100], r: 34, y: 13, a0: -0.5, a1: 1.1, s: 9 }, // round the Big Top
   [[-14.5, 3.5, 68], [14.5, 4, 68], [-14.5, 2.5, 80], [14.5, 3, 81.5], 8], // into the arcade's open front, across to the Giant Claw
   [[20, 6, 74], [20, 7, 110], [33, 2, 82], [33, 2, 104], 7], // the Arena District's community plots
-  [[0, 5, 112], [0, 6, 121], [0, 6.5, 131.5], [0, 6.5, 131.5], 6], // Yeti Kart's cave behind the Big Top
   [[0, 12, 92], [0, 46, -6], [0, 0, 70], [0, 2, 50], 9], // pull up and away over everything, ending on the whole park
 ];
 // the Den's haze is tuned for walking; far tour shots wash out in it, so the tour thins it

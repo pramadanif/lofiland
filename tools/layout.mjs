@@ -151,7 +151,7 @@ const sideCave = (id, side, z) => ({ id, pos: [side * (27.5 + 4 * smooth01((z - 
 export const CAVES = [
   sideCave('walrus-fishing', 1, 15.5),
   sideCave('sui-surfers', 1, 34.5),
-  { id: 'yeti-kart', pos: [0, VALLEY_END], yaw: Math.PI }, // the far end of the Arena District, behind the Big Top
+  sideCave('yeti-kart', -1, 25.5), // by Campfire Hill, just off Main Street (it used to hide behind the Big Top)
   sideCave('mystic-dungeon', -1, -15),
   sideCave('cave-tycoon', -1, 11.5),
   { id: 'coding-cave', pos: [CAVE.x, CLIFF_Z], yaw: 0, cliff: true }, // in the ice mountain at the head of the park, under LOFI
@@ -338,6 +338,7 @@ GIFTS.forEach((m, i) => {
 // open snow lawn with a decorated tree and presents in each quarter
 for (let k = 0; k < 12; k++) {
   if (k === 8 || k === 9) continue; // the well plaza has its own lanterns
+  if (k === 2) continue; // the map board stands behind this one (MAPS)
   const a = ((15 + k * 30) * Math.PI) / 180, r = R - RING.w - 0.5;
   place('tv:street_lamp', Math.cos(a) * r, Math.sin(a) * r, { rot: -a - Math.PI / 2, scale: 0.8 });
 }
@@ -749,6 +750,14 @@ export const SIGNS = [
   sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
   // (the Devil's Drop's name is on its own gate over the station path: src/game/engine.js)
   sign('Lofiland', 0, 26.5, { rot: Math.PI, w: 3.4, y: 2.35, post: false }),
+];
+
+// ---------------------------------------------------------------- map boards
+// "you are here" boards with the whole park on them (src/game/fun/map.js): on the lawn right of where you start, and on
+// the well's ring walk between the videotron and the way to the Glow Wheel. rot turns a +z-facing board.
+export const MAPS = [
+  { id: 'start', pos: [3.9, 11.4], rot: facing(3.9, 11.4, 0, 18) },
+  { id: 'well', pos: [WELL[0] + 12.2, WELL[1] - 0.1], rot: facing(WELL[0] + 12.2, WELL[1] - 0.1, 3, 56) },
 ];
 
 // ---------------------------------------------------------------- bunting

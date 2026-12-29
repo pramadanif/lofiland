@@ -56,10 +56,13 @@ export function createGuide(ctx, fun) {
     return best;
   };
 
+  let visit = null; // a place picked on the park map: { name, stand }; it comes before the steps until Lofi gets there
   const guide = {
     target: null,
+    visit(place) { visit = place; },
+    get visiting() { return visit; },
     update(t, active) {
-      const busy = !active || fun.games.active || fun.shop.open || fun.pass?.open || fun.arcade?.open || fun.rides?.open || fun.rideRuntime?.active || fun.university?.active;
+      const busy = !active || fun.games.active || fun.shop.open || fun.pass?.open || fun.arcade?.open || fun.rides?.open || fun.map?.open || fun.rideRuntime?.active || fun.university?.active;
       // advance through any steps already done
       while (step < STEPS.length && STEPS[step].done()) {
         step++;
@@ -67,8 +70,13 @@ export function createGuide(ctx, fun) {
         fun.economy.save();
         if (active) goldChime();
       }
-      const cur = STEPS[step] || { ...FREE, where: nearestDrop };
-      if (active && said !== step) {
+      if (visit && Math.hypot(visit.stand[0] - player.pos.x, visit.stand[1] - player.pos.z) < 3) {
+        ctx.toast(visit.name.toUpperCase(), `You're here! ${visit.text}`, 4.5);
+        goldChime();
+        visit = null;
+      }
+      const cur = visit ? { title: visit.name, where: () => visit.stand } : STEPS[step] || { ...FREE, where: nearestDrop };
+      if (active && !visit && said !== step) {
         said = step;
         setTimeout(() => ctx.toast('LOFI', cur.say, 6), step === 0 ? 1200 : 900);
       }
@@ -80,7 +88,7 @@ export function createGuide(ctx, fun) {
       if (busy || !where) return;
 
       const [tx, tz] = where, dist = Math.hypot(tx - player.pos.x, tz - player.pos.z);
-      bar.querySelector('.step').textContent = step < STEPS.length ? `STEP ${step + 1}/${STEPS.length}` : 'FREE PLAY';
+      bar.querySelector('.step').textContent = visit ? 'MAP' : step < STEPS.length ? `STEP ${step + 1}/${STEPS.length}` : 'FREE PLAY';
       bar.querySelector('.title').textContent = cur.title;
       bar.querySelector('.count').textContent = cur.count?.() ?? '';
       bar.querySelector('.dist').textContent = dist > 3 ? `${Math.round(dist)} m` : 'here!';

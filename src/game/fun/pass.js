@@ -165,7 +165,7 @@ export function createPass(ctx, fun) {
   };
 
   const toggle = (on = !open) => {
-    if (on && (fun.shop.open || fun.rides?.open || !ctx.isStarted())) return;
+    if (on && (fun.shop.open || fun.rides?.open || fun.map?.open || !ctx.isStarted())) return;
     if (on && fun.busy?.()) { ctx.toast('LOFILAND PASS', fun.busy(), 3); return; }
     open = on;
     fun.lock.move = on;

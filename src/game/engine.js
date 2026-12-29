@@ -13,6 +13,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createFun } from './fun/index.js';
+import { MAP, parkCanvas } from './fun/parkmap.js';
 import { playPrologue } from './prologue.js';
 import { createCinematic } from './cinematic.js';
 import { setupTouch } from './touch.js';
@@ -2117,7 +2118,7 @@ export async function startGame() {
     for (const c of [...(world.caves || []), world.university]) {
       const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), dx = p.x - c.pos[0], dz = p.z - c.pos[1];
       const xl = dx * cs - dz * sn, zl = dx * sn + dz * cs, { half, depth } = c.tunnel;
-      if (Math.abs(xl) < half - 0.3 && zl < 2.5 && zl > -depth - 1) {
+      if (Math.abs(xl) < half - 0.3 && zl < 3 && zl > -depth - 1) {
         const cx = Math.max(-(half - 0.6), Math.min(half - 0.6, xl)), cz = Math.max(-depth + 0.9, zl);
         p.x = c.pos[0] + cx * cs + cz * sn;
         p.z = c.pos[1] - cx * sn + cz * cs;
@@ -2502,97 +2503,8 @@ export async function startGame() {
     // ------------------------------------------------ minimap
     // the static map is drawn once at PX pixels per metre; each frame copies
     // the part round Lofi into the round frame and adds the live markers
-    const PX = 4.2, X0 = -46, Z0 = -30, W = 92, H = 164; // the whole valley, Arena District included
-    const base = document.createElement('canvas');
-    base.width = W * PX;
-    base.height = H * PX;
-    {
-      const g = base.getContext('2d');
-      const X = (x) => (x - X0) * PX, Z = (z) => (z - Z0) * PX;
-      // the hills all round, the valley floor, the ice mountain in the north
-      g.fillStyle = '#cfdcea';
-      g.fillRect(0, 0, base.width, base.height);
-      g.fillStyle = '#f2f7fc';
-      g.beginPath();
-      world.valley.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))));
-      g.fill();
-      g.fillStyle = '#a8bdd3';
-      g.fillRect(X(-12), 0, 24 * PX, Z(world.cliffZ));
-      g.fillStyle = '#6f87a3';
-      g.fillRect(X(world.cave.x - world.cave.width / 2), Z(world.cliffZ - world.cave.depth), world.cave.width * PX, world.cave.depth * PX);
-      const ZONE_FILL = { rink: '#c4ecff', pen: '#ead9bd', snowball: '#ffffff', candy: '#ffd6ec' };
-      for (const [k, [x0, z0, x1, z1]] of Object.entries(world.zones)) {
-        g.fillStyle = ZONE_FILL[k] || '#fff';
-        g.fillRect(X(x0), Z(z0), (x1 - x0) * PX, (z1 - z0) * PX);
-      }
-      // race track
-      const { center: [rcx, rcz], half, radius, width } = world.race;
-      g.strokeStyle = '#d7e3ef';
-      g.lineWidth = width * PX;
-      g.beginPath();
-      g.moveTo(X(rcx - half), Z(rcz - radius));
-      g.lineTo(X(rcx + half), Z(rcz - radius));
-      g.arc(X(rcx + half), Z(rcz), radius * PX, -Math.PI / 2, Math.PI / 2);
-      g.lineTo(X(rcx - half), Z(rcz + radius));
-      g.arc(X(rcx - half), Z(rcz), radius * PX, Math.PI / 2, Math.PI * 1.5);
-      g.stroke();
-      // paths
-      g.strokeStyle = g.fillStyle = '#dcc7a2';
-      g.lineCap = g.lineJoin = 'round';
-      for (const { pts, w } of world.paths) {
-        if (pts.length === 2 && pts[0][0] === pts[1][0] && pts[0][1] === pts[1][1]) {
-          g.beginPath(); g.arc(X(pts[0][0]), Z(pts[0][1]), w * PX, 0, Math.PI * 2); g.fill();
-          continue;
-        }
-        g.lineWidth = w * 2 * PX;
-        g.beginPath();
-        pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))));
-        g.stroke();
-      }
-      g.beginPath();
-      g.arc(X(0), Z(0), world.plaza.radius * PX, 0, Math.PI * 2);
-      g.fill();
-      // the coaster
-      g.strokeStyle = '#8a96a8';
-      g.lineWidth = 2;
-      g.setLineDash([4, 3]);
-      g.beginPath();
-      world.coaster.forEach(([x, , z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))));
-      g.closePath();
-      g.stroke();
-      g.setLineDash([]);
-      // pines (only the ones on the valley floor)
-      const PINE = { snow_pine_large: 1, snow_pine_medium: 0.8, snow_pine_small: 0.55 };
-      for (const p of world.props) {
-        const r = PINE[p.model];
-        if (!r) continue;
-        g.fillStyle = '#5f9c7c';
-        g.beginPath(); g.arc(X(p.pos[0]), Z(p.pos[2]), r * p.scale * PX, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#7fb898';
-        g.beginPath(); g.arc(X(p.pos[0]) - 1, Z(p.pos[2]) - 1, r * p.scale * PX * 0.55, 0, Math.PI * 2); g.fill();
-      }
-      // cabins
-      for (const { pos: [x, z], rot, half: [hw, hd] } of world.cabins) {
-        g.save();
-        g.translate(X(x), Z(z));
-        g.rotate(-rot);
-        g.fillStyle = '#9a5f36';
-        g.fillRect(-hw * PX, -hd * PX, hw * 2 * PX, hd * 2 * PX);
-        g.fillStyle = '#fff';
-        g.fillRect(-hw * PX + 2, -hd * PX + 2, hw * 2 * PX - 4, hd * PX - 3);
-        g.restore();
-      }
-      // landmarks: the tree, the statue, the grandstand, the coaster station
-      const dot = (x, z, r, c) => { g.fillStyle = '#1b2336'; g.beginPath(); g.arc(X(x), Z(z), r + 2, 0, Math.PI * 2); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(X(x), Z(z), r, 0, Math.PI * 2); g.fill(); };
-      dot(anchors.tree[0], anchors.tree[2], 6, '#2aa860');
-      dot(world.santa.pos[0], world.santa.pos[1], 6, '#e0283a');
-      const gs = world.grandstand;
-      g.fillStyle = '#9a4ae0';
-      g.fillRect(X(gs.x0), Z(gs.z - gs.tiers * gs.step[1]), (gs.x1 - gs.x0) * PX, gs.tiers * gs.step[1] * PX);
-      const st = world.station;
-      g.fillStyle = '#e0a050';
-      g.fillRect(X(st.x0), Z(st.z), (st.x1 - st.x0) * PX, 2.4 * PX);
-    }
+    const PX = 4.2, { X0, Z0 } = MAP;
+    const base = parkCanvas(world, PX);
     const mapEl = $('minimap'), mg = mapEl.getContext('2d');
     const MS = mapEl.width, ZOOM = 1.35; // ~30 m across
     function drawMap(t) {
@@ -2911,7 +2823,7 @@ export async function startGame() {
       <div class="small">Lofi's well in Indonesia, built with <b>Komodo Water</b> (who added public bathrooms beside it), has passed its pump test and is getting its solar panels; next, a well in <b>Benin</b>. "A lot of talk about RWAs in 2026. Let's start talking about <b>RWI</b>, real world impact, in 2027." (@eyezenhour)</div>
       <div class="small">Figures from lofifoundation.com and @eyezenhour (Nov-Dec 2026). Playing is free on Sui testnet; a gift from inside the park is real SUI on Sui mainnet, sent from your own wallet to the Foundation's published address.</div>`],
     how: ['HOW TO PLAY', false, `<div class="how">
-      <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot.</div>
+      <div><h5>1 · Start at Santa Plaza</h5>Follow the <b>gold arrow</b>: the bar at the top shows your next step and how far it is, and the star on the minimap marks the spot. <kbd>M</kbd> (or a click on the minimap) opens the <b>park map</b>: pick any place and the arrow leads you there.</div>
       <div><h5>2 · Light the Well of Light</h5>The Well in the middle of Lofiland. Every light stands for clean water from <b>Lofi Foundation</b>, and every player's light moves the whole park to its next milestone.</div>
       <div><h5>3 · Ride the seven cave rides</h5>Seven caves in the hills: Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon, Jeet Escape and the Coding Cave. Walk into a portal, or <kbd>G</kbd> for the Ride Pass.</div>
       <div><h5>4 · Study at Lofi University</h5>Through the stone gate between the Ice Rink and the Reindeer Stable: ten departments with lessons, experiments you control and a quiz each. Ten seals and you graduate. <kbd>M</kbd> lists the departments, <kbd>G</kbd> puts on your gown.</div>
@@ -2921,7 +2833,7 @@ export async function startGame() {
       <div><h5>8 · Snowflakes ❄</h5>Earn them in every game and on the paths. Spend them on hats at the <b>Gift Shop</b>; open the daily gift by its door.</div>
       <div><h5>9 · Your Mystic Yeti</h5>Hold a <b>Mystic Yeti</b> (in your wallet or a kiosk) and Lofi becomes it: open the <b>Mystic Wardrobe</b> with <kbd>Y</kbd> to pick which one, or try a demo wallet from the judges' guide.</div>
       <div class="wide"><h5>10 · Keep it on Sui (optional)</h5>Open the Sui panel and <b>play as a guest</b> (one click, no wallet), or connect any Sui wallet that supports testnet; Slush signs in with Google. <b>Gas is on us.</b> Post your scores (every run is replayed before it's signed; boards show .sui names), collect soulbound keepsakes, open your own Cave Tycoon mine and give to Lofi Foundation (the one thing on mainnet: real SUI, straight to the Foundation, priced in dollars by DeepBook). $LOFI holders get a gold aura and the Golden Flurry Beanie. The videotron beside the Well of Light shows what Lofi Foundation has received on Sui, live.</div>
-      <div class="wide keys"><kbd>W A S D</kbd> walk · <kbd>SHIFT</kbd> run · <kbd>SPACE</kbd> jump · <kbd>E</kbd> use · <kbd>V</kbd> first / third person · <kbd>G</kbd> Ride Pass · <kbd>TAB</kbd> Lofiland Pass · <kbd>Y</kbd> Mystic Wardrobe · <kbd>T</kbd> quick chat and invite a friend · <kbd>K</kbd> share · <kbd>ESC</kbd> leave a ride or a game. On a phone: the joystick and buttons.</div>
+      <div class="wide keys"><kbd>W A S D</kbd> walk · <kbd>SHIFT</kbd> run · <kbd>SPACE</kbd> jump · <kbd>E</kbd> use · <kbd>V</kbd> first / third person · <kbd>M</kbd> park map · <kbd>G</kbd> Ride Pass · <kbd>TAB</kbd> Lofiland Pass · <kbd>Y</kbd> Mystic Wardrobe · <kbd>T</kbd> quick chat and invite a friend · <kbd>K</kbd> share · <kbd>ESC</kbd> leave a ride or a game. On a phone: the joystick and buttons.</div>
     </div>`],
     credits: ['CREDITS', false, `Made for <b>CLAY Hackathon III</b> on Sui. Lofi the Yeti is a brand of Lofi The Yeti Corp.; this is a fan-made entry.<br />
       Props, buildings and penguins: ZaddyFi, Makovice, Kenney (CC0) · The Water Express: Quaternius and Kenney (CC0), its crossing by Jair Trejo (CC-BY 3.0), its photos by Lofi Foundation × Tayaba · Music: PghNerd, Fablefly, Tarush Singhal (the desert) · Sound: Spaceyyy, Anipixels.`],

@@ -223,6 +223,13 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 
 ## What's in the park
 
+**Finding your way.** Press **M** (or click the minimap) for the park map: 29 numbered places, where you are and where the
+others are. Pick one and the gold arrow leads you there, or go straight away. The same map stands on two boards in the park,
+by Santa Plaza and by the videotron at the Well of Light. It is drawn from the layout the park itself is built from
+([`layout.mjs`](tools/layout.mjs)), so it always matches what you walk through.
+
+<p align="center"><img src="docs/screenshots/park-map.jpg" alt="The park map: numbered cave rides, games and places on a plan of Lofiland, with Yeti Kart picked and buttons to be led there or go now" width="720"></p>
+
 - **The Mystic Games rides** (seven caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a three-track
   chase through four places, with snowboards to jump on, a jetpack, super sneakers, missions and a Walrus conductor
   behind you), **Yeti Kart** (three laps against five Mystic Yetis), **Walrus Fishing** (19 fish in the Fishdex), **Cave Tycoon** (above your own mine on Sui), **Mystic Dungeon** (a ten-floor roguelike),
