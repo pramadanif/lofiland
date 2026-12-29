@@ -6,7 +6,8 @@
 //          second and hears where the others are, over one WebSocket (or as
 //          plain POSTs, exactly what src/app/api/presence speaks).
 //   Party  one room of a ride: up to six yetis racing, fishing or coding together
-//          (src/game/rides/party.js). It passes each one's position on to
+//          (src/game/rides/party.js), or two playing Lofimon against each other
+//          (src/game/lofimon/duel.js). It passes each one's position on to
 //          the others and starts a race for everyone at the same moment.
 //          Nothing here touches a score: every run is replayed from its own
 //          seed and buttons by src/app/api/attest before it's signed.
@@ -15,7 +16,7 @@
 
 const STALE_MS = 6000;
 const MAX = 60; // players sent back, nearest first
-const ROOMS = { 'yeti-kart': { max: 6, race: true }, 'walrus-fishing': { max: 4, race: false }, 'coding-cave': { max: 6, race: true } };
+const ROOMS = { 'yeti-kart': { max: 6, race: true }, 'walrus-fishing': { max: 4, race: false }, 'coding-cave': { max: 6, race: true }, lofimon: { max: 2, race: false } };
 const WAIT_MS = 10_000; // from the first yeti ready to the race leaving without the others
 const LEAD_MS = 1500; // from "everyone's ready" to the countdown
 const PER_SECOND = 30; // messages one socket may send
@@ -43,6 +44,9 @@ export default {
       const room = new URL(req.url).searchParams.get('room') || 'den';
       if (room === 'den') return env.DEN.get(env.DEN.idFromName('den')).fetch(req);
       if (!Object.hasOwn(ROOMS, room)) return new Response('no such room', { status: 404 });
+      // a friend's own room (an invite link), or
+      const mate = room === 'lofimon' && idOf(new URL(req.url).searchParams.get('with'));
+      if (mate) return env.PARTY.get(env.PARTY.idFromName(`${room}@${mate}`)).fetch(req);
       // the first room with a place in it, so friends (and strangers) meet
       for (let n = 1; n <= 20; n++) {
         const res = await env.PARTY.get(env.PARTY.idFromName(`${room}-${n}`)).fetch(req);

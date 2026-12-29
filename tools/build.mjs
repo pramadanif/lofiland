@@ -11,7 +11,7 @@ import { buildHabitat, CLIFF_VOXEL, HABITAT_VOXEL } from './habitat.mjs';
 import { buildWheel, WHEEL_VOXEL } from './wheel.mjs';
 import { buildWalrus } from './walrus.mjs';
 import { buildDesert, DESERT_SAND_VOXEL, DESERT_VOXEL, DESERT_PEOPLE_VOXEL } from './desert.mjs';
-import { BAY, RAIL, BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, MAPS, NPCS, UNIVERSITY, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
+import { BAY, RAIL, BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, LOFIMON, MAPS, NPCS, UNIVERSITY, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
 
 export const VOXEL = 0.025;
 // voxel-art shading for the characters: undersides dark, sides slightly
@@ -147,7 +147,7 @@ if (!only || only === 'habitat') {
   // the world layout the viewer draws (ground, paths, props) plus anchor
   // points for its dynamic lights, all in metres
   const world = { worldHalf: WORLD_HALF, plaza: PLAZA, ring: RING, lofi: LOFI, maps: MAPS, paths: PATHS, zones: ZONES, lands: LANDS, cabins: CABINS, drops: DROPS, penguins: PENGUINS, valley: VALLEY, flakes: FLAKES, games: GAMES, wheel: WHEEL, anchors, props: PROPS, bunting: BUNTING, npcs: NPCS, signs: SIGNS, billboard: BILLBOARD, well: WELL,
-    district: DISTRICT, caves: CAVES, race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, rail: RAIL, bay: BAY, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z, university: UNIVERSITY };
+    district: DISTRICT, caves: CAVES, race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, rail: RAIL, bay: BAY, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z, university: UNIVERSITY, lofimon: LOFIMON };
   writeFileSync(join(out, 'world.json'), JSON.stringify(world, null, 1));
   console.log(`world: ${PROPS.length} props, ${NPCS.length} npcs, ${BUNTING.length} bunting strings`);
 }

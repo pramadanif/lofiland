@@ -62,7 +62,7 @@ export function createGuide(ctx, fun) {
     visit(place) { visit = place; },
     get visiting() { return visit; },
     update(t, active) {
-      const busy = !active || fun.games.active || fun.shop.open || fun.pass?.open || fun.arcade?.open || fun.rides?.open || fun.map?.open || fun.rideRuntime?.active || fun.university?.active;
+      const busy = !active || fun.games.active || fun.shop.open || fun.pass?.open || fun.arcade?.open || fun.rides?.open || fun.map?.open || fun.rideRuntime?.active || fun.university?.active || fun.lofimon?.active;
       // advance through any steps already done
       while (step < STEPS.length && STEPS[step].done()) {
         step++;

@@ -38,6 +38,7 @@ card of one-click stops sits on the left:
 |---|---|
 | 🎥 **Fly over Lofiland** | A two-minute camera tour of the whole park (Esc stops it). |
 | 🏔️ **Seven cave rides** | The Ride Pass: pick any of the seven; every run is recorded so the server can replay it before signing its score. |
+| 🐉 **Lofimon** | Into the Frost Colosseum: thirty snow creatures to battle and to catch in snow globes. |
 | 🎓 **Lofi University** | Straight onto the campus: ten departments, each with lessons, an experiment you control and a quiz. |
 | 🚂 **Water Express** | A steam train through the ice cliff to the wells Lofi Foundation builds: Umerkot, the village wells, Indonesia. About two minutes. |
 | 💧 **Foundation, live** | The Well of Light and its videotron, reading every gift to Lofi Foundation's address on mainnet. |
@@ -79,6 +80,7 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
   on **Walrus Fishing** each friend rows up in a boat of their own, with a Walrus of their own; in the **Coding Cave** up
   to six take the desks and start together. The others are
   company, never part of the rules, so every score is still replayed and signed as if you had played alone.
+  And in the [Frost Colosseum](#lofimon-thirty-snow-creatures-and-a-colosseum) two of you can **duel** with your Lofimon.
 - 🧩 **Built to grow.** A new minigame is one file and one registry line; it gets a plot, a gate sign and a
   board on Sui, and anyone can propose one on chain ([ARENAS.md](ARENAS.md)).
 
@@ -181,6 +183,49 @@ browser, not on chain, and the diploma says what it is: *a diploma from a game: 
 simpler models far away. [`check-university.mjs`](tools/check-university.mjs) goes through all 30 lessons, 70 questions and ten
 experiments. **M** opens a map of the departments, and Esc always leads back to the park.
 
+## Lofimon: thirty snow creatures and a Colosseum
+
+<p align="center"><img src="docs/screenshots/lofimon-thirty.jpg" alt="The Lofimon logo over portraits of all thirty creatures with their names" width="820"></p>
+
+At the end of the street west of the Lofi Big Top stands the **Frost Colosseum**, four storeys of ice arches with a giant snow globe over its gate.
+Walk in (**E**) and the park gives way to the arena: yetis filling the stands, the northern lights overhead, and wild
+Lofimon out on the ice.
+
+<table>
+<tr><td width="50%"><img src="docs/screenshots/lofimon-gate.jpg" alt="The Frost Colosseum in the park: the Lofimon sign over its gate, with a winged wolf and a deer with glowing antlers on guard"></td><td width="50%"><img src="docs/screenshots/lofimon-legend.jpg" alt="Zephyrong, a storm dragon coiled round a pearl, in the arena"></td></tr>
+<tr><td><b>The gate</b>, guarded by Howlrime and Auristag</td><td><b>A legend</b>: Zephyrong and its pearl of still air</td></tr>
+<tr><td><img src="docs/screenshots/lofimon-vs.jpg" alt="The VS screen: Leviafrost against a wild Golemelt under the Lofimon logo"></td><td><img src="docs/screenshots/lofimon-move.jpg" alt="A close-up of Galegryph with speed lines and the name of its move, Thunderhead Dive"></td></tr>
+<tr><td><b>Every battle</b> opens on a VS</td><td><b>A big move</b> gets its close-up</td></tr>
+<tr><td><img src="docs/screenshots/lofimon-globe.jpg" alt="An Aurora Globe flying towards Sealoo"></td><td><img src="docs/screenshots/lofimon-lofidex.jpg" alt="The Lofidex: found creatures in colour, the others as shadows, and Galegryph's page"></td></tr>
+<tr><td><b>A throw</b>: an Aurora Globe on its way to Sealoo</td><td><b>The Lofidex</b></td></tr>
+<tr><td colspan="2" align="center"><img src="docs/screenshots/lofimon-duel.jpg" alt="A duel: Boreadrake against another player's Howlrime, the other yeti standing behind it with their name over their head, and thirty seconds to choose" width="640"></td></tr>
+<tr><td colspan="2" align="center"><b>A duel</b> with another player, who stands across the ring</td></tr>
+</table>
+
+- **Choose a first friend** (Erminip, Narwee or Joltalope), then walk up to a wild one and press **E**.
+- **Battles take turns, and your timing counts.** Pick one of four moves and press **Space** as the ring closes to hit harder.
+  Breath builds up every turn and pays for the big moves.
+- **Fights are filmed.** A big move opens on a close-up with its name across the screen; then the creature charges, dives out of
+  the northern lights or lets go a blast, the hit freezes for one inked frame, and slow motion circles the one who took it. **Space** runs
+  it three times as fast, and with reduced motion switched on in your system the flashes, speed lines and shaking stay off.
+- **Five clans in a ring:** Frost beats Tide, Tide beats Stone, Stone beats Storm, Storm beats Aurora, Aurora beats Frost.
+- **Catch them in snow globes.** Snow, Golden and Aurora: the weaker the creature, the better a globe holds, and the odds
+  are on the button before you throw.
+- **The Lofidex** (**B**) keeps the ones you have found, their moves and your team of three.
+- **The Frost Cup** is eight challengers in a row, from Pip, who came for the snacks, to Nonna Glacia and her three legends.
+- **Duels against another player.** At the two banners across the ring, send a friend your link (it brings them straight in,
+  even if they have yet to choose a first Lofimon) or wait for anyone. Everyone's Lofimon fight at level 8, so the team and the
+  choices decide it: both choose at once, within thirty seconds, and the faster creature goes first.
+
+Nobody gets hurt: a beaten Lofimon needs a nap. All thirty are original designs, sculpted for this park in
+[`tools/lofimon/`](tools/lofimon), each with a silhouette of its own. The rules are one small file with no graphics in it
+([`rules.js`](src/game/lofimon/rules.js)) and the same seed always plays the same battle;
+[`check-lofimon.mjs`](tools/check-lofimon.mjs) plays them out to check that every fight ends and no clan runs away with it.
+That is also how duels work ([`duel.js`](src/game/lofimon/duel.js)): the two browsers send each other only a team, half a seed
+and their choices through a room for two on a Cloudflare Durable Object, and each plays the same battle. Both check the
+health totals every turn, and a match the two disagree on is called off.
+Lofimon progress is kept in your own browser for now: it has no board on Sui yet.
+
 ## The Water Express: to where the gifts go
 
 A steam train waits at a platform in a bay of the ice cliff. Board it, the crossing's booms come down, and it
@@ -223,12 +268,12 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 
 ## What's in the park
 
-**Finding your way.** Press **M** (or click the minimap) for the park map: 29 numbered places, where you are and where the
+**Finding your way.** Press **M** (or click the minimap) for the park map: 30 numbered places, where you are and where the
 others are. Pick one and the gold arrow leads you there, or go straight away. The same map stands on two boards in the park,
 by Santa Plaza and by the videotron at the Well of Light. It is drawn from the layout the park itself is built from
 ([`layout.mjs`](tools/layout.mjs)), so it always matches what you walk through.
 
-<p align="center"><img src="docs/screenshots/park-map.jpg" alt="The park map: numbered cave rides, games and places on a plan of Lofiland, with Yeti Kart picked and buttons to be led there or go now" width="720"></p>
+<p align="center"><img src="docs/screenshots/park-map.jpg" alt="The park map: numbered cave rides, games and places on a plan of Lofiland, with Lofimon picked and buttons to be led there or go now" width="720"></p>
 
 - **The Mystic Games rides** (seven caves in the hills; **G** opens the Ride Pass): **SUI Surfers** (a three-track
   chase through four places, with snowboards to jump on, a jetpack, super sneakers, missions and a Walrus conductor
@@ -245,6 +290,7 @@ by Santa Plaza and by the videotron at the Well of Light. It is drawn from the l
 </table>
 
 - **[Lofi University](#lofi-university)**: a walk-around campus behind a stone gate, with ten departments to study in.
+- **[Lofimon](#lofimon-thirty-snow-creatures-and-a-colosseum)**: the Frost Colosseum, thirty snow creatures to catch and battle, and a Frost Cup.
 - **The Lofi Arcade**: real cabinets with their own 2D games: Lofi Leap, Snowball Storm, Ice Runner, Water Works.
 - **The Arena District**: community arenas (Snowman Stack, Penguin Round-Up, Ice Fishing) on walled plots,
   built with the [Arena SDK](ARENAS.md), and the **Giant Claw** for plushies.
@@ -486,9 +532,13 @@ node --no-warnings tools/check-questions.mjs
 # Lofi University's lessons, quizzes and experiments
 node --no-warnings tools/check-university.mjs
 
+# Lofimon: names, bodies, balance, catch odds
+node --no-warnings tools/check-lofimon.mjs
+
 # Voxel assets (already built into public/models)
 node tools/build.mjs habitat              # the park
 node tools/build.mjs university           # Lofi University (and: students)
+node tools/lofimon.mjs                    # the thirty Lofimon (lofimon-arena.mjs: the Colosseum)
 node tools/build.mjs desert               # the Water Express's desert, village and Indonesia
 ```
 
@@ -519,12 +569,13 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 | `src/game/fun/` | Snowflakes and Glow Level, minigames, parade and fireworks, Gift Shop, guide, Lofiland Pass, milestones, share cards, the Big Top, Mystic Yeti looks and the wardrobe, quick chat, presence, the Foundation videotron, the **Water Express** (`waterexpress.js`), and the on-chain glue (`onchain.js`). |
 | `src/game/rides/` | The seven Mystic Games rides: caves, Ride Pass, runtime, and one folder per ride whose rules the server replays. |
 | `src/game/university/` | Lofi University: the campus, the crowd, ten halls, lessons, experiments and quizzes. |
+| `src/game/lofimon/` | Lofimon: the thirty and their moves, the battle rules, the arena, the effects, the Lofidex. |
 | `src/game/arcade/` | The Lofi Arcade: the hall, the 2D kit every cabinet shares, the games. |
 | `src/game/arenas/` | The Arena SDK, the Arena District, the Giant Claw, the community arenas. |
 | `src/game/judge.js`, `director.js` | The judges' guide and the director mode. |
 | `src/sui/` | Wallet, Guest Pass (`guest.js`), Sui reads and writes (`chain.js`), deployment ids. |
 | `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `daily` (the Lucky Ride), `foundation` (the Foundation's mainnet gifts), `stats` (Lofiland's numbers on chain), `art`, `presence`. |
-| `workers/presence/` | Presence, quick chat and the rooms for racing and fishing together, as Cloudflare Durable Objects. |
+| `workers/presence/` | Presence, quick chat and the rooms for racing, fishing, coding and Lofimon duels, as Cloudflare Durable Objects. |
 | `move/lofiglow/` | The Move package, its 53 tests, its NFT art and deployment notes. |
 | `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the park (`layout.mjs`, `habitat.mjs`), the Water Express's places and people (`desert.mjs`), the NFT mosaics (`mosaic.mjs`), Lofi University (`university.mjs`), the logo (`logo.html`), and the lesson checks (`check-*.mjs`). |
 

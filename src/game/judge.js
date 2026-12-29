@@ -16,6 +16,7 @@ export function createJudge({ ctx, fun, director, deployment }) {
   const STOPS = [
     ['tour', '🎥', 'Fly over Lofiland', 'A 2-minute camera tour of the whole park. Esc stops it.', 'Watch'],
     ['caves', '🏔️', 'Seven cave rides', 'Walrus Fishing, Cave Tycoon, Yeti Kart, SUI Surfers, Mystic Dungeon, Jeet Escape and the Coding Cave: pick one in the Ride Pass. Each run is replayed on our server before its score can go on chain; Esc leaves a ride.', 'Pick'],
+    ['mon', '🐉', 'Lofimon', 'The Frost Colosseum: thirty snow creatures to battle and to catch in snow globes, a Frost Cup of eight challengers, and duels against another player. Esc brings you back.', 'Enter'],
     ['uni', '🎓', 'Lofi University', 'A campus after Oxford with ten departments: lessons, an experiment you control, and a quiz for each. Esc brings you back to the park.', 'Enter'],
     ['train', '🚂', 'Water Express', 'A steam train through the cliff to the wells Lofi Foundation builds, from its own photos. About 2 minutes.', 'Board'],
     ['well', '💧', 'Foundation, live', 'The videotron by the Well of Light reads every gift to the Foundation on mainnet. In-game gifts are real SUI on mainnet.', 'Go'],
@@ -85,6 +86,10 @@ export function createJudge({ ctx, fun, director, deployment }) {
     caves() {
       fold(true);
       fun.rides?.toggle(true); // the Ride Pass: all seven cave rides, each with a Play button
+    },
+    mon() {
+      fold(true);
+      fun.lofimon?.enter(); // into the Frost Colosseum
     },
     uni() {
       fold(true);

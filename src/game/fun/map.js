@@ -119,7 +119,7 @@ export function createMap(ctx, fun) {
   document.getElementById('mapWrap').addEventListener('click', () => toggle(true));
   addEventListener('resize', () => { if (open) fit(); });
   addEventListener('keydown', (e) => {
-    if (e.code === 'KeyM' && !e.repeat && !fun.university?.active) { toggle(); return; }
+    if (e.code === 'KeyM' && !e.repeat && !fun.university?.active && !fun.lofimon?.active) { toggle(); return; }
     if (open && e.code === 'Escape') { e.stopImmediatePropagation(); toggle(false); }
   });
 

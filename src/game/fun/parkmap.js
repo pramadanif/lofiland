@@ -138,6 +138,9 @@ export function parkCanvas(world, PX) {
     g.lineWidth = 1.5 * U;
     g.strokeRect(X(x - D.plotHalf), Z(z - D.plotHalf), D.plotHalf * 2 * PX, D.plotHalf * 2 * PX);
   });
+  const F = world.lofimon; // the Frost Colosseum: a ring of ice, its gate gold
+  disc(F.pos[0], F.pos[1], F.r, '#5f8dcb'); disc(F.pos[0], F.pos[1], F.r - 1.6, '#dcecfb'); disc(F.pos[0], F.pos[1], F.r - 4.4, '#76b5e6');
+  boxAt(F, -2, F.r - 2, 4, 2.4, '#ffc84a');
   const A = D.arcade.center;
   g.fillStyle = '#2b2f63';
   g.fillRect(X(A[0] - 6.7), Z(A[1] - 6), 13.4 * PX, 12 * PX);
@@ -171,6 +174,7 @@ export function placesOf(world, rides, plots) {
   const at = ({ center: [x, z] }) => { const d = z < 90 ? 1 : -1; return [x, z + d * (D.plotHalf + 0.5)]; }; // each plot's gate faces its street
   const title = (s) => s.toLowerCase().replace(/(^|[ -])\w/g, (m) => m.toUpperCase());
   for (const p of plots) if (p.arena) add('play', title(p.arena.name), 'A community arena in the Arena District.', p.center, at(p));
+  add('play', 'Lofimon', 'The Frost Colosseum: catch thirty snow creatures and win the Frost Cup.', world.lofimon.pos, out(world.lofimon, 0, world.lofimon.r + 1.6));
   add('see', 'Water Express', 'The steam train to the wells Lofi Foundation builds.', [(P.x0 + P.x1) / 2, P.z0], [P.x0 + 2.5, (P.z0 + P.z1) / 2], [P.x0 + 2.5, world.rail.z]);
   add('see', 'Lofi University', 'Ten departments behind the stone gate.', out(world.university, 0, -2.4), out(world.university, 0, 4.4), world.university.pos);
   add('see', 'Reindeer Stable', 'Two fawns and a lot of hay.', zone('pen'), [15.5, -11.4]);
