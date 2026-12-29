@@ -52,7 +52,7 @@ export function createLofimon(ctx, fun) {
   function leave() { if (!st.active || st.leaving) return; st.leaving = true; fadeEl.classList.add('on'); setTimeout(() => { st.leaving = false; st.w.hide(); back(); fadeEl.classList.remove('on'); }, 360); }
   let last = 0;
   function loop(now) { if (!st.active) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; try { st.w.update(dt); ctx.renderPass.scene = st.w.scene; ctx.renderPass.camera = st.w.camera; ctx.renderer.info.reset(); ctx.draw(); } catch (e) { console.error(e); st.w.hide(); back(); ctx.toast('Lofimon', 'Something slipped on the ice. You are back in the park.', 4); return; } requestAnimationFrame(loop); }
-  addEventListener('keydown', (e) => { if (!st.active || e.metaKey || e.ctrlKey) return; e.stopImmediatePropagation(); e.preventDefault(); st.w.keys.add(e.code); if (!e.repeat) st.w.press(e.code); }, true);
+  addEventListener('keydown', (e) => { if (!st.active || e.metaKey || e.ctrlKey) return; if (fun.onchain?.choosing) { if (e.code === 'Escape') { e.preventDefault(); fun.onchain.closePicker(); } return; } e.stopImmediatePropagation(); e.preventDefault(); st.w.keys.add(e.code); if (!e.repeat) st.w.press(e.code); }, true);
   addEventListener('keyup', (e) => { if (st.active) st.w.keys.delete(e.code); }, true); addEventListener('blur', () => st.w?.keys.clear());
   ctx.interact({ pos: at(0, L.r + 0.6), r: 2.6, label: () => 'Enter the Frost Colosseum · Lofimon', act: enter });
   // an invite to a duel (?join=<id>&ride=lofimon): straight into the arena once the game has started

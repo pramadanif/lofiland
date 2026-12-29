@@ -14,6 +14,7 @@ Move 2024 edition. Live on Sui testnet; addresses are in
 | `lofiglow::plush` | The **Giant Claw** in the Winter Den. `claim_plush` mints a transferable `Plush` (key + store, so it can be traded or kept in a Kiosk) when the game server has signed the win. Five kinds: 0 Penguin (Common), 1 Mini Yeti (Uncommon), 2 Reindeer (Rare), 3 Santa Lofi (Epic), 4 Golden Lofi (Legendary). The shared `PlushMachine` counts wins per kind. |
 | `lofiglow::tycoon` | **Cave Tycoon's mines**. `open_mine` gives a player one non-transferable `Mine` that digs on the Sui `Clock`; `claim` banks its crystals and `upgrade` spends them. The shared `Tycoon` keeps the diggers' top board. |
 | `lofiglow::daily` | The **Lucky Ride**. Once per UTC day anyone can call `roll`, and `sui::random` picks one of the six cave rides to pay double. |
+| `lofiglow::lofimon` | A player's **Lofimon collection**. `open` makes one soulbound `Lofidex`, `save` updates it. The state is reported by the game (no board, no prizes), but a save that would lose a creature, a level or a Cup win is refused. |
 | `lofiglow::gallery` | Wallet `Display` setup (Display V2, via the system `DisplayRegistry` at `0xd`) so `GlowLantern`, `ArenaBadge`, `PatronLantern` and `Plush` show a name, description, image and project link. `init` claims the Publisher; the deployer calls `create_displays` once after publishing, because `init` can't reach the registry. |
 
 "Soulbound" here means the struct has `key` but not `store`: only its own

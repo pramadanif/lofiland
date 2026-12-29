@@ -33,6 +33,12 @@ const MIST = 1_000_000_000n;
 // a Cave Tycoon mine, as stored on chain (move/lofiglow/sources/tycoon.move)
 const MineBcs = bcs.struct('Mine', { id: bcs.Address, owner: bcs.Address, crystals: bcs.u64(), mined: bcs.u64(), levels: bcs.vector(bcs.u8()), last_ms: bcs.u64() });
 
+// a player's Lofimon (move/lofiglow/sources/lofimon.move)
+const LofidexBcs = bcs.struct('Lofidex', {
+  id: bcs.Address, mons: bcs.vector(bcs.struct('Mon', { kind: bcs.u8(), level: bcs.u8(), xp: bcs.u16(), caught: bcs.u32() })), found: bcs.u64(), seen: bcs.u32(),
+  team: bcs.vector(bcs.u8()), globes: bcs.vector(bcs.u32()), cup_best: bcs.u32(), cup_wins: bcs.u32(), duels: bcs.u32(), duels_won: bcs.u32(), saves: bcs.u64(), saved_ms: bcs.u64(),
+});
+
 const Entry = bcs.struct('Entry', { player: bcs.Address, score: bcs.u64() });
 const Arena = bcs.struct('Arena', {
   slug: bcs.string(), name: bcs.string(), author: bcs.Address, source_url: bcs.string(),
@@ -189,6 +195,16 @@ export function createChain() {
       const m = MineBcs.parse(o.content);
       return { id: o.objectId, crystals: Number(m.crystals), mined: Number(m.mined), levels: [...m.levels], lastMs: Number(m.last_ms) };
     },
+    // the player's Lofidexes (one, unless two devices made their first save at the same moment), the latest first
+    lofimon: !!D.lofimonPackage,
+    async lofidexes(who = address()) {
+      if (!who || !D.lofimonPackage) return [];
+      const { objects } = await client.listOwnedObjects({ owner: who, type: `${D.lofimonPackage}::lofimon::Lofidex`, include: { content: true } });
+      return objects.map((o) => {
+        const d = LofidexBcs.parse(o.content), of = (k) => d.mons.map((m) => m[k]);
+        return { id: o.objectId, saves: Number(d.saves), savedMs: Number(d.saved_ms), kinds: of('kind'), levels: of('level'), xps: of('xp'), caught: of('caught'), seen: d.seen, team: [...d.team], globes: [...d.globes], cupBest: d.cup_best, cupWins: d.cup_wins, duels: d.duels, duelsWon: d.duels_won };
+      }).sort((a, b) => b.saves - a.saves || b.savedMs - a.savedMs || (a.id < b.id ? -1 : 1));
+    },
     async tycoonBoard() {
       if (!D.tycoon) return [];
       const { object } = await client.getObject({ objectId: D.tycoon, include: { json: true } });
@@ -263,6 +279,13 @@ export function createChain() {
     openMine: () => run((tx) => tx.moveCall({ target: `${D.tycoonPackage}::tycoon::open_mine`, arguments: [tx.object(D.tycoon), tx.object.clock()] })),
     claimMine: (mineId) => run((tx) => tx.moveCall({ target: `${D.tycoonPackage}::tycoon::claim`, arguments: [tx.object(D.tycoon), tx.object(mineId), tx.object.clock()] })),
     upgradeMine: (mineId, kind) => run((tx) => tx.moveCall({ target: `${D.tycoonPackage}::tycoon::upgrade`, arguments: [tx.object(D.tycoon), tx.object(mineId), tx.pure.u8(kind), tx.object.clock()] })),
+
+    // everything in the Lofidex at once: into the player's own object, or a new one the first time
+    saveLofidex: (id, p) => run((tx) => tx.moveCall({
+      target: `${D.lofimonPackage}::lofimon::${id ? 'save' : 'open'}`,
+      arguments: [...(id ? [tx.object(id)] : []), tx.pure.vector('u8', p.kinds), tx.pure.vector('u8', p.levels), tx.pure.vector('u16', p.xps), tx.pure.vector('u32', p.caught), tx.pure.u32(p.seen), tx.pure.vector('u8', p.team), tx.pure.vector('u32', p.globes),
+        tx.pure.u32(p.cupBest), tx.pure.u32(p.cupWins), tx.pure.u32(p.duels), tx.pure.u32(p.duelsWon), tx.object.clock()],
+    })),
 
     gasFree: () => fetch('/api/sponsor').then((r) => r.json()).then((j) => !!j.enabled).catch(() => false),
 

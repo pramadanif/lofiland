@@ -1,7 +1,7 @@
 // Gas on us: the game pays the gas for its own on-chain moments, so a new
 // player with an empty wallet can still light the Well of Light, post a
 // score or claim a plush. The browser sends the transaction's commands
-// (no gas data); we check that every command is one of those three calls
+// (no gas data); we check that every command is one of our own calls
 // on our package, wrap it with one of the sponsor's gas coins and sign as
 // the gas owner. The player's wallet signs too, and the game executes it
 // with both signatures. Donations themselves are never sponsored: the
@@ -15,14 +15,14 @@ import deployment from '../../../sui/deployment.json';
 
 export const runtime = 'nodejs';
 
-const ALLOWED = new Set(['den::light_well', 'arena::submit_score', 'plush::claim_plush', 'tycoon::open_mine', 'tycoon::claim', 'tycoon::upgrade', 'donate::record_mainnet_gift']);
-// the first package and its upgrades (Cave Tycoon's mines; then mainnet gifts)
-const D = deployment as { packageId: string; tycoonPackage?: string; giftPackage?: string };
-const PACKAGES = new Set([D.packageId, D.tycoonPackage, D.giftPackage].filter(Boolean));
+const ALLOWED = new Set(['den::light_well', 'arena::submit_score', 'plush::claim_plush', 'tycoon::open_mine', 'tycoon::claim', 'tycoon::upgrade', 'donate::record_mainnet_gift', 'lofimon::open', 'lofimon::save']);
+// the first package and its upgrades (Cave Tycoon's mines; then mainnet gifts; then Lofimon)
+const D = deployment as { packageId: string; tycoonPackage?: string; giftPackage?: string; lofimonPackage?: string };
+const PACKAGES = new Set([D.packageId, D.tycoonPackage, D.giftPackage, D.lofimonPackage].filter(Boolean));
 const PER_DAY = 25; // sponsored transactions per address per day
 const PER_IP_DAY = 80; // and per IP, so fresh addresses (Guest Passes are free to make) can't drain the station
 const PER_CHAIN_DAY = Number(process.env.SPONSOR_DAILY_CAP) || 600; // and for everyone together per Sui epoch (about a day), counted on chain
-const BUDGET = 30_000_000; // 0.03 SUI, far more than any of the three needs
+const BUDGET = 30_000_000; // 0.03 SUI, far more than any of them needs
 const COIN_LOCK_MS = 30_000; // a gas coin is held this long so two transactions never share it
 
 const client = new SuiGrpcClient({ network: deployment.network as 'testnet', baseUrl: 'https://fullnode.testnet.sui.io:443' });

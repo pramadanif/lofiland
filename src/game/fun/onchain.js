@@ -22,6 +22,10 @@ export function createOnchain(ctx, fun) {
   button.instance = chain.kit;
   button.textContent = 'Connect wallet';
   $('suiConnect').append(button);
+  // the same list of wallets, for the places where the Sui panel is not on screen (the Frost Colosseum)
+  const picker = document.createElement('mysten-dapp-kit-connect-modal');
+  picker.instance = chain.kit;
+  document.body.append(picker);
   // the Guest Pass (src/sui/guest.js): one click, no wallet
   const guestBtn = $('guestBtn'), guestNote = $('guestNote');
   const renderGuest = () => {
@@ -270,6 +274,9 @@ export function createOnchain(ctx, fun) {
     address: () => chain.address(),
     guest: () => chain.guest(), // connect the Guest Pass (nothing happens if a wallet is connected)
     get isGuest() { return chain.isGuest(); },
+    connect: () => picker.show(), // choose a wallet, or Google
+    closePicker: () => picker.close('cancel'),
+    get choosing() { return !!picker.shadowRoot?.querySelector('dialog')?.open; },
     // do what P would (the arcade's result screen has its own button): true if it went through
     post: async () => { const o = current(); if (!o) return false; await runAction(o); return !st.offer || st.offer !== o; },
     show(on) { panel.classList.toggle('hidden', !on); if (!on) donateEl.classList.add('hidden'); },
