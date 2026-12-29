@@ -62,7 +62,7 @@ export function createUniversity(ctx, fun) {
       const first = !st.w;
       if (first) { const mod = await import('./world.js'); st.w = await Promise.race([mod.build(ctx, fun, (p) => { tip.querySelector('u').style.width = `${p * 100}%`; }), wait(60000).then(() => { throw new Error('university: timed out'); })]); st.w.leave = leave; st.w.fade = (f) => { fadeEl.classList.add('on'); setTimeout(() => { f(); setTimeout(() => fadeEl.classList.remove('on'), 80); }, 330); }; if (window.__dbg) window.__dbg.uni = st.w; }
       await wait(first ? 60 : 380);
-      if (first) { st.w.update(0.016); await ctx.renderer.compileAsync?.(st.w.scene, st.w.camera).catch(() => {}); }
+      if (first) { st.w.update(0.016); await ctx.warm(st.w.scene, st.w.camera, st.w.scene); }
       st.active = true; document.body.classList.add('campus'); ctx.controls.enabled = false; st.w.show(first || new URLSearchParams(location.search).has('director')); last = performance.now(); requestAnimationFrame(loop);
     } catch (e) { console.error(e); back(); ctx.toast('Lofi University', 'The gates wouldn\'t open. Try again in a moment.', 4); } finally { st.entering = false; tip.remove(); }
     fadeEl.classList.remove('on');
