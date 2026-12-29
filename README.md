@@ -43,7 +43,7 @@ card of one-click stops sits on the left:
 | 💧 **Foundation, live** | The Well of Light and its videotron, reading every gift to Lofi Foundation's address on mainnet. |
 | 🎪 **Lofi Big Top** | All of Lofi under one tent: $LOFI priced on chain, the Foundation, Mystic Yetis, merch, ambassadors, CLAY and FrostFi. |
 | 🐾 **Mystic Yeti wardrobe** | Lofi wears the Mystic Yeti you hold, read from mainnet; try it with a demo wallet of five real yetis. |
-| ⛓️ **Scores on Sui** | The on-chain boards. Post a score as a guest in one click, or with any Sui wallet: gas is on us. |
+| ⛓️ **Scores on Sui** | The on-chain boards. Post a score as a guest in one click, or with any Sui wallet that supports testnet: gas is on us. |
 
 <table>
 <tr><td width="50%"><img src="docs/screenshots/judges-guide.jpg" alt="The judges' guide card over the park"></td><td width="50%"><img src="docs/screenshots/water-express-station.jpg" alt="Lofi on the Water Express platform: the steam train, the level crossing and the water tower"></td></tr>
@@ -65,7 +65,7 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
   once per gift. The **Water Express** then takes you to the places those gifts go, built from the Foundation's
   own photos and posts.
 - 🔐 **No wallet to play, and none to go on chain.** **Play as guest** makes a testnet-only Guest Pass in
-  one click; any Sui wallet works too, and Slush signs in with Google. The game sponsors its own transactions, so a
+  one click; any Sui wallet that supports testnet works too, and Slush signs in with Google. The game sponsors its own transactions, so a
   brand-new wallet holding 0 SUI posts scores and mints keepsakes.
 - ✅ **Scores you can trust.** Every arcade round and ride run is **replayed on the server with the game's own
   rules** before an ed25519 attestation is signed; Move checks the signature, the sender, the expiry and a
@@ -95,7 +95,7 @@ Every on-chain moment is something a player does for fun. This is what happens u
 | **Win a plush** from the Giant Claw | Mints a **Plush**, an NFT the player owns, can send and can trade through **Kiosk**. | [`plush.move`](move/lofiglow/sources/plush.move) |
 | **Open a mine** in Cave Tycoon | Mints a **Mine** the player owns. It digs by Sui's **Clock**, even with the tab closed, until its carts are full. | [`tycoon.move`](move/lofiglow/sources/tycoon.move) |
 | **See today's Lucky Ride** | **`sui::random`** draws one of six cave rides a day; it pays double snowflakes. | [`daily.move`](move/lofiglow/sources/daily.move) |
-| **Give to Lofi Foundation** | Real SUI on **mainnet**, wallet to Foundation. The gift is then recorded on testnet and mints a soulbound **Patron Lantern**. | [`donate.move`](move/lofiglow/sources/donate.move) |
+| **Give to Lofi Foundation** | Any amount from 0.01 SUI: real SUI on **mainnet**, wallet to Foundation. The gift is then recorded on testnet and mints a soulbound **Patron Lantern**. | [`donate.move`](move/lofiglow/sources/donate.move) |
 | **Look at the videotron** | Every SUI and USDC gift the Foundation's address has ever received, read from mainnet over **GraphQL** and priced with **DeepBook**. | [`foundation`](src/app/api/foundation/route.ts) |
 | **Wear a Mystic Yeti** | The wallet's yetis are found on mainnet, inside **kiosks** too, with their art from a **Walrus Site**. | [`chain.js`](src/sui/chain.js) |
 | **Hold $LOFI** | The balance is read on mainnet: a gold aura, a hat, a cheaper Giant Claw. | [`chain.js`](src/sui/chain.js) |
@@ -260,7 +260,7 @@ Lofiland is a love letter to what the Lofi team has built, and every piece of it
 ## Architecture
 
 ```
-  Browser: Next.js 15 · three.js · dApp Kit (Guest Pass, any Sui wallet)      the game runs here, free, no wallet
+  Browser: Next.js 15 · three.js · dApp Kit (Guest Pass, Sui wallets)      the game runs here, free, no wallet
      │  fixed-step rules + seeded random → every round's inputs are recorded
      │
      ├── /api/round ─────── a seed sealed with an HMAC (stateless, serverless-safe)

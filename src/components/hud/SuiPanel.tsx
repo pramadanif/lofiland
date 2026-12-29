@@ -55,6 +55,12 @@ export default function SuiPanel() {
           <button type="button" data-sui="5">5 SUI</button>
           <button type="button" data-sui="10">10 SUI</button>
         </div>
+        <div className="own">
+          <button type="button" className="less" aria-label="Give less">−</button>
+          <label><input id="giftAmount" type="text" inputMode="decimal" autoComplete="off" maxLength={8} defaultValue="1" aria-label="Amount in SUI" /> SUI</label>
+          <button type="button" className="more" aria-label="Give more">+</button>
+        </div>
+        <button type="button" className="give">GIVE 1 SUI</button>
         <small className="price" />
         <small>Mainnet only for gifts: playing, scores and keepsakes stay free on testnet.</small>
         <button type="button" className="close">close</button>
