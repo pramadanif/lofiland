@@ -9,12 +9,16 @@ water wells Lofi Foundation builds. Free to play, no wallet needed. Every light 
 <table align="center">
 <tr><td>▶️ <b>Play (judges)</b></td><td><a href="https://lofiland.vercel.app/?judge"><b>lofiland.vercel.app/?judge</b></a>: straight into the park with a one-click guide. No wallet needed, gas is on us, desktop or phone.</td></tr>
 <tr><td>🎬 <b>Demo video</b></td><td><a href="https://youtu.be/Hq3ay5OysL4"><b>Watch it on YouTube</b></a> (5 minutes, 1080p60, with subtitles)</td></tr>
+<tr><td>🎓 <b>New: the school</b></td><td><a href="https://youtu.be/f7XHHlZnt2I"><b>Watch the follow-up</b></a> (2 minutes: the Coding Cave and Lofi University)</td></tr>
 <tr><td>📊 <b>Live on Sui</b></td><td><a href="https://lofiland.vercel.app/api/stats">/api/stats</a>: wallets that have played on chain, scores posted, gifts made from inside the park</td></tr>
 <tr><td>💧 <b>Lofi Foundation, live</b></td><td><a href="https://lofiland.vercel.app/api/foundation">/api/foundation</a>: every SUI and USDC gift its mainnet address has received</td></tr>
 <tr><td>📦 <b>Move package</b></td><td><a href="https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892"><code>0xe8b5…b892</code></a> on testnet: 7 modules, 53 tests, 4 versions</td></tr>
 </table>
 
-<p align="center"><a href="https://youtu.be/Hq3ay5OysL4"><img src="docs/screenshots/demo-video.jpg" alt="Watch the Lofiland demo video on YouTube: Lofi on his snowboard in front of the Devil's Drop, with the words A Yeti Built This" width="640"></a><br><sub>▶ The demo video</sub></p>
+<table align="center">
+<tr><td width="50%"><a href="https://youtu.be/Hq3ay5OysL4"><img src="docs/screenshots/demo-video.jpg" alt="Watch the Lofiland demo video on YouTube: Lofi on his snowboard in front of the Devil's Drop, with the words A Yeti Built This"></a></td><td width="50%"><a href="https://youtu.be/f7XHHlZnt2I"><img src="docs/screenshots/school-video.jpg" alt="Watch the school video on YouTube: Lofi in a graduation gown in front of the university, with the words A Yeti Built a School"></a></td></tr>
+<tr><td align="center">▶ <b>The demo video</b> (5 min)</td><td align="center">▶ <b>The school video</b> (2 min)</td></tr>
+</table>
 
 <p align="center"><b>New:</b> <a href="#the-coding-cave-learn-move-then-race">the Coding Cave</a>, where a professor teaches Move and you race other yetis on it · <a href="#lofi-university">Lofi University</a>, ten departments on a campus after Oxford</p>
 
