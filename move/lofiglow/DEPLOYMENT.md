@@ -167,7 +167,7 @@ After an upgrade:
   `Published.toml`); calls to the old id keep running the old code.
 - Type names and shared object ids don't change: a type or event keeps the
   package id of the version that first defined it (v1 `0xe8b5…b892` for most,
-  v2 for `tycoon`, v3 for `MainnetGifts`, v4 for `daily`), and Den / ArenaRegistry / Stats /
+  v2 for `tycoon`, v3 for `MainnetGifts`, v4 for `daily`, v5 for `lofimon`), and Den / ArenaRegistry / Stats /
   PlushMachine stay where they are.
 - Record the new package id and digest here and in `src/sui/deployment.json`.
 
@@ -203,3 +203,9 @@ rides, double snowflakes in the park). The shared `Daily` is
 tx `9yT8x3Xzynqn2EE32ZkfDQCQEGe1vvfq82M5Sngmyt4B`. After that `src/app/api/daily` draws for the first player of
 each day with the gas station's key. 53 Move tests.
 
+## Upgrade 4: Lofimon (2026-12-29)
+
+Version 5 at `0x9c6117ef7c90093a5846de9aa66ce9358cee9a675e2c89b413c8d1245e8749fd`
+(tx [`6nr4XZ…RL4v`](https://suiscan.xyz/testnet/tx/6nr4XZVnY71H66yXFkEFS6r9oSN9r2dXePrhYBbwRL4v), 1.2 SUI) adds the
+`lofimon` module: one soulbound `Lofidex` per player with their whole Lofimon collection. It has no shared
+object, so there was nothing to open afterwards. 67 Move tests.

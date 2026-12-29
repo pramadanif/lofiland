@@ -12,7 +12,8 @@ import { createBattle } from './battle.js';
 import { createBook, icon } from './book.js';
 import { createDuel, DUEL_LV } from './duel.js';
 import { mateTag, mateYeti, SOCKET_URL } from '../rides/party.js';
-import { rec, save, owned, topLevel, team, keep, gain, see } from './save.js';
+import { rec, save, owned, topLevel, team, keep, gain, see, stash } from './save.js';
+import { createCloud } from './cloud.js';
 
 const DUELS = !!SOCKET_URL, esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, WILD = 5, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -48,10 +49,17 @@ export async function build(ctx, fun, progress) {
 
   // ------------------------------------------------ the page
   const el = document.createElement('div'); el.id = 'lm'; el.className = 'hidden';
-  el.innerHTML = `<div class="l-top"><img class="logo" src="/lofimon/logo.webp" alt="Lofimon"><span id="lmTeam"></span><i id="lmGlobes"></i></div><div class="l-btns"><button type="button" data-k="KeyB"><kbd>B</kbd> Lofidex <u id="lmCount"></u></button><button type="button" data-k="Escape"><kbd>ESC</kbd> Leave</button></div><div class="l-note hidden"></div><div class="l-prompt hidden"></div><div class="l-keys"><kbd>WASD</kbd> walk <kbd>SHIFT</kbd> run <kbd>SPACE</kbd> jump <kbd>E</kbd> meet · drag to look round</div><div class="l-tags"></div><div class="l-duel hidden"></div>`; document.body.appendChild(el); const $ = (s) => el.querySelector(s);
+  el.innerHTML = `<div class="l-top"><img class="logo" src="/lofimon/logo.webp" alt="Lofimon"><span id="lmTeam"></span><i id="lmGlobes"></i></div><div class="l-btns"><button type="button" data-k="KeyB"><kbd>B</kbd> Lofidex <u id="lmCount"></u></button><button type="button" data-k="cloud" id="lmCloud" class="hidden"></button><button type="button" data-k="Escape"><kbd>ESC</kbd> Leave</button></div><div class="l-note hidden"></div><div class="l-prompt hidden"></div><div class="l-keys"><kbd>WASD</kbd> walk <kbd>SHIFT</kbd> run <kbd>SPACE</kbd> jump <kbd>E</kbd> meet · drag to look round</div><div class="l-tags"></div><div class="l-duel hidden"></div>`; document.body.appendChild(el); const $ = (s) => el.querySelector(s);
   let noteT = 0; const note = (html, s = 4) => { $('.l-note').innerHTML = html; $('.l-note').classList.remove('hidden'); noteT = s; };
-  const hud = () => { $('#lmTeam').innerHTML = rec.team.map((id) => `<span title="${BY[id].name}">${icon(id)}<small>${rec.mons[id].lv}</small></span>`).join(''); $('#lmGlobes').innerHTML = Object.entries(GLOBES).map(([k, g]) => `<q style="--c:${g.color}"></q>${rec.globes[k]}`).join(' '); $('#lmCount').textContent = `${owned()}/30`; };
-  const keys = new Set(), book = createBook(el, () => { keys.clear(); hud(); });
+  const hud = () => { $('#lmTeam').innerHTML = rec.team.map((id) => `<span title="${BY[id].name}">${icon(id)}<small>${rec.mons[id].lv}</small></span>`).join(''); $('#lmGlobes').innerHTML = Object.entries(GLOBES).map(([k, g]) => `<q style="--c:${g.color}"></q>${rec.globes[k]}`).join(' '); $('#lmCount').textContent = `${owned()}/30`; const s = cloud.state, b = $('#lmCloud'), txt = cloud.busy || { local: owned() ? 'Keep on Sui' : 'Played before?', looking: 'Sui…', new: 'Save to Sui', safe: 'Safe on Sui' }[s] || ''; b.classList.toggle('hidden', s === 'off'); b.dataset.s = cloud.busy ? 'busy' : s; if (b.textContent !== txt) b.textContent = txt; };
+  // the collection on Sui: read when you come in, saved from the button (by itself, for a Guest Pass)
+  const chain = fun.onchain?.chain, cloud = createCloud({ chain, rec, save, stash, onChange: () => { if (!api.active) return; hud(); book.refresh(); arrive(); } });
+  const sui = async (what) => {
+    if (what === 'connect') { fun.onchain.connect(); return; } if (cloud.busy) return;
+    if (what === 'guest') { try { await fun.onchain.guest(); } catch (e) { note(`The Guest Pass didn’t open: ${esc(String(e?.message || e).slice(0, 120))}`, 6); return; } }
+    if (await cloud.save()) { sfx.goldChime(); if (!book.open) note('<b>Safe on Sui.</b> Your Lofimon are in your wallet now.', 5); } else if (cloud.error && !book.open) note(`${cloud.error}.`, 6);
+  };
+  const keys = new Set(), book = createBook(el, () => { keys.clear(); hud(); }, { chain, cloud: () => cloud, act: sui });
   const stand = (spots, yaws, foe) => { Object.assign(pl, { x: spots[0].x - 3, z: spots[0].z + 2.2, yaw: yaws[0], y: 0, vx: 0, vz: 0 }); rival.hidden = !foe; if (foe) Object.assign(rival, { x: spots[1].x + 3.1, z: spots[1].z - 2.6, yaw: yaws[1], act: 'idle' }); };
   const battle = createBattle({ ctx, scene, fx, arena, parts, page: el, camera, wait, stand, icon });
   let mode = 'walk', starters = [], intro = 0, near = null, t = 0, cupAt = -1, run = 0; // run: a number that changes when you leave, so nothing carries on after
@@ -65,13 +73,15 @@ export async function build(ctx, fun, progress) {
   const drop = (w) => { w.tag.remove(); w.a.dispose(); const i = wilds.indexOf(w); if (i >= 0) wilds.splice(i, 1); };
 
   // ------------------------------------------------ the first friend
-  async function offer() { mode = 'walk'; for (const s of starters) s.dispose(); starters = await Promise.all(STARTERS.map((id) => spawn(ctx, scene, id))); starters.forEach((a, i) => { a.put((i - 1) * 4.2, 1 + Math.abs(i - 1) * 1.1, (1 - i) * 0.35); a.do('enter'); see(a.id); }); }
-  async function choose(a) { if (a.chosen) return; mode = 'scene'; sfx.cry(a.id); const mine = run, d = a.d, yes = await book.ask(`${d.name}?`, `<div class="pick">${icon(a.id, 'big')}<div><p>${d.note}</p><p><i class="clan" style="--c:${CLANS[d.clan].color}">${CLANS[d.clan].name}</i> ${CLANS[d.clan].why}.</p></div></div>`, [['y', 'Choose it'], ['n', 'Keep looking']]); if (mine !== run) return; if (yes !== 'y') { mode = 'walk'; return; }
+  let offering = false; async function offer() { mode = 'walk'; for (const s of starters) s.dispose(); starters = []; offering = true; starters = await Promise.all(STARTERS.map((id) => spawn(ctx, scene, id))); starters.forEach((a, i) => { a.put((i - 1) * 4.2, 1 + Math.abs(i - 1) * 1.1, (1 - i) * 0.35); a.do('enter'); see(a.id); }); offering = false; arrive(); }
+  // they turned up on Sui while the three were waiting on the ice
+  const arrive = () => { if (!owned() && !starters.length && !offering && mode === 'walk' && cloud.state === 'safe') { while (wilds.length) drop(wilds[0]); offer(); note('<b>This wallet has no Lofimon yet.</b> Choose a first friend.', 7); return; } if (!owned() || !starters.length || mode !== 'walk' || starters.some((s) => s.chosen)) return; for (const s of starters) s.dispose(); starters = []; near = null; arena.show('LOFIMON', `${owned()} of 30 found`); note(`<b>Welcome back!</b> ${owned() === 1 ? 'Your Lofimon was' : `Your ${owned()} Lofimon were`} waiting for you on Sui.`, 7); sfx.goldChime(); arena.cheer(1); for (let i = wilds.length; i < WILD; i++) another(); };
+  async function choose(a) { if (a.chosen) return; mode = 'scene'; sfx.cry(a.id); const mine = run, d = a.d, yes = await book.ask(`${d.name}?`, `<div class="pick">${icon(a.id, 'big')}<div><p>${d.note}</p><p><i class="clan" style="--c:${CLANS[d.clan].color}">${CLANS[d.clan].name}</i> ${CLANS[d.clan].why}.</p></div></div>`, [['y', 'Choose it'], ['n', 'Keep looking']]); if (mine !== run) return; if (yes !== 'y') { mode = 'walk'; arrive(); return; }
     a.chosen = true; a.do('cheer'); fx.confetti(V(a.x, 1.5, a.z)); sfx.fanfare(); arena.cheer(1.2); keep(a.id, 2); hud(); note(`<b>${d.name} is with you now.</b> Walk up to a wild Lofimon and press E.`, 7); await wait(1.5); if (mine !== run) return; for (const s of starters) if (s !== a) s.do('gulp'); a.do('gulp'); await wait(0.7); for (const s of starters) s.dispose(); starters = []; mode = 'walk'; for (let i = 0; i < WILD; i++) another(); }
 
   // ------------------------------------------------ meeting one
   const hideWilds = (on, but) => { for (const w of wilds) if (w.a !== but) w.a.root.position.y = on ? -50 : 0, w.away = on; };
-  const back = (x, z, yaw) => { battle.stop(); for (const w of wilds) w.a.scale = 1; hideWilds(false); rival.hidden = true; Object.assign(pl, { x, z, yaw, vx: 0, vz: 0, y: 0 }); view.yaw = yaw; mode = 'walk'; keys.clear(); hud(); arena.mood = 0.15; arena.show('LOFIMON', `${owned()} of 30 found`); };
+  const back = (x, z, yaw) => { battle.stop(); for (const w of wilds) w.a.scale = 1; hideWilds(false); rival.hidden = true; Object.assign(pl, { x, z, yaw, vx: 0, vz: 0, y: 0 }); view.yaw = yaw; mode = 'walk'; keys.clear(); hud(); arena.mood = 0.15; arena.show('LOFIMON', `${owned()} of 30 found`); cloud.glide(); };
   const practise = (T, xp) => T.map((f) => { const up = gain(f.id, xp); return `<li>${icon(f.id)} <b>${BY[f.id].name}</b> +${xp} xp${up ? ` <s>Lv ${rec.mons[f.id].lv}!</s>` : ''}</li>`; }).join('');
   function meet(w) {
     if (!rec.team.length) return; const mine = run, T = team(), at = { x: pl.x, z: pl.z, yaw: pl.yaw }; mode = 'battle'; w.to = null; w.rest = 3; hideWilds(true, w.a); arena.show(BY[w.a.id].name.toUpperCase(), `Wild · ${CLANS[BY[w.a.id].clan].name} clan · Lv ${w.lv}`, CLANS[BY[w.a.id].clan].color); arena.mood = 0.3;
@@ -170,7 +180,7 @@ export async function build(ctx, fun, progress) {
   // ------------------------------------------------ hands on
   const press = (code) => { if (book.open) { book.press(code); return; } if (battle.on) { battle.press(code); return; } if (code === 'Escape') { api.leave?.(); return; } if (intro > 0.3) { intro = 0.05; return; } if (mode !== 'walk') return; if (code === 'KeyE' && near) near.act(); else if (code === 'Space' && !pl.y) pl.vy = 5; else if (code === 'KeyB' || code === 'Tab') book.show(); };
   $('.l-duel').addEventListener('click', (e) => { const d = e.target.closest('[data-d]')?.dataset.d; if (d === 'link') link(); if (d === 'stop') { duel.close(); sfx.pop(); } });
-  el.querySelector('.l-btns').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'Escape') { if (!battle.on) api.leave?.(); } else press(b.dataset.k); }); $('.l-prompt').addEventListener('click', () => press('KeyE'));
+  el.querySelector('.l-btns').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'Escape') { if (!battle.on) api.leave?.(); } else if (b.dataset.k === 'cloud') { b.blur(); if (cloud.state === 'local' && !owned()) sui('connect'); else if (cloud.state === 'new') sui('save'); else book.show(); } else press(b.dataset.k); }); $('.l-prompt').addEventListener('click', () => press('KeyE'));
   const ptr = new Map(); let pinch = 0; el.addEventListener('pointerdown', (e) => { if (e.target !== el) return; if (intro > 0.3) { intro = 0.05; return; } ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
   addEventListener('pointermove', (e) => { const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.dist = Math.max(3, Math.min(20, view.dist * (pinch / d))); pinch = d; return; } view.yaw -= dx * 0.0052; view.pitch = Math.max(-0.05, Math.min(1.15, view.pitch + dy * 0.004)); });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { ptr.delete(e.pointerId); pinch = 0; }); el.addEventListener('wheel', (e) => { if (e.target.closest('#lmBook')) return; e.preventDefault(); view.dist = Math.max(3, Math.min(20, view.dist * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
@@ -178,11 +188,13 @@ export async function build(ctx, fun, progress) {
   const tune = () => { const k = !api.active || !ctx.music.on ? null : mode === 'battle' ? 'battle' : 'hub'; sfx.music(k); };
   const api = {
     scene, camera, keys, press, update, pl, view, battle, book, wilds, rec, fx, arena, meet, frostCup, duel, sfx, active: false, leave: null, spawnFor: (id) => spawn(ctx, scene, id), get mode() { return mode; }, get starters() { return starters; }, set intro(v) { intro = v; }, choose,
-    show(long) { run++; api.active = true; sfx.ready('battle'); el.classList.remove('hidden'); if (rec.globes.snow < 10) rec.globes.snow = 10; save(); hud(); keys.clear(); ptr.clear(); Object.assign(pl, { x: 0, z: START.z, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.PI }); Object.assign(view, { yaw: Math.PI, pitch: 0.2 }); mode = 'walk'; intro = long ? INTRO : 0; el.classList.toggle('intro', intro > 0); arena.cheer(1); arena.show('LOFIMON', owned() ? `${owned()} of 30 found` : 'Thirty to find. One Frost Cup.');
+    cloud, async show(long) { run++; api.active = true; sfx.ready('battle'); el.classList.remove('hidden'); if (rec.globes.snow < 10) rec.globes.snow = 10; save(); hud(); keys.clear(); ptr.clear(); Object.assign(pl, { x: 0, z: START.z, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.PI }); Object.assign(view, { yaw: Math.PI, pitch: 0.2 }); mode = 'walk'; intro = long ? INTRO : 0; el.classList.toggle('intro', intro > 0); arena.cheer(1); arena.show('LOFIMON', owned() ? `${owned()} of 30 found` : 'Thirty to find. One Frost Cup.');
+      const mine = run, look = cloud.pull(); if (!owned() && cloud.on && chain.address()) { note('Looking for your Lofimon on Sui…', 5); await Promise.race([look, wait(5)]); if (mine !== run) return; }
       if (!owned()) { offer(); note('<b>Welcome to the Frost Colosseum!</b> Three Lofimon wait on the ice. Choose your first friend.', 9); } else for (let i = wilds.length; i < WILD; i++) another(); },
     // an invite link: into that friend's room (after a first Lofimon, for someone new)
     join(id) { if (DUELS && !duel.on) { duel.open(id); note('<b>Your friend is waiting for a duel.</b>', 5); } },
-    hide() { sfx.music(null); run++; duel.close(); locked = false; guest?.g.removeFromParent(); guest = null; api.active = false; battle.stop(); hideWilds(false); if (book.open) book.close(); mode = 'walk'; cupAt = -1; timers.clear(); el.classList.add('hidden'); keys.clear(); },
+    hide() { cloud.glide(true); sfx.music(null); run++; duel.close(); locked = false; guest?.g.removeFromParent(); guest = null; api.active = false; battle.stop(); hideWilds(false); if (book.open) book.close(); mode = 'walk'; cupAt = -1; timers.clear(); el.classList.add('hidden'); keys.clear(); },
   };
+  let known; if (cloud.on) chain.onChange(() => { const who = chain.address(); if (who === known) return; known = who; if (api.active) void cloud.pull(); });
   return api;
 }

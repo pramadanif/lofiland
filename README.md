@@ -13,7 +13,7 @@ water wells Lofi Foundation builds. Free to play, no wallet needed. Every light 
 <tr><td>🐉 <b>New: Lofimon</b></td><td><a href="https://youtu.be/e-AnNfF9aBI"><b>Watch the trailer</b></a> (70 seconds: thirty creatures, a Colosseum, and duels with friends)</td></tr>
 <tr><td>📊 <b>Live on Sui</b></td><td><a href="https://lofiland.vercel.app/api/stats">/api/stats</a>: wallets that have played on chain, scores posted, gifts made from inside the park</td></tr>
 <tr><td>💧 <b>Lofi Foundation, live</b></td><td><a href="https://lofiland.vercel.app/api/foundation">/api/foundation</a>: every SUI and USDC gift its mainnet address has received</td></tr>
-<tr><td>📦 <b>Move package</b></td><td><a href="https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892"><code>0xe8b5…b892</code></a> on testnet: 7 modules, 53 tests, 4 versions</td></tr>
+<tr><td>📦 <b>Move package</b></td><td><a href="https://suiscan.xyz/testnet/object/0xe8b562aa6390a9eae62a97f9fd3b746058f081770f93898e2b629c58acb7b892"><code>0xe8b5…b892</code></a> on testnet: 8 modules, 67 tests, 5 versions</td></tr>
 </table>
 
 <table align="center">
@@ -99,6 +99,7 @@ Every on-chain moment is something a player does for fun. This is what happens u
 | **Light the Well of Light** | One light per address on a shared object everyone sees. Mints a numbered, soulbound **Glow Lantern**. | [`den.move`](move/lofiglow/sources/den.move) |
 | **Win a plush** from the Giant Claw | Mints a **Plush**, an NFT the player owns, can send and can trade through **Kiosk**. | [`plush.move`](move/lofiglow/sources/plush.move) |
 | **Open a mine** in Cave Tycoon | Mints a **Mine** the player owns. It digs by Sui's **Clock**, even with the tab closed, until its carts are full. | [`tycoon.move`](move/lofiglow/sources/tycoon.move) |
+| **Save your Lofimon** in the Frost Colosseum | One soulbound **Lofidex** holds the whole collection. Open it on any device; Move refuses a save that would lose a creature or a level. | [`lofimon.move`](move/lofiglow/sources/lofimon.move) |
 | **See today's Lucky Ride** | **`sui::random`** draws one of six cave rides a day; it pays double snowflakes. | [`daily.move`](move/lofiglow/sources/daily.move) |
 | **Give to Lofi Foundation** | Any amount from 0.01 SUI: real SUI on **mainnet**, wallet to Foundation. The gift is then recorded on testnet and mints a soulbound **Patron Lantern**. | [`donate.move`](move/lofiglow/sources/donate.move) |
 | **Look at the videotron** | Every SUI and USDC gift the Foundation's address has ever received, read from mainnet over **GraphQL** and priced with **DeepBook**. | [`foundation`](src/app/api/foundation/route.ts) |
@@ -229,7 +230,17 @@ Nobody gets hurt: a beaten Lofimon needs a nap. All thirty are original designs,
 That is also how duels work ([`duel.js`](src/game/lofimon/duel.js)): the two browsers send each other only a team, half a seed
 and their choices through a room for two on a Cloudflare Durable Object, and each plays the same battle. Both check the
 health totals every turn, and a match the two disagree on is called off.
-Lofimon progress is kept in your own browser for now: it has no board on Sui yet.
+
+**Your Lofimon are yours, on any device.** The whole collection (creatures, levels, team, globes, Cup and duels) is one
+soulbound `Lofidex` object in your wallet on Sui testnet ([`lofimon.move`](move/lofiglow/sources/lofimon.move)). Press **B**,
+then **Wallet or Google**, and open the Colosseum on another computer or phone: they are waiting on the ice. Gas is on us.
+
+- **A save never loses a friend.** The contract refuses a save that is missing a creature, a level or a Cup win the last one
+  had, so an old tab or a bug can't wipe a collection. Two devices that both played on are merged first
+  ([`cloud.js`](src/game/lofimon/cloud.js)).
+- A wallet asks before it signs, so saving is a button. The Guest Pass saves by itself when you leave the arena, but its key
+  lives in that browser: connect a wallet or Google to take your Lofimon elsewhere.
+- Battles run in the browser, so this is a save and not a proof. That is why Lofimon has no board and no prizes.
 
 ## The Water Express: to where the gifts go
 
@@ -332,7 +343,7 @@ by Santa Plaza and by the videotron at the Well of Light. It is drawn from the l
      └── presence ───────── who's in the park + quick chat (Cloudflare Durable Object, or /api/presence)
      │
      ▼
-  ┌──────────────── Sui testnet: Move package `lofiglow` (7 modules, 53 tests) ────────────────┐
+  ┌──────────────── Sui testnet: Move package `lofiglow` (8 modules, 67 tests) ────────────────┐
   │ arena    registry · top-10 boards · ed25519 + nonce check · soulbound Arena Badge          │
   │ den      the shared Well of Light · soulbound Glow Lantern                                 │
   │ plush    Giant Claw prizes as transferable NFTs · Kiosk TransferPolicy                     │
@@ -382,7 +393,7 @@ lost without it.
 
 | Piece | What for | Why |
 |---|---|---|
-| **Move 2024** | One package, `lofiglow`: 7 modules, 53 unit tests, three compatible upgrades (mines, mainnet gifts, the daily draw) | Rules nobody can bend, us included: one light per address, one badge per board, one lantern per gift |
+| **Move 2024** | One package, `lofiglow`: 8 modules, 67 unit tests, four compatible upgrades (mines, mainnet gifts, the daily draw, Lofimon) | Rules nobody can bend, us included: one light per address, one badge per board, one lantern per gift |
 | **Object model** | What a player earns is an object in their own wallet. Keepsakes and mines have `key` only, so they can't be sold or moved; plushies have `key` and `store`, so they can | A keepsake shows what you did; a prize is yours to give away. The type says which, with no extra code |
 | **Shared objects and tables** | The arena registry, the Well, the claw machine and the mine directory are shared; players, nonces and gift digests sit in tables | Everyone plays on the same boards, and "have you done this before?" is one lookup |
 | **ed25519 in Move** | Scores, plushies and gifts carry our server's signature; Move rebuilds the message with BCS and verifies it | Without it, anyone could call the contract with any score |
@@ -488,7 +499,7 @@ A judge gets one try, so nothing in Lofiland is allowed to hang or fail silently
 
 ## Security & testing
 
-- **53 Move unit tests**, happy and negative paths: forged, expired, reused and tampered signatures,
+- **67 Move unit tests**, happy and negative paths: forged, expired, reused and tampered signatures,
   another sender, caps, upgrade costs, the tycoon clock, the daily draw. Run `sui move test` in `move/lofiglow`.
   The test signatures are made by `move/lofiglow/scripts/` with the exact message layout the server
   signs, so the off-chain signer and the Move verifier are checked against each other.
@@ -529,7 +540,7 @@ pnpm install
 pnpm dev                                  # http://localhost:3000 (add ?judge for the guide)
 
 # Move package: build and test
-cd move/lofiglow && sui move test         # 53 tests
+cd move/lofiglow && sui move test         # 67 tests
 
 # The Coding Cave's questions, through the Sui compiler
 node --no-warnings tools/check-questions.mjs
@@ -582,7 +593,7 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 | `src/sui/` | Wallet, Guest Pass (`guest.js`), Sui reads and writes (`chain.js`), deployment ids. |
 | `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `daily` (the Lucky Ride), `foundation` (the Foundation's mainnet gifts), `stats` (Lofiland's numbers on chain), `art`, `presence`. |
 | `workers/presence/` | Presence, quick chat and the rooms for racing, fishing, coding and Lofimon duels, as Cloudflare Durable Objects. |
-| `move/lofiglow/` | The Move package, its 53 tests, its NFT art and deployment notes. |
+| `move/lofiglow/` | The Move package, its 67 tests, its NFT art and deployment notes. |
 | `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the park (`layout.mjs`, `habitat.mjs`), the Water Express's places and people (`desert.mjs`), the NFT mosaics (`mosaic.mjs`), Lofi University (`university.mjs`), the logo (`logo.html`), and the lesson checks (`check-*.mjs`). |
 
 ## Credits

@@ -1,4 +1,4 @@
-// What you have found, raised and won, kept in this browser.
+// What you have found, raised and won: the browser's copy (cloud.js keeps it on Sui as well, once there is a wallet).
 import { BY } from './dex.js';
 import { MAX_LV, fighter, xpFor } from './rules.js';
 const KEY = 'lofiland.lofimon.v1';
@@ -7,6 +7,8 @@ try { Object.assign(rec, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch
 for (const id of Object.keys(rec.mons)) if (!BY[id]) delete rec.mons[id];
 rec.team = rec.team.filter((id) => rec.mons[id]).slice(0, 3);
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch {} };
+// one browser, several wallets: each one's own collection
+export const stash = { put: (who, r) => { try { localStorage.setItem(`${KEY}.${who}`, JSON.stringify(r)); } catch {} }, get: (who) => { try { const r = JSON.parse(localStorage.getItem(`${KEY}.${who}`) || 'null'); return r?.mons ? r : null; } catch { return null; } } };
 export const owned = () => Object.keys(rec.mons).length;
 export const topLevel = () => Math.max(1, ...Object.values(rec.mons).map((m) => m.lv));
 export const team = () => rec.team.map((id) => fighter(id, rec.mons[id].lv));
