@@ -7,6 +7,7 @@ import Controls from './Controls';
 import GameUI from './GameUI';
 import Guide from './Guide';
 import Minimap from './Minimap';
+import ParkMap from './ParkMap';
 import MusicButton from './MusicButton';
 import { Prompt, Toast } from './Prompt';
 import QuestLog from './QuestLog';
@@ -39,6 +40,7 @@ export default function Hud() {
       <TouchControls />
       <Arcade />
       <RidePass />
+      <ParkMap />
       <RideHud />
     </>
   );
