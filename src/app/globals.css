@@ -304,8 +304,18 @@ body.touch.sui-open #sui { display: block; z-index: 13; }
 #donate p { margin: 8px 0 12px; }
 #donate .amounts { display: flex; gap: 10px; justify-content: center; }
 #donate .amounts button, #donate .close { font: 600 15px var(--pix); padding: 7px 12px; border: 0; background: #2c5ea8; color: #fff; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
+#donate .amounts button { font: 24px/1 'VT323', monospace; padding: 7px 11px; }
 #donate small { display: block; margin-top: 10px; color: #8a93a8; }
-#donate .amounts small { display: inline; margin: 0 0 0 4px; font-size: 11px; color: #cfe2ff; }
+#donate .amounts small { display: block; margin: 3px 0 0; white-space: nowrap; font-size: 18px; color: #cfe2ff; }
+#donate .amounts button.on { background: #1f9d6b; }
+#donate .own { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 14px; }
+#donate .own button { width: 40px; height: 40px; border: 0; font: 600 20px var(--pix); background: #2c5ea8; color: #fff; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
+#donate .own label { font: 26px/1 'VT323', monospace; color: #1b2336; }
+#donate .own input { width: 118px; height: 40px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 0; text-align: right; font: 30px/1 'VT323', monospace; color: #1b2336; background: #fff; box-shadow: 0 0 0 3px #1b2336; user-select: text; -webkit-user-select: text; }
+#donate .own input:focus { outline: 3px solid #ffd25a; outline-offset: 3px; }
+#donate .give { display: block; width: 100%; margin-top: 16px; padding: 9px 12px; border: 0; font: 30px/1 'VT323', monospace; background: #1f9d6b; color: #fff; box-shadow: 0 0 0 3px #1b2336; cursor: pointer; }
+#donate .give small { display: inline; margin: 0 0 0 4px; font-size: 22px; color: #d8ffe9; }
+#donate .give:disabled { background: #8a93a8; cursor: default; }
 #donate .price:empty { display: none; }
 #donate .price { color: #2c7be0; }
 #pass .suins { color: #2c7be0; font-weight: 400; }

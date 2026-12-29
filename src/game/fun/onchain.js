@@ -176,26 +176,59 @@ export function createOnchain(ctx, fun) {
     render();
   };
 
-  // the donation card at the well
-  // the card shows what a gift is worth in dollars, at DeepBook's SUI/USDC price
+  // the donation card at the well: pick 1, 5 or 10 SUI, or type any amount from 0.01 up; nothing is sent until GIVE.
+  // It shows what the gift is worth in dollars, at DeepBook's SUI/USDC price
+  const MIN_GIFT = 0.01;
+  const amountEl = $('giftAmount'), giveEl = donateEl.querySelector('.give');
+  let price = 0;
+  const giftAmount = () => { // null while the box doesn't hold an amount we can send
+    const t = amountEl.value.trim().replace(',', '.');
+    return /^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(t) && Number(t) >= MIN_GIFT ? Number(t) : null;
+  };
+  const dollars = (sui) => (price ? ` <small>≈ $${(sui * price).toFixed(2)}</small>` : '');
+  const showGift = () => {
+    const sui = giftAmount();
+    giveEl.disabled = sui === null;
+    giveEl.innerHTML = sui === null ? `from ${MIN_GIFT} SUI, two decimals` : `GIVE ${sui} SUI${dollars(sui)}`;
+    for (const b of donateEl.querySelectorAll('[data-sui]')) b.classList.toggle('on', Number(b.dataset.sui) === sui);
+  };
+  const setGift = (sui) => { amountEl.value = String(Math.max(MIN_GIFT, Math.round(sui * 100) / 100)); showGift(); };
+  const step = (dir) => { // whole SUI from 1 up, tenths below it
+    const now = giftAmount() ?? 1, by = now > 1 || (now === 1 && dir > 0) ? 1 : 0.1;
+    setGift(by === 1 ? Math.max(1, now + dir) : Math.min(1, now + dir * by));
+  };
   const openDonate = (title = 'LOFI FOUNDATION') => {
     donateEl.querySelector('.who').textContent = title;
     donateEl.classList.remove('hidden');
+    showGift();
     chain.suiPrice().then((p) => {
       if (!p) return;
-      for (const b of donateEl.querySelectorAll('[data-sui]')) b.innerHTML = `${b.dataset.sui} SUI <small>≈ $${(b.dataset.sui * p).toFixed(2)}</small>`;
+      price = p;
+      for (const b of donateEl.querySelectorAll('[data-sui]')) b.innerHTML = `${b.dataset.sui} SUI${dollars(b.dataset.sui)}`;
       const line = donateEl.querySelector('.price');
       if (line) line.textContent = `1 SUI ≈ $${p.toFixed(2)}, the last trade on DeepBook's SUI/USDC pool`;
+      showGift();
     });
   };
-  donateEl.querySelector('.close').addEventListener('click', () => donateEl.classList.add('hidden'));
-  for (const b of donateEl.querySelectorAll('[data-sui]'))
-    b.addEventListener('click', () => {
-      const sui = Number(b.dataset.sui);
-      donateEl.classList.add('hidden');
-      if (!chain.address() || chain.isGuest()) { ctx.toast('WELL OF LIGHT', chain.isGuest() ? 'A gift is real SUI, so it needs your own wallet. Disconnect the Guest Pass in the Sui panel, then connect yours.' : 'Connect your own wallet in the Sui panel first.', 5); return; }
-      give(sui);
-    });
+  const closeDonate = () => { amountEl.blur(); donateEl.classList.add('hidden'); };
+  const sendGift = () => {
+    const sui = giftAmount();
+    if (sui === null) return;
+    closeDonate();
+    if (!chain.address() || chain.isGuest()) { ctx.toast('WELL OF LIGHT', chain.isGuest() ? 'A gift is real SUI, so it needs your own wallet. Disconnect the Guest Pass in the Sui panel, then connect yours.' : 'Connect your own wallet in the Sui panel first.', 5); return; }
+    give(sui);
+  };
+  donateEl.querySelector('.close').addEventListener('click', closeDonate);
+  donateEl.querySelector('.less').addEventListener('click', () => step(-1));
+  donateEl.querySelector('.more').addEventListener('click', () => step(1));
+  giveEl.addEventListener('click', sendGift);
+  amountEl.addEventListener('input', showGift);
+  amountEl.addEventListener('focus', () => amountEl.select());
+  amountEl.addEventListener('keydown', (e) => { // typing an amount is not walking, jumping or opening the pass
+    e.stopPropagation();
+    if (e.code === 'Escape') closeDonate();
+  });
+  for (const b of donateEl.querySelectorAll('[data-sui]')) b.addEventListener('click', () => setGift(Number(b.dataset.sui)));
   // A real gift: checked against the wallet's mainnet SUI first, sent on mainnet (the wallet asks),
   // then recorded on testnet with a PatronLantern. If that last step fails, the gift is safe with
   // the Foundation and P lights the lantern later.

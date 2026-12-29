@@ -95,7 +95,7 @@ Every on-chain moment is something a player does for fun. This is what happens u
 | **Win a plush** from the Giant Claw | Mints a **Plush**, an NFT the player owns, can send and can trade through **Kiosk**. | [`plush.move`](move/lofiglow/sources/plush.move) |
 | **Open a mine** in Cave Tycoon | Mints a **Mine** the player owns. It digs by Sui's **Clock**, even with the tab closed, until its carts are full. | [`tycoon.move`](move/lofiglow/sources/tycoon.move) |
 | **See today's Lucky Ride** | **`sui::random`** draws one of six cave rides a day; it pays double snowflakes. | [`daily.move`](move/lofiglow/sources/daily.move) |
-| **Give to Lofi Foundation** | Real SUI on **mainnet**, wallet to Foundation. The gift is then recorded on testnet and mints a soulbound **Patron Lantern**. | [`donate.move`](move/lofiglow/sources/donate.move) |
+| **Give to Lofi Foundation** | Any amount from 0.01 SUI: real SUI on **mainnet**, wallet to Foundation. The gift is then recorded on testnet and mints a soulbound **Patron Lantern**. | [`donate.move`](move/lofiglow/sources/donate.move) |
 | **Look at the videotron** | Every SUI and USDC gift the Foundation's address has ever received, read from mainnet over **GraphQL** and priced with **DeepBook**. | [`foundation`](src/app/api/foundation/route.ts) |
 | **Wear a Mystic Yeti** | The wallet's yetis are found on mainnet, inside **kiosks** too, with their art from a **Walrus Site**. | [`chain.js`](src/sui/chain.js) |
 | **Hold $LOFI** | The balance is read on mainnet: a gold aura, a hat, a cheaper Giant Claw. | [`chain.js`](src/sui/chain.js) |
