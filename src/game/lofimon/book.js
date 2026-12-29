@@ -3,7 +3,7 @@ import { BY, CLANS, DEX, GLOBES, RARITY } from './dex.js';
 import { movesOf, xpFor, MAX_LV } from './rules.js';
 import { rec, owned, toggle } from './save.js';
 import { chip } from './battle.js';
-import * as sfx from '../fun/audio.js';
+import * as sfx from './sound.js';
 
 export const icon = (id, cls = '') => { const i = BY[id].n - 1; return `<i class="mon ${cls}" style="background-position:${(i % 6) * 20}% ${Math.floor(i / 6) * 25}%"></i>`; };
 export function createBook(page, onClose) {

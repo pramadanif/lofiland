@@ -208,6 +208,8 @@ Lofimon out on the ice.
 - **Fights are filmed.** A big move opens on a close-up with its name across the screen; then the creature charges, dives out of
   the northern lights or lets go a blast, the hit freezes for one inked frame, and slow motion circles the one who took it. **Space** runs
   it three times as fast, and with reduced motion switched on in your system the flashes, speed lines and shaking stay off.
+- **It has a sound of its own.** One tune for walking the ice and a faster one for battles, a voice for each creature (the bigger, the
+  deeper), a different sound for each clan's attacks and a crowd that cheers. All of it was written for the park, in code.
 - **Five clans in a ring:** Frost beats Tide, Tide beats Stone, Stone beats Storm, Storm beats Aurora, Aurora beats Frost.
 - **Catch them in snow globes.** Snow, Golden and Aurora: the weaker the creature, the better a globe holds, and the odds
   are on the button before you throw.
@@ -538,6 +540,7 @@ node --no-warnings tools/check-lofimon.mjs
 # Voxel assets (already built into public/models)
 node tools/build.mjs habitat              # the park
 node tools/build.mjs university           # Lofi University (and: students)
+node tools/lofimon-music.mjs              # the Colosseum's two tunes, synthesised (needs ffmpeg)
 node tools/lofimon.mjs                    # the thirty Lofimon (lofimon-arena.mjs: the Colosseum)
 node tools/build.mjs desert               # the Water Express's desert, village and Indonesia
 ```

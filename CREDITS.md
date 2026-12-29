@@ -15,6 +15,7 @@ The [MIT License](LICENSE) covers this repo's code only. Lofi, the Mystic Yetis,
 | [Voxel Animals: Farm, Forest & Wild](https://zaddyfi.itch.io/animals-farm-forest) | ZaddyFi | CC0 1.0 (free tier; the rig-ready penguin) |
 | [Cold Biome Voxel Asset Pack](https://makovice.itch.io/cold-biome-voxel-asset-pack) | MakoviceMH | CC0 (no resale of the assets) |
 | [Cozy Frequency Vol. 1](https://pghnerd.itch.io/cozy-frequency-vol-1-free-lofi-music-pack) | Music by PghNerd (Four One Two Talk) | Free for commercial games |
+| Frost Colosseum and battle themes (`lofimon-hub.mp3`, `lofimon-battle.mp3`) | Written for Lofiland and played by [`tools/lofimon-music.mjs`](tools/lofimon-music.mjs) | Original |
 | [IT'S SNOWTIME](https://fablefly-music.itch.io/its-snowtime) | Fablefly Music | Royalty-free, credit required |
 | [Desert Theme](https://opengameart.org/content/desert-theme-0) (the Water Express's desert) | Tarush Singhal | CC0 |
 | [Crisp Cozy Free](https://anipixels.itch.io/crisp-cozy-free) | Anipixels | Free for commercial use |

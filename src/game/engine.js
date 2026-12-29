@@ -2321,14 +2321,15 @@ export async function startGame() {
   paradeMusic.volume = 0.5;
   let paradeOn = false;
   // on the Water Express the radio changes for the desert (Tarush Singhal's Desert Theme), loaded only on the first ride
-  let tourMusic = null, tourOn = false;
+  let tourMusic = null, tourOn = false, arenaOn = false, ctxDraw = () => composer.render(); // arenaOn: the Frost Colosseum plays its own tunes
   const syncMusic = () => {
     musicBtn.textContent = musicOn ? '♪ Music on' : '♪ Music off';
     const on = tourOn ? tourMusic : paradeOn ? paradeMusic : music;
     for (const m of [music, paradeMusic, tourMusic]) if (m && m !== on) m.pause();
-    if (musicOn) on.play().catch(() => {});
+    if (musicOn && !arenaOn) on.play().catch(() => {});
     else on.pause();
   };
+  const setArenaMusic = (on) => { arenaOn = on; syncMusic(); };
   const setTourMusic = (on) => {
     if (on && !tourMusic) { tourMusic = new Audio('/audio/music-desert.mp3'); tourMusic.loop = true; tourMusic.volume = 0.5; }
     tourOn = on;
@@ -2708,7 +2709,8 @@ export async function startGame() {
     addCollider: (x, z, r, bx = x, bz = z) => colliders.push([x, z, bx, bz, r]), // a post, or a wall from (x, z) to (bx, bz)
     isStarted: () => started, isFpp: () => view === 'fpp', cameraBehind: () => cameraBehind(),
     wellPulse: () => wellBeacon.pulse(),
-    music: { parade: setParadeMusic, tour: setTourMusic },
+    music: { parade: setParadeMusic, tour: setTourMusic, arena: setArenaMusic, get on() { return musicOn; } },
+    draw: () => ctxDraw(), // a frame with the resolution kept in step with the machine
   });
 
   setupTouch(); // a joystick and buttons on phones and tablets
@@ -2731,7 +2733,7 @@ export async function startGame() {
   // creeps back up when there's room. Models, shadows and effects stay the
   // same; only the pixel count changes, and only as much as needed.
   const PR_MAX = COARSE ? 1 : Math.min(1.25, devicePixelRatio), PR_MIN = Math.min(PR_MAX, COARSE ? 0.7 : 0.8);
-  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, lightShadows = COARSE, drops = 0;
+  let pr = PR_MAX, adaptT = performance.now(), adaptFrames = 0, goodSecs = 0, lastDrop = 0, slowSecs = 0, slowRun = 0, lightShadows = COARSE, drops = 0;
   const warmUntil = performance.now() + 8000; // the first seconds compile shaders and stream models: they say nothing about speed
   const setPR = (v) => {
     pr = v;
@@ -2751,10 +2753,24 @@ export async function startGame() {
     if (fps < 45 && pr <= PR_MIN && !lightShadows && ++slowSecs >= 4) { lightShadows = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     // a resolution change shows as a blink, so it changes rarely: down when it must, up only after
     // a long smooth stretch, and never up again once it has had to come down twice
-    if (fps < 50 && pr > PR_MIN) { setPR(Math.max(PR_MIN, pr - (fps < 40 ? 0.25 : 0.15))); lastDrop = now; goodSecs = 0; drops++; }
+    slowRun = fps < 50 ? slowRun + 1 : 0; // one slow second is something loading; two in a row are the machine
+    if (slowRun > 1 && pr > PR_MIN) { setPR(Math.max(PR_MIN, pr - (fps < 40 ? 0.25 : 0.15))); lastDrop = now; goodSecs = 0; drops++; }
     else if (fps > 58 && pr < PR_MAX && drops < 2) { if (++goodSecs >= (now - lastDrop < 60000 ? 20 : 10)) { setPR(Math.min(PR_MAX, pr + 0.1)); goodSecs = 0; } }
     else goodSecs = 0;
   };
+  // One frame. A change of resolution empties the canvas, so it comes before the drawing: after it, one frame would
+  // show nothing but the page behind, which is light blue. The sun's shadows are drawn every second frame: they
+  // cost a third of the time, and nothing in the park moves far in a sixtieth of a second.
+  let odd = false;
+  const draw = () => {
+    adapt();
+    const map = renderer.shadowMap, half = renderPass.scene === lastDrawn; lastDrawn = renderPass.scene; odd = !odd;
+    if (half) { map.autoUpdate = false; map.needsUpdate = odd; }
+    composer.render();
+    map.autoUpdate = true;
+  };
+  let lastDrawn = null;
+  ctxDraw = draw;
   renderer.setAnimationLoop(() => {
     const t = clock.getElapsedTime() + T_OFFSET;
     const dt = Math.min(0.05, Math.max(0, t - (lastT ?? t)));
@@ -2793,8 +2809,7 @@ export async function startGame() {
     if (view === 'tpp' && !fun.camHold) fun.afterCamera?.(); // e.g. the Big Top keeps the camera under its canvas
     renderer.info.reset(); // count every pass of the frame (shadows, scene, bloom)
     cinematic.render(t); // while the prologue's cinematic plays it swaps in its own set
-    composer.render();
-    adapt();
+    draw();
     // ?stats shows the frame cost in the corner
     if (statsEl && (frames++ % 30 === 0)) {
       const { calls, triangles } = renderer.info.render;

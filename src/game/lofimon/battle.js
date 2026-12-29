@@ -1,6 +1,6 @@
 // The arena acts out what rules.js decides: the camera, the timing ring, the snow globes, and the page's buttons.
 import * as THREE from 'three';
-import * as sfx from '../fun/audio.js';
+import * as sfx from './sound.js';
 import { BY, CLANS, GLOBES } from './dex.js';
 import { MAX_BREATH, active, against, catchOdds, health, movesOf, newBattle, turn } from './rules.js';
 import { sizeOf, spawn } from './mons.js';
@@ -72,7 +72,7 @@ export function createBattle({ ctx, scene, fx, arena, parts, page, camera, wait,
     settle(); const f = st.b.sides[s].team[idx], p = spots[s], old = st.act[s];
     if (old && !old.keepIt) { if (!old.gone) { old.do('gulp'); sfx.tone(900, { dur: 0.3, vol: 0.08, slide: 0.4 }); await wait(0.45); } old.dispose(); }
     const next = await spawn(ctx, scene, f.id); if (!st.on) { next.dispose(); return; } next.gone = true; next.scale = boost(f.id) * (s ? 1.18 : 1); next.put(p.x, p.z, yaws[s]); st.act[s] = next; see(f.id);
-    const g = await toss('snow', V(p.x + (s ? 2.8 : -2.4), 1.6, p.z + (s ? -2.4 : 2)), V(p.x, 1.1, p.z), first ? 0.55 : 0.45, 1.6); g.open(1); fx.burst(V(p.x, 1.2, p.z), [0xffffff, 0xbfe9ff, parseInt(CLANS[next.d.clan].color.slice(1), 16)], 44, { v: 6 }); fx.ring(p, 4, parseInt(CLANS[next.d.clan].color.slice(1), 16)); sfx.pop(); sfx.chime(6); next.do('enter'); next.flash = 1; const other = st.act[1 - s]; if (other) cine.hero(next, other, 1.1); arena.cheer(0.6); cards(); await wait(0.34); g.group.visible = false; await wait(other ? 0.75 : 0.2); shot('wide');
+    const g = await toss('snow', V(p.x + (s ? 2.8 : -2.4), 1.6, p.z + (s ? -2.4 : 2)), V(p.x, 1.1, p.z), first ? 0.55 : 0.45, 1.6); g.open(1); fx.burst(V(p.x, 1.2, p.z), [0xffffff, 0xbfe9ff, parseInt(CLANS[next.d.clan].color.slice(1), 16)], 44, { v: 6 }); fx.ring(p, 4, parseInt(CLANS[next.d.clan].color.slice(1), 16)); sfx.pop(); sfx.chime(6); next.do('enter'); sfx.cry(f.id); next.flash = 1; const other = st.act[1 - s]; if (other) cine.hero(next, other, 1.1); arena.cheer(0.6); cards(); await wait(0.34); g.group.visible = false; await wait(other ? 0.75 : 0.2); shot('wide');
   }
 
   // ------------------------------------------------ acting out a turn
@@ -89,7 +89,7 @@ export function createBattle({ ctx, scene, fx, arena, parts, page, camera, wait,
       else if (e.k === 'up') { cards(); if (e.by) { pop(e.side, `${e.by > 0 ? '▲' : '▼'} ${STAT[e.stat]}`, e.by > 0 ? 'u' : 'd'); } else say('It cannot go any further.'); await wait(0.5); }
       else if (e.k === 'freeze') { A.frozen = true; fx.burst(A.chest(V()), [0xffffff, 0x8fdcff], 40); say(`${name(e.side)} is frozen solid!`); cards(); await wait(0.8); }
       else if (e.k === 'thaw') { say(`${name(e.side)} is frozen and cannot move!`); await wait(0.7); A.frozen = false; fx.burst(A.chest(V()), [0xffffff, 0x8fdcff], 30, { v: 3 }); cards(); await wait(0.3); }
-      else if (e.k === 'faint') { A.keepIt = false; sfx.tone(420, { dur: 0.7, vol: 0.13, slide: 0.3 }); arena.cheer(1.1); say(`${name(e.side)} needs a nap.`); await cine.nap(A, O); shot('wide'); }
+      else if (e.k === 'faint') { A.keepIt = false; arena.cheer(1.1); say(`${name(e.side)} needs a nap.`); await cine.nap(A, O); shot('wide'); }
       else if (e.k === 'send') { shot('wide'); say(e.side ? `${st.title} sends out <b>${BY[st.b.sides[1].team[e.to].id].name}</b>!` : `Go, <b>${BY[st.b.sides[0].team[e.to].id].name}</b>!`); await send(e.side, e.to); }
       else if (e.k === 'globe') await capture(e);
       else if (e.k === 'end') end = e.how;
@@ -100,7 +100,7 @@ export function createBattle({ ctx, scene, fx, arena, parts, page, camera, wait,
     const F = st.act[1], p = spots[1]; rec.globes[e.globe]--; save(); say(`You throw ${/^[AEIOU]/.test(GLOBES[e.globe].name) ? 'an' : 'a'} <b>${GLOBES[e.globe].name}</b>!`);
     const top = V(F.x, F.size.h * 0.5, F.z), g = await toss(e.globe, V(spots[0].x - 1.6, 1.8, spots[0].z + 1.4), top, 0.7, 3.4); g.open(1); fx.flash(top, 0xffffff, 40); fx.burst(top, [0xffffff, 0xbfe9ff], 40, { g: 0, v: 4 }); sfx.tone(700, { dur: 0.45, vol: 0.12, slide: 2.4 }); F.do('gulp'); for (let i = 0; i < 26; i++) { const a = rnd(0, 6.28), r = F.size.r * 1.6; v1.set(F.x + Math.cos(a) * r, rnd(0.3, F.size.h), F.z + Math.sin(a) * r); fx.add({ p: v1, v: v2.copy(top).sub(v1).multiplyScalar(2.2), life: 0.45, size: 0.16, c: new THREE.Color(1.4, 1.6, 1.8) }); }
     await wait(0.55); g.open(0); shot('globe', 4); g.drop = { y: top.y, v: 0 }; await wait(0.75); g.drop = null; g.group.position.set(p.x, 0.36, p.z); arena.mood = 0.02;
-    for (let i = 0; i < Math.min(3, e.shakes + (e.caught ? 0 : 1)); i++) { if (!e.caught && i === e.shakes) break; await wait(0.35); g.rock = 0.45; sfx.tone(330 + i * 60, { dur: 0.12, type: 'square', vol: 0.05 }); sfx.tick(i === 2); await wait(0.5); }
+    for (let i = 0; i < Math.min(3, e.shakes + (e.caught ? 0 : 1)); i++) { if (!e.caught && i === e.shakes) break; await wait(0.35); g.rock = 0.45; sfx.tick(i === 2); await wait(0.5); }
     await wait(0.35); arena.mood = 0.2;
     if (e.caught) { fx.burst(V(p.x, 0.7, p.z), [0xffd25a, 0xffffff, 0x8fdcff], 60, { v: 5 }); fx.ring(p, 3, 0xffd25a); sfx.fanfare(); arena.cheer(1.2); fx.confetti(V(p.x, 1.5, p.z), 90); say(`<b>${F.d.name}</b> moves into the globe. It likes the little tree.`); pop(1, 'Caught!', 'w'); await wait(1.7); g.group.visible = false; } else { g.open(1); fx.burst(V(p.x, 0.8, p.z), [0xffffff, 0xbfe9ff], 40); F.do('enter'); sfx.buzz(); say(['It climbed straight out.', 'It nearly stayed.', 'So close! One more shake.'][e.shakes] || 'It climbed out.'); await wait(0.5); g.group.visible = false; shot('wide'); await wait(0.6); }
   }
@@ -135,8 +135,8 @@ export function createBattle({ ctx, scene, fx, arena, parts, page, camera, wait,
     // actor: the wild one, already standing in the arena
     async start({ mine, theirs, wild, wit, seed, title, actor, done, duel = null, flip = false }) {
       const run = (st.run || 0) + 1; Object.assign(st, { run, duel, waiting: false, on: true, busy: true, title, done, result: null, act: [null, null], b: newBattle({ seed, mine, theirs, wild, wit, pvp: !!duel, flip }) }); el.classList.remove('hidden'); $('.lb-low').classList.add('busy'); $('.lb-pops').innerHTML = '';
-      settle(); stand(spots, yaws, !wild); if (actor) { actor.keepIt = true; actor.scale = boost(actor.id) * 1.18; actor.speed = 0; actor.put(spots[1].x, spots[1].z, yaws[1]); st.act[1] = actor; see(actor.id); actor.do('look'); }
-      cards(); say(wild ? `A wild <b>${BY[theirs[0].id].name}</b> wants to play!` : `<b>${title}</b> wants to battle!`); shot(wild ? 'foe' : 'trainer'); cam.pos.copy(cam.to).multiplyScalar(1.12); cam.look.copy(cam.at); sfx.tone(440, { dur: 0.16, type: 'square', vol: 0.06 }); sfx.tone(660, { dur: 0.26, type: 'square', vol: 0.06, delay: 0.14 }); arena.cheer(0.8);
+      settle(); stand(spots, yaws, !wild); if (actor) { actor.keepIt = true; actor.scale = boost(actor.id) * 1.18; actor.speed = 0; actor.put(spots[1].x, spots[1].z, yaws[1]); st.act[1] = actor; see(actor.id); actor.do('look'); sfx.cry(actor.id); }
+      cards(); say(wild ? `A wild <b>${BY[theirs[0].id].name}</b> wants to play!` : `<b>${title}</b> wants to battle!`); shot(wild ? 'foe' : 'trainer'); cam.pos.copy(cam.to).multiplyScalar(1.12); cam.look.copy(cam.at); sfx.goldChime(); arena.cheer(0.8);
       await wait(wild ? 1.05 : 1.1); if (!st.on) return; await cine.vs([mine[0].id, 'You'], [theirs[0].id, wild ? 'Wild' : title]); if (!st.on) return; shot('wide', 3); if (!wild) { say(`${title} sends out <b>${BY[theirs[0].id].name}</b>!`); await send(1, 0, true); } if (!st.on) return; say(`Go, <b>${BY[active(st.b, 0).id].name}</b>!`); await send(0, st.b.sides[0].at, true); if (!st.on || run !== st.run) return; if (duel?.over) { finish({ gave: 'gave', slow: 'slow', lost: 'lost' }[duel.over] || 'left'); return; } st.busy = false; st.due = performance.now() + THINK * 1000; menu();
     },
     // the other player gave up or left while we were choosing

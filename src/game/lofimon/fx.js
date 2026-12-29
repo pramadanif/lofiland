@@ -1,7 +1,7 @@
 // What an attack looks like: every clan has its own weather. All of it is one pool of little glowing blocks, a few
 // ice crystals that grow out of the ground, rings and lightning; nothing is loaded.
 import * as THREE from 'three';
-import * as sfx from '../fun/audio.js';
+import * as sfx from './sound.js';
 
 const N = 900, G = 9, LIGHTS = [0x3df5a8, 0x48e0ff, 0x7a8cff, 0xc66bff, 0xff7ad0].map((h) => new THREE.Color(h));
 export const TINT = { frost: [0x8fdcff, 0xe8fbff, 0x4fb4ff], tide: [0x2f8fe0, 0x7fe4ff, 0xffffff], stone: [0x7f92ba, 0x55688f, 0xdfe9f7], storm: [0xffd23c, 0xfff6c0, 0xb8a6ff], aurora: [0x3df5a8, 0xc66bff, 0xff7ad0] };
@@ -23,7 +23,7 @@ export function createFx(scene, wait) {
   const burst = (p, hues, n = 30, { v = 5, g = G, size = 0.16, life = 0.9, up = 0.5, k = 1.2 } = {}) => { for (let i = 0; i < n; i++) { W.set(rnd(-1, 1), rnd(-1, 1) + up, rnd(-1, 1)).normalize().multiplyScalar(rnd(0.35, 1) * v); add({ p, v: W, g, size: size * rnd(0.5, 1.3), life: life * rnd(0.6, 1.2), c: col(hues[i % hues.length], k), drag: 1 }); } };
   const chunk = (n, f) => { for (let i = 0; i < n; i++) f(i, i / Math.max(1, n - 1)); };
   // little sounds for each
-  const S_ = { frost: () => { for (const [i, f] of [1568, 2093, 2637].entries()) sfx.tone(f, { dur: 0.16, type: 'triangle', vol: 0.06, delay: i * 0.05 }); }, tide: () => { sfx.whoosh(); sfx.tone(300, { dur: 0.4, vol: 0.12, slide: 2 }); }, stone: () => { sfx.boom(); }, storm: () => { sfx.tone(1900, { dur: 0.09, type: 'sawtooth', vol: 0.07, slide: 0.2 }); sfx.boom(0.04); }, aurora: () => { for (const [i, f] of [659, 988, 1319, 1760].entries()) sfx.tone(f, { dur: 0.3, vol: 0.06, delay: i * 0.06 }); } };
+  const S_ = sfx.clan;
 
   const A = new THREE.Vector3(), B = new THREE.Vector3();
   // resolves when it lands
@@ -31,27 +31,27 @@ export function createFx(scene, wait) {
     async frost(a, b, big) {
       const n = big ? 14 : 5; sfx.whoosh();
       for (let i = 0; i < n; i++) { A.copy(a).add(W.set(rnd(-0.8, 0.8), rnd(-0.3, 1.1), rnd(-0.6, 0.6))); B.copy(b).add(W.set(rnd(-0.6, 0.6), rnd(-0.4, 0.6), rnd(-0.6, 0.6))); add({ p: A, v: B.sub(A).multiplyScalar(1 / 0.34), life: 0.36, size: 0.2, long: 5, c: col(TINT.frost[i % 3], 1.5) }); if (i % 3 === 2) await wait(0.05); }
-      await wait(0.3); S_.frost(); if (big) { chunk(11, (i) => { const an = i * 0.571 + 0.2, r = i < 3 ? 0.4 : rnd(1, 1.9); crystal(b.x + Math.cos(an) * r, b.z + Math.sin(an) * r, i < 3 ? 1.15 : rnd(0.6, 0.95)); }); ring(b, 5, 0x9fe8ff); shake = 0.5; }
+      await wait(0.3); S_.frost(big); if (big) { chunk(11, (i) => { const an = i * 0.571 + 0.2, r = i < 3 ? 0.4 : rnd(1, 1.9); crystal(b.x + Math.cos(an) * r, b.z + Math.sin(an) * r, i < 3 ? 1.15 : rnd(0.6, 0.95)); }); ring(b, 5, 0x9fe8ff); shake = 0.5; }
       burst(b, TINT.frost, big ? 70 : 26, { v: big ? 7 : 4.5 });
     },
     async tide(a, b, big) {
       sfx.whoosh(); const n = big ? 26 : 14, D = 0.5;
       for (let i = 0; i < n; i++) { const w = i / n * 9; chunk(big ? 4 : 2, (k) => { const an = w + (k * Math.PI * 2) / (big ? 4 : 2), r = big ? 0.9 : 0.4; A.copy(a).add(W.set(Math.cos(an) * r, Math.sin(an) * r, 0)); B.copy(b).add(W.set(Math.cos(an + 2) * r * 0.6, Math.sin(an + 2) * r * 0.6, 0)); add({ p: A, v: B.sub(A).multiplyScalar(1 / D).add(W.set(0, 1.4, 0)), g: 5.6, life: D, size: rnd(0.16, 0.3), c: col(TINT.tide[(i + k) % 3], 1.15) }); }); await wait(0.022); }
-      await wait(0.28); S_.tide(); chunk(big ? 60 : 26, (i, u) => { const an = u * 6.28; add({ p: B.set(b.x + Math.cos(an) * 0.6, 0.2, b.z + Math.sin(an) * 0.6), v: W.set(Math.cos(an) * rnd(1, 3), rnd(3, big ? 10 : 6), Math.sin(an) * rnd(1, 3)), g: 13, life: 1.1, size: rnd(0.14, 0.32), c: col(TINT.tide[i % 3], 1.15) }); }); ring(b, big ? 5.5 : 3, 0x7fe4ff); if (big) shake = 0.35;
+      await wait(0.28); S_.tide(big); chunk(big ? 60 : 26, (i, u) => { const an = u * 6.28; add({ p: B.set(b.x + Math.cos(an) * 0.6, 0.2, b.z + Math.sin(an) * 0.6), v: W.set(Math.cos(an) * rnd(1, 3), rnd(3, big ? 10 : 6), Math.sin(an) * rnd(1, 3)), g: 13, life: 1.1, size: rnd(0.14, 0.32), c: col(TINT.tide[i % 3], 1.15) }); }); ring(b, big ? 5.5 : 3, 0x7fe4ff); if (big) shake = 0.35;
     },
     async stone(a, b, big) {
       const n = big ? 7 : 3; sfx.tone(90, { dur: 0.4, vol: 0.16, slide: 1.6 });
       chunk(n, (i) => { A.set(b.x + rnd(-1.2, 1.2), 9 + i * 0.7, b.z + rnd(-1.2, 1.2)); add({ p: A, v: W.set(0, -14, 0), g: 12, life: 0.5 + i * 0.035, size: big ? rnd(0.7, 1.25) : rnd(0.4, 0.65), c: col(TINT.stone[i % 3], 0.8), rock: true }); });
-      await wait(0.46); S_.stone(); ring(b, big ? 6 : 3, 0xdfe9f7); shake = big ? 0.8 : 0.35; burst(b.clone().setY(0.3), TINT.stone, big ? 60 : 24, { v: big ? 8 : 5, size: 0.24, k: 0.85, up: 0.9 }); if (big) { await wait(0.12); ring(b, 8, 0xa9bce4, 0.7); }
+      await wait(0.46); S_.stone(big); ring(b, big ? 6 : 3, 0xdfe9f7); shake = big ? 0.8 : 0.35; burst(b.clone().setY(0.3), TINT.stone, big ? 60 : 24, { v: big ? 8 : 5, size: 0.24, k: 0.85, up: 0.9 }); if (big) { await wait(0.12); ring(b, 8, 0xa9bce4, 0.7); }
     },
     async storm(a, b, big) {
       chunk(12, () => add({ p: A.copy(a).add(W.set(rnd(-1.2, 1.2), rnd(-1, 1.2), rnd(-1, 1))), v: W.set(0, rnd(1, 4), 0), life: 0.35, size: 0.1, long: 3, c: col(0xfff6c0, 1.8) })); await wait(0.2);
-      for (let i = 0; i < (big ? 4 : 1); i++) { bolt(i && i < 3 ? B.copy(b).add(W.set(rnd(-1.5, 1.5), 0, rnd(-1.2, 1.2))) : b); S_.storm(); burst(b, TINT.storm, big ? 22 : 24, { v: 7, g: 4, size: 0.12, life: 0.5, k: 1.7 }); ring(b, big ? 5 : 3, 0xffe07a, 0.35); shake = big ? 0.55 : 0.25; if (big && i < 3) await wait(0.13); }
+      for (let i = 0; i < (big ? 4 : 1); i++) { bolt(i && i < 3 ? B.copy(b).add(W.set(rnd(-1.5, 1.5), 0, rnd(-1.2, 1.2))) : b); S_.storm(big && !i); burst(b, TINT.storm, big ? 22 : 24, { v: 7, g: 4, size: 0.12, life: 0.5, k: 1.7 }); ring(b, big ? 5 : 3, 0xffe07a, 0.35); shake = big ? 0.55 : 0.25; if (big && i < 3) await wait(0.13); }
     },
     async aurora(a, b, big) {
       const L = big ? 5 : 2, n = 22, D = 0.42; sfx.tone(520, { dur: 0.7, vol: 0.09, slide: 2.4 });
       for (let i = 0; i < n; i++) { chunk(L, (k) => { const off = (k - (L - 1) / 2) * 0.42; A.copy(a).add(W.set(Math.sin(i * 0.5 + k) * 0.5, off + Math.cos(i * 0.5) * 0.35, 0)); B.copy(b).add(W.set(Math.sin(i * 0.5 + k) * 0.7, off * 0.8, 0)); add({ p: A, v: B.sub(A).multiplyScalar(1 / D), life: D, size: 0.2, long: 3.4, c: LIGHTS[(k + (L === 2 ? i >> 3 : 0)) % 5].clone().multiplyScalar(1.35) }); }); if (i % 2) await wait(0.018); }
-      await wait(0.24); S_.aurora(); burst(b, [0x3df5a8, 0x48e0ff, 0xc66bff, 0xff7ad0], big ? 80 : 30, { v: big ? 7 : 4.5, g: 1.5, life: 1.2, k: 1.35 }); ring(b, big ? 5.5 : 3, 0xc66bff); if (big) { ring(b, 4, 0x3df5a8, 0.8, 1.6); shake = 0.3; } flash(b, 0xd8a0ff, 26);
+      await wait(0.24); S_.aurora(big); burst(b, [0x3df5a8, 0x48e0ff, 0xc66bff, 0xff7ad0], big ? 80 : 30, { v: big ? 7 : 4.5, g: 1.5, life: 1.2, k: 1.35 }); ring(b, big ? 5.5 : 3, 0xc66bff); if (big) { ring(b, 4, 0x3df5a8, 0.8, 1.6); shake = 0.3; } flash(b, 0xd8a0ff, 26);
     },
   };
   const help = {
