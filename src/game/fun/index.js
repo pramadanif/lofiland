@@ -22,6 +22,7 @@ import { createBigTop } from './bigtop.js';
 import { createFriends } from './friends.js';
 import { createPresence } from './presence.js';
 import { createLook } from './look.js';
+import { createKeys } from './keys.js';
 import { createQuickChat } from './quickchat.js';
 import { createMap } from './map.js';
 import { createWardrobe } from './wardrobe.js';
@@ -61,6 +62,7 @@ export function createFun(ctx) {
   // Sui is an extra, never a requirement: if the wallet kit can't start, the Den plays on
   try { fun.onchain = createOnchain(ctx, fun); } catch (e) { console.warn('Sui layer off:', e); }
   fun.wardrobe = createWardrobe(ctx, fun); // Y: pick which Mystic Yeti Lofi wears
+  fun.keys = createKeys(ctx, fun); // ?: every key, for whoever forgot one
   fun.pass = createPass(ctx, fun);
   fun.milestones = createMilestones(ctx, fun);
   fun.foundation = createFoundation(ctx, fun);
@@ -96,7 +98,7 @@ export function createFun(ctx) {
   ctx.scene.add(aura, mysticAura);
 
   const hudEls = ['wallet', 'showChip'].map((id) => document.getElementById(id));
-  fun.show = (on) => { hudEls.forEach((el) => el.classList.toggle('hidden', !on)); fun.onchain?.show(on); fun.chat.show(on); };
+  fun.show = (on) => { hudEls.forEach((el) => el.classList.toggle('hidden', !on)); fun.onchain?.show(on); fun.chat.show(on); fun.keys.show(on); };
   fun.update = (t, dt) => {
     const playing = ctx.isStarted();
     fireworks.update(dt);
@@ -127,7 +129,7 @@ export function createFun(ctx) {
       mysticAura.material.opacity = 0.5 + Math.sin(t * 3 + 1) * 0.2;
     }
     fun.look.update(t);
-    fun.wardrobe.update(dt);
+    fun.wardrobe.update(t, dt);
     fun.luckyRide.update(t);
     fun.waterExpress.update(t, dt);
     fun.chat.update();

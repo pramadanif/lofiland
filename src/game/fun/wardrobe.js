@@ -6,11 +6,11 @@
 // with its traits and rarity. Moving through the list dresses Lofi at once,
 // with a flash of light; WEAR keeps the yeti, BACK puts the last one back.
 // It all happens in a dressing room off the map, not out on the street.
-// It opens from the Den Pass, with Y, by itself the first time a wallet holds
-// more than one yeti, and as a demo wallet (five real yetis) from the judges'
-// guide, so anyone can try it.
+// It opens with Y for everyone, at its house on the boulevard (wardrobehouse.js), from the Den Pass, and by itself the
+// first time a wallet holds more than one yeti. Without a Mystic Yeti you try on a demo wallet of five real ones, and
+// the one you wear stays on: after a wallet or Guest Pass connects, and the next time you come back (TRIED).
 import { lookOf } from './look.js';
-import { labelSprite } from './util.js';
+import { createWardrobeHouse } from './wardrobehouse.js';
 import { pop, whoosh, goldChime } from './audio.js';
 
 const ART = (n) => `/api/art/${n}`; // the collection's Walrus Site art, through our CDN (src/app/api/art)
@@ -23,7 +23,7 @@ const DEMO = [
   { number: 2086, tier: 3, traits: { Fur: 'White', 'Face Pads': 'Pink', 'Head Gear': 'Headphones', Eyes: 'Lofi Snow Goggles', Mouth: 'Blue Smirk', Accessories: 'Vintage 80s Snow Suit' } },
 ].map((y) => ({ ...y, id: `demo-${y.number}`, name: `Mystic Yeti #${y.number}`, image: ART(y.number) }));
 const TRAITS = [['Fur', 'Fur'], ['Face Pads', 'Face'], ['Head Gear', 'Head gear'], ['Eyes', 'Eyes'], ['Mouth', 'Mouth'], ['Accessories', 'Outfit']];
-const SEEN = 'lofiland.wardrobe.seen.v1';
+const SEEN = 'lofiland.wardrobe.seen.v1', TRIED = 'lofiland.wardrobe.tried.v1';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function createWardrobe(ctx, fun) {
@@ -64,6 +64,13 @@ export function createWardrobe(ctx, fun) {
   const plain = { id: '', name: 'Plain Lofi', plain: true };
   const cur = () => list[sel];
 
+  // the demo yeti they last chose to wear, kept in this browser
+  let tried = '';
+  try { tried = localStorage.getItem(TRIED) || ''; } catch {}
+  const keep = (id) => { tried = id; try { if (id) localStorage.setItem(TRIED, id); else localStorage.removeItem(TRIED); } catch {} };
+  const triedLook = () => { const y = DEMO.find((d) => d.id === tried); return y ? lookOf(y) : null; };
+  if (!fun.onchain?.wearing && triedLook()) fun.look.set(triedLook());
+
   const dress = (y, fx = true) => {
     fun.look.set(y.plain ? null : lookOf(y));
     if (!fx) return;
@@ -76,7 +83,7 @@ export function createWardrobe(ctx, fun) {
     whoosh();
   };
   const render = () => {
-    const worn = demo ? before?.demoId : fun.onchain?.wearing?.id || '';
+    const worn = demo ? tried : fun.onchain?.wearing?.id || '';
     $('.wsub').textContent = demo ? `DEMO WALLET · ${list.length - 1} Mystic Yetis` : `${list.length - 1} Mystic Yeti${list.length === 2 ? '' : 's'} found in your wallet`;
     $('.wlist').innerHTML = list.map((y, i) => `<button type="button" class="wrow ${i === sel ? 'sel' : ''}" data-i="${i}">
         ${y.plain ? '<span class="wthumb plain">🐾</span>' : `<img class="wthumb" src="${esc(ART(y.number))}" alt="">`}
@@ -249,11 +256,11 @@ export function createWardrobe(ctx, fun) {
     const why = fun.busy?.();
     if (why) { ctx.toast('MYSTIC WARDROBE', why, 3); return; }
     const yetis = d ? DEMO : fun.onchain?.yetis || [];
-    if (!yetis.length) { ctx.toast('MYSTIC WARDROBE', 'No Mystic Yeti in this wallet yet. Hold one (in the wallet or a kiosk) and Lofi can wear it. Try the demo wallet in the judges\' guide.', 5); return; }
+    if (!yetis.length) { ctx.toast('MYSTIC WARDROBE', 'No Mystic Yeti in this wallet yet. Hold one (in the wallet or a kiosk) and Lofi can wear it.', 5); return; }
     demo = d;
     list = [...yetis, plain];
-    before = { look: fun.look.look, demoId: d ? before?.demoId ?? '' : '' };
-    const worn = d ? before.demoId : fun.onchain?.wearing?.id || '';
+    before = { look: fun.look.look };
+    const worn = d ? tried : fun.onchain?.wearing?.id || '';
     sel = d && !worn ? 0 : Math.max(0, list.findIndex((y) => (y.plain ? worn === '' : y.id === worn))); // a demo opens on its first yeti
     for (const y of yetis) new Image().src = ART(y.number); // the art is full size: start loading it all now
     turn = 0;
@@ -270,20 +277,27 @@ export function createWardrobe(ctx, fun) {
   }
   const wear = () => {
     const y = cur();
-    if (demo) before.demoId = y.id;
-    else fun.onchain?.wear(y.plain ? null : y.id);
+    if (demo) keep(y.id);
+    else { keep(''); fun.onchain?.wear(y.plain ? null : y.id); }
     before.look = fun.look.look;
     render();
     goldChime();
-    ctx.toast('MYSTIC WARDROBE', y.plain ? 'Plain Lofi it is.' : `Lofi is wearing ${y.traits['Mystic  Yeti'] || y.name}${demo ? ' (demo wallet)' : ', and everyone in the Den sees it'}.`, 3.5);
+    ctx.toast('MYSTIC WARDROBE', y.plain ? 'Plain Lofi it is.' : `Lofi is wearing ${y.traits['Mystic  Yeti'] || y.name}${demo ? ' (demo wallet)' : ''}, and everyone in the Den sees it.`, 3.5);
     setTimeout(leave, 450);
   };
   const leave = async () => { await fade(true); show(false); fade(false); };
-  const cancel = () => { fun.look.set(before?.look ?? null); leave(); };
+  const cancel = () => {
+    const y = cur(), worn = demo ? tried : fun.onchain?.wearing?.id || '';
+    fun.look.set(before?.look ?? null);
+    if (y.id !== worn) ctx.toast('MYSTIC WARDROBE', `Back to your old look. To keep ${y.plain ? 'plain Lofi' : y.traits['Mystic  Yeti'] || y.name}, press ENTER (or WEAR).`, 4);
+    leave();
+  };
+  // your own yetis if you hold any, else the demo wallet: everyone gets to dress up
+  const enter = () => (fun.onchain?.yetis?.length ? openWardrobe() : openWardrobe({ demo: true, scanMs: 900 }));
 
   el.addEventListener('click', (e) => {
     const r = e.target.closest('.wrow');
-    if (r) { pick(Number(r.dataset.i)); return; }
+    if (r) { const i = Number(r.dataset.i); if (i === sel) wear(); else pick(i); return; } // (again on the picked one: wear it)
     const w = e.target.closest('[data-w]')?.dataset.w;
     if (w === 'wear') wear();
     else if (w === 'back') cancel();
@@ -297,7 +311,7 @@ export function createWardrobe(ctx, fun) {
   addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea')) return;
     if (!open) {
-      if (e.code === 'KeyY' && !e.repeat && fun.onchain?.yetis?.length) openWardrobe();
+      if (e.code === 'KeyY' && !e.repeat && !fun.university?.active && !fun.lofimon?.active) enter();
       return;
     }
     e.stopImmediatePropagation();
@@ -309,21 +323,14 @@ export function createWardrobe(ctx, fun) {
     else if (e.code === 'Escape' || e.code === 'KeyY') cancel();
   }, true);
 
-  // its door in town: beside the Gift Shop, under a violet sign; a holder walks in with their own yetis, anyone else
-  // tries on the demo wallet
-  const gift = ctx.world.cabins.find((c) => c.id === 'gift');
-  if (gift) {
-    const door = [gift.pos[0] - 3.1, gift.pos[1] + 1.1];
-    const sign = labelSprite(THREE, 'MYSTIC WARDROBE', { w: 2.4, color: '#f4e8ff', bg: 'rgba(74, 24, 104, 0.95)' });
-    sign.position.set(door[0], 2.7, door[1]);
-    ctx.scene.add(sign);
-    ctx.interact({ pos: door, r: 1.6, label: () => (open ? null : fun.onchain?.yetis?.length ? 'Mystic Wardrobe: wear your Mystic Yeti' : 'Mystic Wardrobe: try on Mystic Yetis'),
-      act: () => (fun.onchain?.yetis?.length ? openWardrobe() : openWardrobe({ demo: true, scanMs: 1200 })) });
-  }
+  const house = createWardrobeHouse(ctx, { label: () => (open ? null : fun.onchain?.yetis?.length ? 'Mystic Wardrobe: wear your Mystic Yeti' : 'Mystic Wardrobe: dress up as a Mystic Yeti'), act: () => enter() });
 
   return {
     get isOpen() { return open; },
     open: openWardrobe,
+    enter,
+    triedLook, // what Lofi wears when the wallet has no Mystic Yeti of its own
+    forget: () => keep(''),
     demo: () => openWardrobe({ demo: true, scanMs: 1400 }),
     // the first time a wallet turns out to hold more than one yeti, the wardrobe opens by itself
     found(who, n) {
@@ -335,7 +342,8 @@ export function createWardrobe(ctx, fun) {
       try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch {}
       setTimeout(() => openWardrobe({ scanMs: 900 }), 600);
     },
-    update(dt) {
+    update(t, dt) {
+      house.update(t, dt);
       if (!ring.visible) return;
       ringT += dt;
       const k = Math.min(1, ringT / 0.7);

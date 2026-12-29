@@ -10,8 +10,9 @@ import { buildBellTower, buildCamera, buildCrown, buildFiveOrders, buildGatehous
 import { buildHabitat, CLIFF_VOXEL, HABITAT_VOXEL } from './habitat.mjs';
 import { buildWheel, WHEEL_VOXEL } from './wheel.mjs';
 import { buildWalrus } from './walrus.mjs';
+import { buildDoor, buildHanger, buildWardrobe, WARD_VOXEL } from './wardrobe.mjs';
 import { buildDesert, DESERT_SAND_VOXEL, DESERT_VOXEL, DESERT_PEOPLE_VOXEL } from './desert.mjs';
-import { BAY, RAIL, BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, LOFIMON, MAPS, NPCS, UNIVERSITY, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
+import { BAY, RAIL, BILLBOARD, BUNTING, CABINS, CAVES, DISTRICT, FLAKES, GAMES, WHEEL, HILL_VOXEL, PENGUINS, VALLEY, CAVE, CLIFF_Z, COASTER, DROPS, SANTA, GRANDSTAND, KIT, LANDS, LOFI, LOFIMON, MAPS, NPCS, UNIVERSITY, WARDROBE, PATHS, PLAZA, PROPS, RACE, RACERS, RING, SCOREBOARD, SIGNS, STATION, WELL, WORLD_HALF, ZONES } from './layout.mjs';
 
 export const VOXEL = 0.025;
 // voxel-art shading for the characters: undersides dark, sides slightly
@@ -101,6 +102,14 @@ if (!only || only === 'desert') {
 }
 
 const STONE = [0.93, 0.9, 1, 0.66, 1, 0.84]; // the campus: the sun comes from the south-west
+if (!only || only === 'wardrobe') {
+  // the Mystic Wardrobe's house: the wardrobe, what glows in it, its two doors and the hanger on top (tools/wardrobe.mjs)
+  const { body, lit } = buildWardrobe(), shade = [0.86, 0.86, 1, 0.6, 1, 0.8], o = { scale: WARD_VOXEL, greedy: true, faceShade: shade };
+  const m = (name, grid, material = { roughness: 0.6 }, opt = {}) => ({ name, mesh: meshGrid(grid, { ...o, cavity: 3, cavityStrength: 0.4, ...opt }), material });
+  const plain = { ao: false, cavity: 0, faceShade: null };
+  save('wardrobe.glb', [m('Body', body, { roughness: 0.6 }, { skipFace: (x, y, z, n) => n[1] === -1 && y === 0 }), m('Lit', lit, { unlit: true }, { ...plain, occluders: body }), m('DoorL', buildDoor(false)), m('DoorR', buildDoor(true)), m('Hanger', buildHanger(), { roughness: 0.35 })]);
+}
+
 if (!only || only === 'university') {
   const parts = [];
   const add = (name, b, { scale = UNI_VOXEL, cavity = 3, shade = STONE, rough = 0.92 } = {}) => {
@@ -147,7 +156,7 @@ if (!only || only === 'habitat') {
   // the world layout the viewer draws (ground, paths, props) plus anchor
   // points for its dynamic lights, all in metres
   const world = { worldHalf: WORLD_HALF, plaza: PLAZA, ring: RING, lofi: LOFI, maps: MAPS, paths: PATHS, zones: ZONES, lands: LANDS, cabins: CABINS, drops: DROPS, penguins: PENGUINS, valley: VALLEY, flakes: FLAKES, games: GAMES, wheel: WHEEL, anchors, props: PROPS, bunting: BUNTING, npcs: NPCS, signs: SIGNS, billboard: BILLBOARD, well: WELL,
-    district: DISTRICT, caves: CAVES, race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, rail: RAIL, bay: BAY, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z, university: UNIVERSITY, lofimon: LOFIMON };
+    district: DISTRICT, caves: CAVES, race: RACE, racers: RACERS, grandstand: GRANDSTAND, scoreboard: SCOREBOARD, station: STATION, rail: RAIL, bay: BAY, coaster: COASTER, kit: KIT, santa: SANTA, cave: CAVE, cliffZ: CLIFF_Z, university: UNIVERSITY, wardrobe: WARDROBE, lofimon: LOFIMON };
   writeFileSync(join(out, 'world.json'), JSON.stringify(world, null, 1));
   console.log(`world: ${PROPS.length} props, ${NPCS.length} npcs, ${BUNTING.length} bunting strings`);
 }

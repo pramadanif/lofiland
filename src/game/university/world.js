@@ -184,7 +184,8 @@ export async function build(ctx, fun, progress) {
     show(first) {
       api.active = true; el.classList.remove('hidden'); seals(); keys.clear(); ptr.clear(); Object.assign(pl, { x: 0, y: 0, z: 49.4, vx: 0, vz: 0, vy: 0, yaw: Math.PI }); Object.assign(cam, { yaw: Math.PI, pitch: 0.12, want: cam.dist, now: cam.dist });
       const L = fun.look?.look; // the gown keeps the fur of the yeti you came as
-      const fur = { Pink: FURS[1], 'Light Purple': FURS[2], Orange: FURS[3], Blue: FURS[4], Beige: FURS[5], Ice: FURS[6], Emerald: FURS[7], Gray: FURS[9], 'BAYC Gold': 0xf2b530, Fuscia: 0xff4fb4 }[L?.fur] ?? 0xffffff, c = (h) => { const q = new THREE.Color(h); return [q.r, q.g, q.b]; };
+      const fur = { Pink: FURS[1], 'Light Purple': FURS[2], Orange: FURS[3], Blue: FURS[4], Beige: FURS[5], Ice: FURS[6], Emerald: FURS[7], Gray: FURS[9], 'BAYC Gold': 0xf2b530, Fuscia: 0xff4fb4, RGB: 0x2a2a36, Mummy: 0xd8c8a0 }[L?.fur] ?? 0xffffff, c = (h) => { const q = new THREE.Color(h); return [q.r, q.g, q.b]; };
+      setGown(!L); $('uniGown').textContent = gown ? 'Gown off' : 'Gown on'; // dressed as a Mystic Yeti, you walk in as that; G puts the gown on
       me.c.aFur = c(fur); me.c.aSkin = c(FACES[Math.max(0, FURS.indexOf(fur))]);
       place = ''; intro = first ? INTRO : 0; el.classList.toggle('intro', intro > 0); campus.sun.shadow.needsUpdate = true;
       if (!first) note('Welcome back.', 2);
