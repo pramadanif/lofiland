@@ -56,7 +56,8 @@ export function createOnchain(ctx, fun) {
   const wear = (id, remember = true) => {
     const y = st.yetis.find((v) => v.id === id) || null;
     st.wearing = y;
-    fun.look?.set(y ? lookOf(y) : null);
+    if (remember) fun.wardrobe?.forget(); // a choice of their own ends the demo outfit
+    fun.look?.set(y ? lookOf(y) : fun.wardrobe?.triedLook() || null); // (connecting a wallet leaves it on)
     const who = chain.address();
     if (remember && who) { const w = wearPrefs(); w[who] = y ? y.id : 'none'; try { localStorage.setItem(WEAR, JSON.stringify(w)); } catch {} }
   };

@@ -237,15 +237,18 @@ Snowman Stack, Penguin Round-Up and Ice Fishing are **community arenas**: one fi
 | 💧 **Well of Light** | Light it once, on chain, for a soulbound Glow Lantern. At 3, 10, 25, 50 and 100 lights the sky changes for everyone |
 | 🎲 **Lucky Ride** | One ride a day pays double, drawn by `sui::random` |
 | 🎁 **Gift Shop** | Six hats for snowflakes, a seventh for $LOFI holders, and a daily gift that grows with your streak |
-| 🐾 **Mystic Wardrobe** | Dress Lofi in the Mystic Yeti you hold |
+| 🐾 **Mystic Wardrobe** (**Y**) | A golden wardrobe as big as a house, just through the gate. Walk in, or press **Y** anywhere, and dress Lofi in the Mystic Yeti you hold; no yeti yet, try on five real ones |
 | 🎫 **Lofiland Pass** (**Tab**) | Your wallet, yetis, plushies, every board's top ten and the Well's totals |
 | 📸 **Share a moment** (**K**) | A park ticket with your scene on it, ready to post |
 | 💬 **Quick chat and invites** (**T**) | Friendly set lines, and a link that lands a friend next to you |
-| 🗺️ **Park map** (**M**) | Thirty numbered places. Pick one and a gold arrow leads you there, or go at once |
+| 🗺️ **Park map** (**M**) | Thirty-one numbered places. Pick one and a gold arrow leads you there, or go at once |
+| ⌨️ **All the keys** (**?**) | Forgot a key? **?** (or the Keys button) lists every one, and each row opens what it names |
 
 <table>
 <tr><td width="33%"><img src="docs/screenshots/well-videotron.jpg" alt="The Well of Light with the Lofi Foundation videotron"></td><td width="33%"><img src="docs/screenshots/mystic-yeti-look.jpg" alt="Lofi wearing a Mystic Yeti look"></td><td width="33%"><img src="docs/screenshots/gift-shop.jpg" alt="Lofi in front of the Gift Shop on Main Street"></td></tr>
 <tr><td><b>The Well of Light</b> and the live Foundation videotron</td><td><b>A Mystic Yeti look</b>, read from the holder's wallet on mainnet</td><td><b>The Gift Shop</b> on Main Street</td></tr>
+<tr><td colspan="3"><img src="docs/screenshots/mystic-wardrobe.jpg" alt="The Mystic Wardrobe, a violet and gold wardrobe as big as a house, its doors open on rails of costumes"></td></tr>
+<tr><td colspan="3"><b>The Mystic Wardrobe</b>, on the boulevard just through the gate</td></tr>
 </table>
 
 <p align="center"><img src="docs/screenshots/park-map.jpg" alt="The park map: numbered cave rides, games and places on a plan of Lofiland, with Lofimon picked and buttons to be led there or go now" width="720"></p>

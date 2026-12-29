@@ -200,6 +200,7 @@ export const LANDS = [
   { id: 'market', name: 'Christmas Market', center: [18.5, 19.5], r: 5.8, color: '#f2b632' },
   { id: 'campfire', name: 'Campfire Hill', center: [-18.5, 19.5], r: 5.8, color: '#ff8a2a' },
   { id: 'main', name: 'Main Street', center: [0, 21.5], r: 5.6, color: '#2aa860' },
+  { id: 'wardrobe', name: 'Mystic Wardrobe', center: [6, 33.9], r: 5.6, color: '#b48aff' },
   { id: 'festival', name: 'Festival Grounds', center: [0, 46], r: 22, color: '#9a4ae0' },
   { id: 'coaster', name: 'Devil\'s Drop', center: [-15, 44], r: 10, color: '#e0a050' },
   { id: 'race', name: 'Sleigh Race', center: RACE.center, r: 11, color: '#9a4ae0' },
@@ -283,6 +284,10 @@ export const DISTRICT = {
 // side to itself, at the end of the first cross street, its gate looking down it to the Big Top. scale: of the great arena's own walls;
 // r: its outer edge; posts: where its street begins; board: the logo by the avenue
 export const LOFIMON = { pos: [32.6, 91.5], yaw: -Math.PI / 2, scale: 0.58, r: 10.55, posts: [14.2, 91.5], board: [5.15, 86] };
+
+// the Mystic Wardrobe (tools/wardrobe.mjs, src/game/fun/wardrobehouse.js): a wardrobe as big as a house on the east side of
+// the boulevard, the first thing through the gate on the way to the Well. pos: the middle of its front, which faces the walk
+export const WARDROBE = { pos: [7.4, 33.9], yaw: -Math.PI / 2, half: 4.4, depth: 3.8 };
 
 const props = [];
 // rot: yaw; tilt: pitch about the model's own x axis (roof panels)
@@ -577,12 +582,12 @@ for (const s of [-1, 1]) {
     place(m, x, zz, { scale: sc, rot: x + zz });
 }
 // the midway: food and drink stalls, benches, lamps and bins along the boulevard
-place('kn:stall-food', 4.2, 30.6, { scale: KIT, rot: -Math.PI / 2 });
-place('kn:stall-drinks', 4.2, 33.6, { scale: KIT, rot: -Math.PI / 2 });
+place('kn:stall-food', 3.7, 42.7, { scale: KIT, rot: -Math.PI / 2 }); // (further up is the Mystic Wardrobe's front)
+place('kn:stall-drinks', -3.8, 41.2, { scale: KIT, rot: Math.PI / 2 });
 place('tv:market_stall_pottery', 3.9, 50.6, { rot: -Math.PI / 2 });
 place('market_cart', 3.6, 48.2, { rot: -Math.PI / 2, scale: 1.3 });
 for (const zz of [34, 43, 51]) place('kn:bench', -2.3, zz, { scale: KIT, rot: Math.PI / 2 });
-for (const [x, zz] of [[-2.3, 39.6], [2.4, 36.4], [-2.3, 48.6]]) place('kn:trash', x, zz, { scale: KIT }); // (the corner at the station path is the ticket booth's)
+for (const [x, zz] of [[-2.3, 39.6], [2.4, 40.9], [-2.3, 48.6]]) place('kn:trash', x, zz, { scale: KIT }); // (the corner at the station path is the ticket booth's)
 for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp', sd * 2.05, zz, { scale: 0.8, rot: sd * Math.PI / 2 });
 
 // ---------------------------------------------------------------- the promenade

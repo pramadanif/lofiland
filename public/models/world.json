@@ -1249,6 +1249,16 @@
    "color": "#2aa860"
   },
   {
+   "id": "wardrobe",
+   "name": "Mystic Wardrobe",
+   "center": [
+    6,
+    33.9
+   ],
+   "r": 5.6,
+   "color": "#b48aff"
+  },
+  {
    "id": "festival",
    "name": "Festival Grounds",
    "center": [
@@ -7075,9 +7085,9 @@
   {
    "model": "kn:stall-food",
    "pos": [
-    4.2,
+    3.7,
     0,
-    30.6
+    42.7
    ],
    "rot": -1.571,
    "scale": 1.6
@@ -7085,11 +7095,11 @@
   {
    "model": "kn:stall-drinks",
    "pos": [
-    4.2,
+    -3.8,
     0,
-    33.6
+    41.2
    ],
-   "rot": -1.571,
+   "rot": 1.571,
    "scale": 1.6
   },
   {
@@ -7157,7 +7167,7 @@
    "pos": [
     2.4,
     0,
-    36.4
+    40.9
    ],
    "rot": 0,
    "scale": 1.6
@@ -14621,6 +14631,15 @@
    "half": 2.2,
    "depth": 4.4
   }
+ },
+ "wardrobe": {
+  "pos": [
+   7.4,
+   33.9
+  ],
+  "yaw": -1.5707963267948966,
+  "half": 4.4,
+  "depth": 3.8
  },
  "lofimon": {
   "pos": [

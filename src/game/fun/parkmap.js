@@ -121,6 +121,7 @@ export function parkCanvas(world, PX) {
     boxAt(c, -4, -7.5, 8, 7.8, '#8496b0');
     boxAt(c, -c.tunnel.half, -6.5, c.tunnel.half * 2, 6.8, '#2a3550');
   }
+  boxAt(world.wardrobe, -4.4, -3.8, 8.8, 5.2, '#ffc53d'); boxAt(world.wardrobe, -3.4, -3.4, 6.8, 3.6, '#6a34a8'); // the Mystic Wardrobe
   const uni = world.university; // the gatehouse
   boxAt(uni, -uni.half, -5, uni.half * 2, 5.2, '#d9bd84');
   boxAt(uni, -uni.tunnel.half, -5, uni.tunnel.half * 2, 5.2, '#7a6238');
@@ -182,7 +183,8 @@ export function placesOf(world, rides, plots) {
   add('see', 'Santa Plaza', 'The middle of the park: Santa Lofi and the big tree.', world.santa.pos, [0, 6.6]);
   add('see', 'Ice Rink', 'Skaters, music and hot cocoa.', zone('rink'), [16.4, 0]);
   add('see', 'Campfire Hill', 'Warm up by the fire.', land('campfire'), [-15.8, 16.6]);
-  add('see', 'Gift Shop and Wardrobe', 'Hats for snowflakes, and the Mystic Wardrobe next door.', cabin('gift'), [cabin('gift')[0] + 3.3, cabin('gift')[1] + 1.1]);
+  add('see', 'Mystic Wardrobe', 'The giant golden wardrobe: dress Lofi as a Mystic Yeti (Y works anywhere).', out(world.wardrobe, 0, -1.8), out(world.wardrobe, 0, 4), world.wardrobe.pos);
+  add('see', 'Gift Shop', 'Hats for snowflakes.', cabin('gift'), [cabin('gift')[0] + 3.3, cabin('gift')[1] + 1.1]);
   add('see', 'Sleigh Race', 'Pick a racer and cheer from the stand.', world.race.center, [3.4, 40.2]);
   add('see', 'Well of Light', 'Light it for clean water.', W, [W[0], W[1] - 6.4]);
   add('see', 'Foundation videotron', 'Every gift to Lofi Foundation, live. Give from the tablet below it.', [W[0] + 11.5, W[1] + 6.5], [W[0] + 7.6, W[1] + 4.3]);
