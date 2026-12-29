@@ -244,6 +244,7 @@ export const PATHS = [
   { name: 'avenue', pts: [[0, WELL[1] + WELL_PLAZA - 0.5], [0, BIG_TOP_RING_Z0]], w: PATH_HALF + 0.4 }, // ends on the ring round the Lofi Big Top, at its door
   // the cross streets stop where they meet that ring
   ...[[91.5, 9.2], [110.5, 6.8]].flatMap(([z, x0], i) => [-1, 1].map((sd) => ({ name: `street${i + 1}${sd < 0 ? 'W' : 'E'}`, pts: [[sd * (DISTRICT_HALF - 3.5), z], [sd * x0, z]], w: 0.9 }))),
+  { name: 'colosseumWalk', pts: [[-24.6, 101], [-BIG_TOP_RING, 101]], w: 1.3 }, // from the Frost Colosseum's gate to the Big Top
   { name: 'bigTopRing', pts: Array.from({ length: 33 }, (_, k) => [Math.sin((k / 32) * Math.PI * 2) * BIG_TOP_RING, 100 + Math.cos((k / 32) * Math.PI * 2) * BIG_TOP_RING]), w: 1.1 },
   { name: 'clawPlaza', pts: [[14.5, 81.5], [14.5, 81.5]], w: 5.5 },
   { name: 'arcadeWalk', pts: [[0, 74.2], [-14.5, 74.2]], w: 0.9 },
@@ -268,14 +269,19 @@ for (const c of [...CAVES, UNIVERSITY]) {
 // circus tent in the middle of it all (src/game/fun/bigtop.js), with a ring
 // promenade round it. The plots for community arenas (16 m squares, filled
 // in registry order, nearest the gate first; src/game/arenas/district.js)
-// frame it: two down each side and four along the back.
+// frame it: two down the east side, one down the west and four along the back;
+// the Frost Colosseum (LOFIMON below) has the other west one.
 export const DISTRICT = {
   gate: [0, 71.5], plotHalf: 8,
   bigTop: { center: [0, 100], r: 10, ring: BIG_TOP_RING },
   arcade: { center: [-14.5, 81.5] },
   claw: { center: [14.5, 81.5], r: 5.5 },
-  plots: [[33, 82], [-33, 82], [33, 101], [-33, 101], [15, 120], [-15, 120], [33, 120], [-33, 120]].map(([x, z]) => ({ center: [x, z], side: Math.sign(x) })),
+  plots: [[33, 82], [-33, 82], [33, 101], [15, 120], [-15, 120], [33, 120], [-33, 120]].map(([x, z]) => ({ center: [x, z], side: Math.sign(x) })),
 };
+
+// the Frost Colosseum, where Lofimon live (src/game/lofimon/, tools/lofimon-arena.mjs): its gate faces
+// the Big Top across the snow, with a walk of its own to the promenade. scale: the great arena's own walls, cut down to a 16 m plot; r: its outer edge
+export const LOFIMON = { pos: [-33, 101], yaw: Math.PI / 2, scale: 0.44, r: 8 };
 
 const props = [];
 // rot: yaw; tilt: pitch about the model's own x axis (roof panels)
@@ -609,7 +615,7 @@ for (const zz of [38, 46, 54]) for (const sd of [-1, 1]) place('tv:street_lamp',
     const a = side + off;
     place('kn:bench', px + Math.cos(a) * 4.5, pz + Math.sin(a) * 4.5, { rot: -a + Math.PI / 2, scale: 1 });
   }
-  for (const z of [82, 101, 120]) for (const sd of [-1, 1]) place('candy_cane_yard', sd * 24, z, { scale: 1.1, rot: sd });
+  for (const z of [82, 101, 120]) for (const sd of [-1, 1]) if (z !== 101 || sd > 0) place('candy_cane_yard', sd * 24, z, { scale: 1.1, rot: sd });
 }
 
 // ---------------------------------------------------------------- hill forest
