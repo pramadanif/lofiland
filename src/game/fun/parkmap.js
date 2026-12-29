@@ -165,7 +165,7 @@ export function placesOf(world, rides, plots) {
     const r = rides.find((x) => x.id === c.id);
     if (r) add('ride', r.title, `${r.tagline} Walk into the cave and press E at the portal.`, out(c, 0, -3.4), out(c, 0, 3.6), c.pos);
   }
-  add('play', 'Snowball Smash', 'Hit the snowmen before the time runs out.', zone('snowball'), G.smash.pos);
+  add('play', 'Snowball Smash', 'Hit the targets before the time runs out.', zone('snowball'), G.smash.pos);
   add('play', 'Gift Catch', 'Catch the falling presents at the Christmas Market.', G.catch.center, G.catch.pos);
   add('play', "Devil's Drop", 'The big red roller coaster.', [-13, 32], G.coaster.pos);
   add('play', 'Glow Wheel', 'The Ferris wheel: see the whole park from the top.', world.wheel.pos, G.wheel.pos);

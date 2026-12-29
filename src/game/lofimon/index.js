@@ -29,13 +29,13 @@ export function createLofimon(ctx, fun) {
     const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; archAt.add(b); };
     for (const s of [-1, 1]) { const [x, z] = [L.posts[0], L.posts[1] + s * 2.5]; box(1.1, 0.5, 1.1, blue, x, 0.25, z); box(0.74, 1.9, 0.74, ice, x, 1.4, z); box(0.82, 0.14, 0.82, blue, x, 1.4, z); box(1.05, 0.24, 1.05, gold, x, 2.4, z); ctx.addCollider(x, z, 0.65); }
     const [x, z] = L.board; for (const s of [-1, 1]) { box(0.3, 3.4, 0.3, ice, x + s * 1.75, 1.7, z); box(0.5, 0.4, 0.5, blue, x + s * 1.75, 0.2, z); } box(4.3, 1.75, 0.22, navy, x, 2.75, z); box(4.5, 0.18, 0.4, gold, x, 1.86, z); box(4.5, 0.2, 0.44, ice, x, 3.68, z); ctx.addCollider(x - 1.4, z, 0.7); ctx.addCollider(x, z, 0.7); ctx.addCollider(x + 1.4, z, 0.7);
-    // north face: west is to the right of whoever walks down the avenue; south face: to the left
-    for (const s of [-1, 1]) { const c = logoCard(4.7); c.position.set(x, 3, z + s * 0.17); if (s < 0) c.rotation.y = Math.PI; archAt.add(c); const g = new THREE.Shape([[-0.75, 0.09], [0.35, 0.09], [0.35, 0.26], [0.8, 0], [0.35, -0.26], [0.35, -0.09], [-0.75, -0.09]].map(([a, b]) => new THREE.Vector2(a, b))), m = new THREE.Mesh(new THREE.ShapeGeometry(g), new THREE.MeshBasicMaterial({ color: 0xffd25a, side: THREE.DoubleSide })); m.position.set(x, 2.13, z + s * 0.13); m.rotation.y = Math.PI; archAt.add(m); }
+    // the arrow under it points at the Colosseum, on both faces
+    for (const s of [-1, 1]) { const c = logoCard(4.7); c.position.set(x, 3, z + s * 0.17); if (s < 0) c.rotation.y = Math.PI; archAt.add(c); const g = new THREE.Shape([[-0.75, 0.09], [0.35, 0.09], [0.35, 0.26], [0.8, 0], [0.35, -0.26], [0.35, -0.09], [-0.75, -0.09]].map(([a, b]) => new THREE.Vector2(a, b))), m = new THREE.Mesh(new THREE.ShapeGeometry(g), new THREE.MeshBasicMaterial({ color: 0xffd25a, side: THREE.DoubleSide })); m.position.set(x, 2.13, z + s * 0.13); m.rotation.y = L.pos[0] < 0 ? Math.PI : 0; archAt.add(m); }
     archAt.updateMatrixWorld(true); archAt.traverse((o) => { o.matrixAutoUpdate = false; });
   }
   const light = matchMedia('(pointer: coarse)').matches;
-  // the arcade's wall stands 4 m from the middle of the gate on one side: the narrow one of the two guards goes there
-  const wake = () => { if (waking) return; waking = true; Promise.all((light ? ['erminip', 'prickicle'] : ['howlrime', 'auristag']).map(async (id) => { const a = await spawn(ctx, scene, id); a.root.visible = false; await ctx.warm(a.root); return a; })).then((g) => { guards = g; g.forEach((a, i) => { const s = i ? -1 : 1, [x, z] = at(i ? -4.6 : 2.8, L.r + 2); a.scale = light ? 1.1 : 0.92; a.put(x, z, L.yaw - s * 0.2); }); }).catch(() => { waking = false; }); };
+  // the narrow one of the two guards stands on the Giant Claw's side
+  const wake = () => { if (waking) return; waking = true; Promise.all((light ? ['erminip', 'prickicle'] : ['howlrime', 'auristag']).map(async (id) => { const a = await spawn(ctx, scene, id); a.root.visible = false; await ctx.warm(a.root); return a; })).then((g) => { guards = g; g.forEach((a, i) => { const s = i ? 1 : -1, [x, z] = at(i ? 4.6 : -2.8, L.r + 2); a.scale = light ? 1.1 : 0.92; a.put(x, z, L.yaw - s * 0.2); }); }).catch(() => { waking = false; }); };
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   async function enter() {
@@ -48,7 +48,7 @@ export function createLofimon(ctx, fun) {
     } catch (e) { console.error(e); back(); ctx.toast('Lofimon', 'The gate wouldn\'t open. Try again in a moment.', 4); } finally { st.entering = false; tip.remove(); }
     fadeEl.classList.remove('on');
   }
-  function back() { st.active = false; ctx.music.arena(false); ctx.renderPass.scene = ctx.scene; ctx.renderPass.camera = ctx.camera; document.body.classList.remove('campus', 'colosseum'); fun.lock.move = false; ctx.controls.enabled = true; const [x, z] = at(0, L.r + 2.6); ctx.player.pos.set(x, 0, z); ctx.player.yaw = L.yaw; ctx.cameraBehind?.(); }
+  function back() { st.active = false; ctx.music.arena(false); ctx.renderPass.scene = ctx.scene; ctx.renderPass.camera = ctx.camera; document.body.classList.remove('campus', 'colosseum'); fun.lock.move = false; ctx.controls.enabled = true; const [x, z] = at(0, L.r + 8); /* down the street: the camera stands 5.6 m behind, clear of the wall */ ctx.player.pos.set(x, 0, z); ctx.player.yaw = L.yaw; ctx.cameraBehind?.(); }
   function leave() { if (!st.active || st.leaving) return; st.leaving = true; fadeEl.classList.add('on'); setTimeout(() => { st.leaving = false; st.w.hide(); back(); fadeEl.classList.remove('on'); }, 360); }
   let last = 0;
   function loop(now) { if (!st.active) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; try { st.w.update(dt); ctx.renderPass.scene = st.w.scene; ctx.renderPass.camera = st.w.camera; ctx.renderer.info.reset(); ctx.draw(); } catch (e) { console.error(e); st.w.hide(); back(); ctx.toast('Lofimon', 'Something slipped on the ice. You are back in the park.', 4); return; } requestAnimationFrame(loop); }
