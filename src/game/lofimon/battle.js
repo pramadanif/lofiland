@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import * as sfx from '../fun/audio.js';
 import { BY, CLANS, GLOBES } from './dex.js';
-import { MAX_BREATH, active, against, catchOdds, movesOf, newBattle, turn } from './rules.js';
+import { MAX_BREATH, active, against, catchOdds, health, movesOf, newBattle, turn } from './rules.js';
 import { sizeOf, spawn } from './mons.js';
 import { globeOf } from './arena.js';
 import { rec, save, see } from './save.js';
 import { createCine } from './cine.js';
+import { THINK } from './duel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
 const STAT = { atk: 'Attack', def: 'Defence', spd: 'Speed' };
@@ -14,7 +15,7 @@ export const chip = (c) => `<i class="clan" style="--c:${CLANS[c].color}">${CLAN
 
 export function createBattle({ ctx, scene, fx, arena, parts, page, camera, wait, stand, icon }) {
   const el = document.createElement('div'); el.id = 'lmBattle'; el.className = 'hidden';
-  el.innerHTML = `<div class="lb-card me"></div><div class="lb-card foe"></div><div class="lb-ring hidden"><i></i><b></b><span></span></div><div class="lb-pops"></div>
+  el.innerHTML = `<div class="lb-card me"></div><div class="lb-card foe"></div><div class="lb-ring hidden"><i></i><b></b><span></span></div><div class="lb-pops"></div><div class="lb-clock hidden"></div>
     <div class="lb-low"><div class="lb-msg"></div><div class="lb-acts"><div class="lb-moves"></div><div class="lb-side"></div></div><div class="lb-sub hidden"></div></div>`;
   page.appendChild(el); const $ = (s) => el.querySelector(s);
   const st = { on: false, b: null, busy: true, sub: null, act: [null, null] }, spots = [V(-2.3, 0, 5.4), V(2.3, 0, -5.4)], yaws = [Math.PI - 0.4, -0.4];
@@ -103,13 +104,25 @@ export function createBattle({ ctx, scene, fx, arena, parts, page, camera, wait,
     await wait(0.35); arena.mood = 0.2;
     if (e.caught) { fx.burst(V(p.x, 0.7, p.z), [0xffd25a, 0xffffff, 0x8fdcff], 60, { v: 5 }); fx.ring(p, 3, 0xffd25a); sfx.fanfare(); arena.cheer(1.2); fx.confetti(V(p.x, 1.5, p.z), 90); say(`<b>${F.d.name}</b> moves into the globe. It likes the little tree.`); pop(1, 'Caught!', 'w'); await wait(1.7); g.group.visible = false; } else { g.open(1); fx.burst(V(p.x, 0.8, p.z), [0xffffff, 0xbfe9ff], 40); F.do('enter'); sfx.buzz(); say(['It climbed straight out.', 'It nearly stayed.', 'So close! One more shake.'][e.shakes] || 'It climbed out.'); await wait(0.5); g.group.visible = false; shot('wide'); await wait(0.6); }
   }
+  // against another player: tell them, hear them, and work the turn out here as they do there. Returns how it ended, if it did
+  async function duelTurn(a) {
+    const D = st.duel, run = st.run, gone = () => (!st.on || run !== st.run ? 'stopped' : { gave: 'gave', late: 'left', left: 'left', slow: 'slow' }[D.over] || 'lost');
+    for (;;) {
+      const alone = st.b.needSend || st.b.foeSend; let theirs = null;
+      if (!st.b.foeSend) D.tell(a, health(st.b));
+      if (!st.b.needSend) { st.ff = 1; st.waiting = true; if (!D.has) { say(`Waiting for <b>${st.title}</b> to ${alone ? 'send the next one' : 'choose'}…`); shot('wide', 2); } theirs = await D.their(); st.waiting = false; if (!st.on || run !== st.run || !theirs) return gone(); if (theirs.sum !== health(st.b)) return 'apart'; }
+      D.next(); const how = await play(turn(st.b, a, theirs)); if (!st.on || run !== st.run) return 'stopped'; if (how) return how;
+      if (D.over) return gone(); if (!st.b.foeSend) return null; a = null;
+    }
+  }
+  const halt = (how) => { st.busy = true; menu(); $('.lb-sub').classList.add('hidden'); finish(how); };
   async function act(a) {
-    if (st.busy || !st.on) return; st.busy = true; menu(); $('.lb-sub').classList.add('hidden');
+    if (st.busy || !st.on) return; if (st.duel && a.type === 'run') { st.duel.quit(); halt('quit'); return; } st.busy = true; menu(); $('.lb-sub').classList.add('hidden');
     const m = a.type === 'move' ? movesOf(active(st.b, 0).id)[a.i] : null;
     if (m?.kind === 'hit' && !active(st.b, 0).frozen) a.timing = await timing(m.sig ? 'as the ring closes!' : 'as the ring closes', m.sig ? 0.95 : 1.15); if (a.type === 'globe') a.timing = await timing('to throw', 0.9);
-    if (!st.on) return; const how = await play(turn(st.b, a)); if (!st.on) return;
-    if (how) { if (how === 'win' && st.act[0]) await cine.win(st.act[0], st.act[1], 'YOU WIN!', BY[st.act[0].id].name); await wait(how === 'left' ? 0.1 : 0.4); if (st.on) finish(how); return; }
-    st.busy = false; st.ff = 1; shot('wide'); menu(); if (st.b.needSend) sub('swap'); else if (st.b.turn) say(`What will <b>${BY[active(st.b, 0).id].name}</b> do?`);
+    if (!st.on) return; const how = st.duel ? await duelTurn(a) : await play(turn(st.b, a)); if (!st.on || how === 'stopped') return;
+    if (how) { if (how === 'win' && st.act[0]) await cine.win(st.act[0], st.act[1], 'YOU WIN!', BY[st.act[0].id].name); await wait(how === 'win' || how === 'loss' || how === 'caught' ? 0.4 : 0.1); if (st.on) finish(how); return; }
+    st.busy = false; st.due = performance.now() + THINK * 1000; st.ff = 1; shot('wide'); menu(); if (st.b.needSend) sub('swap'); else if (st.b.turn) say(`What will <b>${BY[active(st.b, 0).id].name}</b> do?`);
   }
   function finish(how) { const cb = st.done; if (how === 'win' || how === 'caught') st.act[0]?.do('cheer'); st.result = how; cb(how, st.b); }
 
@@ -120,19 +133,25 @@ export function createBattle({ ctx, scene, fx, arena, parts, page, camera, wait,
     get ff() { return st.on && st.busy ? st.ff || 1 : 1; }, get rate() { return st.on ? cine.rate : 1; }, cine,
     st, el, get on() { return st.on; }, spots,
     // actor: the wild one, already standing in the arena
-    async start({ mine, theirs, wild, wit, seed, title, actor, done }) {
-      Object.assign(st, { on: true, busy: true, title, done, result: null, act: [null, null], b: newBattle({ seed, mine, theirs, wild, wit }) }); el.classList.remove('hidden'); $('.lb-low').classList.add('busy'); $('.lb-pops').innerHTML = '';
+    async start({ mine, theirs, wild, wit, seed, title, actor, done, duel = null, flip = false }) {
+      const run = (st.run || 0) + 1; Object.assign(st, { run, duel, waiting: false, on: true, busy: true, title, done, result: null, act: [null, null], b: newBattle({ seed, mine, theirs, wild, wit, pvp: !!duel, flip }) }); el.classList.remove('hidden'); $('.lb-low').classList.add('busy'); $('.lb-pops').innerHTML = '';
       settle(); stand(spots, yaws, !wild); if (actor) { actor.keepIt = true; actor.scale = boost(actor.id) * 1.18; actor.speed = 0; actor.put(spots[1].x, spots[1].z, yaws[1]); st.act[1] = actor; see(actor.id); actor.do('look'); }
       cards(); say(wild ? `A wild <b>${BY[theirs[0].id].name}</b> wants to play!` : `<b>${title}</b> wants to battle!`); shot(wild ? 'foe' : 'trainer'); cam.pos.copy(cam.to).multiplyScalar(1.12); cam.look.copy(cam.at); sfx.tone(440, { dur: 0.16, type: 'square', vol: 0.06 }); sfx.tone(660, { dur: 0.26, type: 'square', vol: 0.06, delay: 0.14 }); arena.cheer(0.8);
-      await wait(wild ? 1.05 : 1.1); if (!st.on) return; await cine.vs([mine[0].id, 'You'], [theirs[0].id, wild ? 'Wild' : title]); if (!st.on) return; shot('wide', 3); if (!wild) { say(`${title} sends out <b>${BY[theirs[0].id].name}</b>!`); await send(1, 0, true); } if (!st.on) return; say(`Go, <b>${BY[active(st.b, 0).id].name}</b>!`); await send(0, st.b.sides[0].at, true); if (!st.on) return; st.busy = false; menu();
+      await wait(wild ? 1.05 : 1.1); if (!st.on) return; await cine.vs([mine[0].id, 'You'], [theirs[0].id, wild ? 'Wild' : title]); if (!st.on) return; shot('wide', 3); if (!wild) { say(`${title} sends out <b>${BY[theirs[0].id].name}</b>!`); await send(1, 0, true); } if (!st.on) return; say(`Go, <b>${BY[active(st.b, 0).id].name}</b>!`); await send(0, st.b.sides[0].at, true); if (!st.on || run !== st.run) return; if (duel?.over) { finish({ gave: 'gave', slow: 'slow', lost: 'lost' }[duel.over] || 'left'); return; } st.busy = false; st.due = performance.now() + THINK * 1000; menu();
     },
-    stop() { if (!st.on) return; st.on = false; st.ff = 1; cine.reset(); ring = null; el.classList.add('hidden'); $('.lb-ring').classList.add('hidden'); for (const a of st.act) if (a && !a.keepIt) a.dispose(); st.act = [null, null]; for (const g of Object.values(globes)) { g.group.visible = false; g.fly = g.drop = null; } },
+    // the other player gave up or left while we were choosing
+    over() { const o = st.duel?.over; if (st.on && !st.busy && o) halt({ gave: 'gave', slow: 'slow', lost: 'lost' }[o] || 'left'); },
+    stop() { if (!st.on) return; st.on = false; st.duel = null; st.ff = 1; $('.lb-clock').classList.add('hidden'); cine.reset(); ring = null; el.classList.add('hidden'); $('.lb-ring').classList.add('hidden'); for (const a of st.act) if (a && !a.keepIt) a.dispose(); st.act = [null, null]; for (const g of Object.values(globes)) { g.group.visible = false; g.fly = g.drop = null; } },
     press(code) {
       if (ring) { if (/^(Space|Enter|KeyE|Digit\d)$/.test(code)) hitRing(); return; } if (st.busy) { if (/^(Space|Enter|KeyE)$/.test(code)) hurry(); return; } const n = /^Digit(\d)$/.exec(code)?.[1];
       if (st.sub) { if (code === 'Escape' || code === 'Backspace') { if (!st.b.needSend) menu(); return; } if (n) { const k = Object.keys(GLOBES)[n - 1]; if (st.sub === 'globes') { if (rec.globes[k]) act({ type: 'globe', globe: k }); } else pick(+n - 1); } return; }
       if (n >= 1 && n <= 4) { const b = $(`[data-a="move${n - 1}"]`); if (b && !b.disabled) act({ type: 'move', i: n - 1 }); else sfx.buzz(); } else if (n === '5' && st.b.wild && !$('[data-a="globes"]').disabled) sub('globes'); else if (n === '6' && !$('[data-a="swap"]').disabled) sub('swap'); else if (n === '7' || code === 'Escape') act({ type: 'run' });
     },
     update(t, dt) {
+      if (st.duel) { // whose clock is running, and how long it has left
+        const c = $('.lb-clock'), left = st.waiting ? 0 : st.busy ? 0 : Math.ceil((st.due - performance.now()) / 1000), txt = st.busy ? (st.waiting && st.duel.waited > 5 ? `${st.title} is thinking… ${Math.floor(st.duel.waited)}s` : '') : `${Math.max(0, left)}s to choose`; if (c.textContent !== txt) { c.textContent = txt; c.classList.toggle('hidden', !txt); c.classList.toggle('soon', !st.busy && left <= 8); }
+        if (!st.busy && left <= 0) act(st.b.needSend ? { type: 'send', to: st.b.sides[0].team.findIndex((f) => f.hp > 0) } : { type: 'move', i: 0 });
+      }
       const held = cine.update(dt, t);
       for (const a of st.act) a?.update(t, dt * cine.rate, innerHeight * ctx.renderer.getPixelRatio());
       for (const g of Object.values(globes)) { if (g.fly) { const f = g.fly; f.t += dt; const u = Math.min(1, f.t / f.D); g.group.position.lerpVectors(f.from, f.to, u); g.group.position.y += Math.sin(u * Math.PI) * f.h * (1 - Math.abs(f.to.y - f.from.y) * 0.05); g.group.rotation.x = -u * 12.57; } if (g.drop) { g.drop.v -= 16 * dt; g.drop.y += g.drop.v * dt; if (g.drop.y < 0.36) { g.drop.y = 0.36; if (g.drop.v < -1) sfx.tick(); g.drop.v *= -0.35; } g.group.position.y = g.drop.y; } if (g.rock > 0) { g.rock -= dt; g.group.rotation.z = Math.sin(g.rock * 26) * 0.42 * (g.rock / 0.45); } }

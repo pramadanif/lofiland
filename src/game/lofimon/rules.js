@@ -26,8 +26,8 @@ const lift = (n) => (n >= 0 ? 1 + n * 0.25 : 1 / (1 - n * 0.25)), stat = (f, k) 
 const nudge = (f, k, by) => { const was = f.up[k]; f.up[k] = Math.max(-2, Math.min(2, was + by)); return f.up[k] !== was; };
 export const xpFor = (lv) => 30 + lv * 22;
 
-export function newBattle({ seed, mine, theirs, wild = false, wit = 0.6 }) {
-  return { rng: rngOf(seed), sides: [{ team: mine, at: Math.max(0, mine.findIndex((f) => f.hp > 0)) }, { team: theirs, at: 0 }], wild, wit, turn: 0, over: null, needSend: false, throws: 0 };
+export function newBattle({ seed, mine, theirs, wild = false, wit = 0.6, pvp = false, flip = false }) {
+  return { rng: rngOf(seed), sides: [{ team: mine, at: Math.max(0, mine.findIndex((f) => f.hp > 0)) }, { team: theirs, at: 0 }], wild, wit, turn: 0, over: null, needSend: false, foeSend: false, throws: 0, pvp, flip };
 }
 export const active = (b, s) => b.sides[s].team[b.sides[s].at];
 const reset = (f) => { f.up = { atk: 0, def: 0, spd: 0 }; f.breath = 2; f.frozen = false; f.guard = false; };
@@ -73,15 +73,32 @@ function fallen(b, s, out) {
   if (active(b, s).hp > 0) return false;
   out.push({ k: 'faint', side: s });
   const next = b.sides[s].team.findIndex((f) => f.hp > 0);
-  if (next < 0) { b.over = s === 1 ? 'win' : 'loss'; out.push({ k: 'end', how: b.over }); } else if (s === 1) { b.sides[1].at = next; reset(active(b, 1)); out.push({ k: 'send', side: 1, to: next }); } else b.needSend = true;
+  if (next < 0) { b.over = s === 1 ? 'win' : 'loss'; out.push({ k: 'end', how: b.over }); } else if (s === 1 && b.pvp) b.foeSend = true; else if (s === 1) { b.sides[1].at = next; reset(active(b, 1)); out.push({ k: 'send', side: 1, to: next }); } else b.needSend = true;
   return true;
 }
 // how likely a throw is to hold: the weaker it is, the better the globe, the truer the throw
 export const catchOdds = (f, globe, timing) => Math.max(0.02, Math.min(0.98, RARITY[BY[f.id].rarity].catch * GLOBES[globe].power * (1.15 - (f.hp / f.max) * 0.95) * [0.8, 1, 1.25][timing] * (f.frozen ? 1.3 : 1)));
 
+// Two players: both have chosen, and each of them works the same battle out on their own screen with themselves as
+// side 0. `flip` is true on exactly one of the two, so a toss of the coin falls the same way for both.
+export const health = (b) => { const [m, t] = b.sides.map((s) => s.team.reduce((n, f) => n + f.hp, 0)); return b.flip ? t * 10000 + m : m * 10000 + t; };
+function fit(b, s, a) { // anything that isn't allowed becomes the free attack
+  const S = b.sides[s], ready = (i) => S.team[i]?.hp > 0; if (s ? b.foeSend : b.needSend) return { type: 'send', to: ready(a?.to) ? a.to : S.team.findIndex((f) => f.hp > 0) };
+  if (a?.type === 'swap' && a.to !== S.at && ready(a.to)) return a; const f = active(b, s), ok = a?.type === 'move' && movesOf(f.id)[a.i]?.cost <= f.breath; return { type: 'move', i: ok ? a.i : 0, timing: ok && [1, 2].includes(a.timing) ? a.timing : 0 };
+}
+function both(b, mine, theirs) {
+  const out = [], go = (s, to, swap) => { b.sides[s].at = to; reset(active(b, s)); out.push({ k: 'send', side: s, to, swap }); };
+  if (b.needSend || b.foeSend) { const s = b.needSend ? 0 : 1; go(s, fit(b, s, s ? theirs : mine).to); b.needSend = b.foeSend = false; return out; }
+  b.turn++; const acts = [fit(b, 0, mine), fit(b, 1, theirs)], sides = b.flip ? [1, 0] : [0, 1]; for (const s of sides) if (acts[s].type === 'swap') go(s, acts[s].to, true);
+  const coin = b.rng() < 0.5 ? 0 : 1, rank = (s) => (movesOf(active(b, s).id)[acts[s].i].help === 'guard' ? 1e6 : 0) + stat(active(b, s), 'spd'), order = sides.filter((s) => acts[s].type === 'move'); if (order.length > 1) { const [x, y] = order.map(rank); if (y > x || (x === y && coin)) order.reverse(); }
+  for (const s of order) { useMove(b, s, acts[s].i, acts[s].timing, out); if (fallen(b, 1 - s, out)) break; }
+  if (!b.over) for (const s of [0, 1]) { const f = active(b, s); f.guard = false; if (f.hp > 0) f.breath = Math.min(MAX_BREATH, f.breath + 1); }
+  return out;
+}
+
 // one whole turn; returns what happened, in order, for the arena to act out
-export function turn(b, a) {
-  const out = []; if (b.over) return out;
+export function turn(b, a, c) {
+  const out = []; if (b.over) return out; if (b.pvp) return both(b, a, c);
   const me = b.sides[0];
   if (b.needSend) { if (a.type !== 'send' || !(me.team[a.to]?.hp > 0)) return out; me.at = a.to; reset(active(b, 0)); b.needSend = false; out.push({ k: 'send', side: 0, to: a.to }); return out; }
   if (a.type === 'move' && !(movesOf(active(b, 0).id)[a.i]?.cost <= active(b, 0).breath)) return out;

@@ -51,6 +51,9 @@ export function createLofimon(ctx, fun) {
   addEventListener('keydown', (e) => { if (!st.active || e.metaKey || e.ctrlKey) return; e.stopImmediatePropagation(); e.preventDefault(); st.w.keys.add(e.code); if (!e.repeat) st.w.press(e.code); }, true);
   addEventListener('keyup', (e) => { if (st.active) st.w.keys.delete(e.code); }, true); addEventListener('blur', () => st.w?.keys.clear());
   ctx.interact({ pos: at(0, L.r + 0.6), r: 2.6, label: () => 'Enter the Frost Colosseum · Lofimon', act: enter });
+  // an invite to a duel (?join=<id>&ride=lofimon): straight into the arena once the game has started
+  const q = new URLSearchParams(location.search), friend = q.get('ride') === 'lofimon' && /^[a-z0-9]{6,24}$/.test(q.get('join') || '') ? q.get('join') : null;
+  if (friend) { const w = setInterval(async () => { if (!ctx.isStarted() || st.active || st.entering || fun.busy?.()) return; clearInterval(w); await enter(); if (st.active && friend !== fun.presence.id) st.w.join(friend); }, 600); }
   let lastT = 0;
   return { get active() { return st.active; }, get entering() { return st.entering; }, enter, leave, get world() { return st.w; },
     update(t) { const d = Math.hypot(ctx.player.pos.x - L.pos[0], ctx.player.pos.z - L.pos[1]), dt = Math.min(0.05, t - lastT); lastT = t; if (d < 42) wake(); for (const a of guards) { a.root.visible = d < 60; if (d < 60) a.update(t, dt, innerHeight * ctx.renderer.getPixelRatio()); } if (globe) { globe.group.rotation.y = t * 0.4; globe.group.updateMatrix(); } } };

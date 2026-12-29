@@ -80,6 +80,7 @@ Most entries are one minigame with a leaderboard. Lofiland is a place, and it is
   on **Walrus Fishing** each friend rows up in a boat of their own, with a Walrus of their own; in the **Coding Cave** up
   to six take the desks and start together. The others are
   company, never part of the rules, so every score is still replayed and signed as if you had played alone.
+  And in the [Frost Colosseum](#lofimon-thirty-snow-creatures-and-a-colosseum) two of you can **duel** with your Lofimon.
 - 🧩 **Built to grow.** A new minigame is one file and one registry line; it gets a plot, a gate sign and a
   board on Sui, and anyone can propose one on chain ([ARENAS.md](ARENAS.md)).
 
@@ -197,6 +198,8 @@ Lofimon out on the ice.
 <tr><td><b>Every battle</b> opens on a VS</td><td><b>A big move</b> gets its close-up</td></tr>
 <tr><td><img src="docs/screenshots/lofimon-globe.jpg" alt="An Aurora Globe flying towards Sealoo"></td><td><img src="docs/screenshots/lofimon-lofidex.jpg" alt="The Lofidex: found creatures in colour, the others as shadows, and Galegryph's page"></td></tr>
 <tr><td><b>A throw</b>: an Aurora Globe on its way to Sealoo</td><td><b>The Lofidex</b></td></tr>
+<tr><td colspan="2" align="center"><img src="docs/screenshots/lofimon-duel.jpg" alt="A duel: Boreadrake against another player's Howlrime, the other yeti standing behind it with their name over their head, and thirty seconds to choose" width="640"></td></tr>
+<tr><td colspan="2" align="center"><b>A duel</b> with another player, who stands across the ring</td></tr>
 </table>
 
 - **Choose a first friend** (Erminip, Narwee or Joltalope), then walk up to a wild one and press **E**.
@@ -210,11 +213,17 @@ Lofimon out on the ice.
   are on the button before you throw.
 - **The Lofidex** (**B**) keeps the ones you have found, their moves and your team of three.
 - **The Frost Cup** is eight challengers in a row, from Pip, who came for the snacks, to Nonna Glacia and her three legends.
+- **Duels against another player.** At the two banners across the ring, send a friend your link (it brings them straight in,
+  even if they have yet to choose a first Lofimon) or wait for anyone. Everyone's Lofimon fight at level 8, so the team and the
+  choices decide it: both choose at once, within thirty seconds, and the faster creature goes first.
 
 Nobody gets hurt: a beaten Lofimon needs a nap. All thirty are original designs, sculpted for this park in
 [`tools/lofimon/`](tools/lofimon), each with a silhouette of its own. The rules are one small file with no graphics in it
 ([`rules.js`](src/game/lofimon/rules.js)) and the same seed always plays the same battle;
 [`check-lofimon.mjs`](tools/check-lofimon.mjs) plays them out to check that every fight ends and no clan runs away with it.
+That is also how duels work ([`duel.js`](src/game/lofimon/duel.js)): the two browsers send each other only a team, half a seed
+and their choices through a room for two on a Cloudflare Durable Object, and each plays the same battle. Both check the
+health totals every turn, and a match the two disagree on is called off.
 Lofimon progress is kept in your own browser for now: it has no board on Sui yet.
 
 ## The Water Express: to where the gifts go
@@ -566,7 +575,7 @@ A Next.js 15 app: `pnpm build`, then `pnpm start`, or Vercel.
 | `src/game/judge.js`, `director.js` | The judges' guide and the director mode. |
 | `src/sui/` | Wallet, Guest Pass (`guest.js`), Sui reads and writes (`chain.js`), deployment ids. |
 | `src/app/api/` | `attest` (replays and signatures, mainnet gift checks), `sponsor` (gas), `round` (sealed seeds), `daily` (the Lucky Ride), `foundation` (the Foundation's mainnet gifts), `stats` (Lofiland's numbers on chain), `art`, `presence`. |
-| `workers/presence/` | Presence, quick chat and the rooms for racing and fishing together, as Cloudflare Durable Objects. |
+| `workers/presence/` | Presence, quick chat and the rooms for racing, fishing, coding and Lofimon duels, as Cloudflare Durable Objects. |
 | `move/lofiglow/` | The Move package, its 53 tests, its NFT art and deployment notes. |
 | `tools/` | The voxel builders: Lofi and his variants (`lofi.mjs`), the park (`layout.mjs`, `habitat.mjs`), the Water Express's places and people (`desert.mjs`), the NFT mosaics (`mosaic.mjs`), Lofi University (`university.mjs`), the logo (`logo.html`), and the lesson checks (`check-*.mjs`). |
 

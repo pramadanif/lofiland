@@ -2,7 +2,7 @@
 import { BY } from './dex.js';
 import { MAX_LV, fighter, xpFor } from './rules.js';
 const KEY = 'lofiland.lofimon.v1';
-export const rec = { mons: {}, seen: {}, team: [], globes: { snow: 10, gold: 1, aurora: 0 }, cup: { best: 0, wins: 0 }, welcomed: false };
+export const rec = { mons: {}, seen: {}, team: [], globes: { snow: 10, gold: 1, aurora: 0 }, cup: { best: 0, wins: 0 }, duel: { played: 0, won: 0 }, welcomed: false };
 try { Object.assign(rec, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 for (const id of Object.keys(rec.mons)) if (!BY[id]) delete rec.mons[id];
 rec.team = rec.team.filter((id) => rec.mons[id]).slice(0, 3);
