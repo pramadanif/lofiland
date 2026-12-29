@@ -11,7 +11,9 @@ export function createLofimon(ctx, fun) {
   ctx.addCollider(L.pos[0], L.pos[1], L.r - 0.4); for (const s of [-1, 1]) ctx.addCollider(...at(s * 6.6 * S, L.r + 0.2), 0.9);
   let archAt = null; let globe = null, guards = [], waking = false;
   unpack(ctx, 'lofimon/colosseum.glbz').then((g) => {
-    g.scene.updateMatrixWorld(true); const parts = {}; for (const o of [...g.scene.children]) parts[o.name] = o; const big = new THREE.Group(); big.scale.setScalar(S); big.position.y = 0.03; grp.add(big); const { Rp } = ringOf(big, parts, { bays: 20, gates: [0], shadow: true });
+    g.scene.updateMatrixWorld(true); const parts = {}; for (const o of [...g.scene.children]) parts[o.name] = o; const big = new THREE.Group(); big.scale.setScalar(S); big.position.y = 0.03; grp.add(big); const { Rp } = ringOf(big, parts, { bays: 20, gates: [0] });
+    // one plain drum throws its shadow: 220,000 triangles fewer in the park's shadow map
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(Rp + 1.5, Rp + 1.5, 15, 20), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); drum.position.y = 7.5; drum.castShadow = true; big.add(drum);
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(12, 2.9), new THREE.MeshBasicMaterial({ map: nameplate('', ''), toneMapped: false })); plate.position.set(0, 16.1, Rp + 3.75); big.add(plate); const sign = logoCard(16.5); sign.position.set(0, 16.5, Rp + 4.1); big.add(sign);
     // the seats inside, seen from the wheel or the big top; and through the arch, the arena itself
     const prof = []; for (let i = 0; i < 9; i++) prof.push(new THREE.Vector2(7 + i, 2 + i * 1.5), new THREE.Vector2(8 + i, 2 + i * 1.5)); const seats = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0, 1.4), new THREE.Vector2(7, 1.4), ...prof], 20), new THREE.MeshStandardMaterial({ color: 0xc4def6, roughness: 0.8, flatShading: true, side: THREE.DoubleSide })); big.add(seats);
@@ -40,14 +42,14 @@ export function createLofimon(ctx, fun) {
     try {
       const first = !st.w; if (first) { const mod = await import('./world.js'); st.w = await Promise.race([mod.build(ctx, fun, (p) => { tip.querySelector('u').style.width = `${p * 100}%`; }), wait(60000).then(() => { throw new Error('the colosseum took too long to load'); })]); st.w.leave = leave; }
       await wait(first ? 60 : 380); if (first) { st.w.update(0.016); await ctx.renderer.compileAsync?.(st.w.scene, st.w.camera).catch(() => {}); }
-      st.active = true; document.body.classList.add('campus', 'colosseum'); ctx.controls.enabled = false; st.w.show(first || new URLSearchParams(location.search).has('director')); last = performance.now(); requestAnimationFrame(loop);
+      st.active = true; document.body.classList.add('campus', 'colosseum'); ctx.controls.enabled = false; ctx.music.arena(true); st.w.show(first || new URLSearchParams(location.search).has('director')); last = performance.now(); requestAnimationFrame(loop);
     } catch (e) { console.error(e); back(); ctx.toast('Lofimon', 'The gate wouldn\'t open. Try again in a moment.', 4); } finally { st.entering = false; tip.remove(); }
     fadeEl.classList.remove('on');
   }
-  function back() { st.active = false; ctx.renderPass.scene = ctx.scene; ctx.renderPass.camera = ctx.camera; document.body.classList.remove('campus', 'colosseum'); fun.lock.move = false; ctx.controls.enabled = true; const [x, z] = at(0, L.r + 2.6); ctx.player.pos.set(x, 0, z); ctx.player.yaw = L.yaw; ctx.cameraBehind?.(); }
+  function back() { st.active = false; ctx.music.arena(false); ctx.renderPass.scene = ctx.scene; ctx.renderPass.camera = ctx.camera; document.body.classList.remove('campus', 'colosseum'); fun.lock.move = false; ctx.controls.enabled = true; const [x, z] = at(0, L.r + 2.6); ctx.player.pos.set(x, 0, z); ctx.player.yaw = L.yaw; ctx.cameraBehind?.(); }
   function leave() { if (!st.active || st.leaving) return; st.leaving = true; fadeEl.classList.add('on'); setTimeout(() => { st.leaving = false; st.w.hide(); back(); fadeEl.classList.remove('on'); }, 360); }
   let last = 0;
-  function loop(now) { if (!st.active) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; try { st.w.update(dt); ctx.renderPass.scene = st.w.scene; ctx.renderPass.camera = st.w.camera; ctx.renderer.info.reset(); ctx.composer.render(); } catch (e) { console.error(e); st.w.hide(); back(); ctx.toast('Lofimon', 'Something slipped on the ice. You are back in the park.', 4); return; } requestAnimationFrame(loop); }
+  function loop(now) { if (!st.active) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; try { st.w.update(dt); ctx.renderPass.scene = st.w.scene; ctx.renderPass.camera = st.w.camera; ctx.renderer.info.reset(); ctx.draw(); } catch (e) { console.error(e); st.w.hide(); back(); ctx.toast('Lofimon', 'Something slipped on the ice. You are back in the park.', 4); return; } requestAnimationFrame(loop); }
   addEventListener('keydown', (e) => { if (!st.active || e.metaKey || e.ctrlKey) return; e.stopImmediatePropagation(); e.preventDefault(); st.w.keys.add(e.code); if (!e.repeat) st.w.press(e.code); }, true);
   addEventListener('keyup', (e) => { if (st.active) st.w.keys.delete(e.code); }, true); addEventListener('blur', () => st.w?.keys.clear());
   ctx.interact({ pos: at(0, L.r + 0.6), r: 2.6, label: () => 'Enter the Frost Colosseum · Lofimon', act: enter });
@@ -56,5 +58,5 @@ export function createLofimon(ctx, fun) {
   if (friend) { const w = setInterval(async () => { if (!ctx.isStarted() || st.active || st.entering || fun.busy?.()) return; clearInterval(w); await enter(); if (st.active && friend !== fun.presence.id) st.w.join(friend); }, 600); }
   let lastT = 0;
   return { get active() { return st.active; }, get entering() { return st.entering; }, enter, leave, get world() { return st.w; },
-    update(t) { const d = Math.hypot(ctx.player.pos.x - L.pos[0], ctx.player.pos.z - L.pos[1]), dt = Math.min(0.05, t - lastT); lastT = t; if (d < 42) wake(); for (const a of guards) { a.root.visible = d < 60; if (d < 60) a.update(t, dt, innerHeight * ctx.renderer.getPixelRatio()); } if (globe) { globe.group.rotation.y = t * 0.4; globe.group.updateMatrix(); } } };
+    update(t) { const d = Math.hypot(ctx.player.pos.x - L.pos[0], ctx.player.pos.z - L.pos[1]), dt = Math.min(0.05, t - lastT); lastT = t; if (d < 42) wake(); for (const a of guards) { a.root.visible = d < 45; if (d < 45) a.update(t, dt, innerHeight * ctx.renderer.getPixelRatio()); } if (globe) { globe.group.rotation.y = t * 0.4; globe.group.updateMatrix(); } } };
 }

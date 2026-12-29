@@ -2,7 +2,7 @@
 // opens on a close-up with its name slammed across the screen, then a charge, a dive or a blast, one drawn frame of
 // impact, and slow motion round the one who took it. Space (or a tap) runs it three times as fast.
 import * as THREE from 'three';
-import * as sfx from '../fun/audio.js';
+import * as sfx from './sound.js';
 import { BY, CLANS } from './dex.js';
 import { TINT } from './fx.js';
 
@@ -69,14 +69,14 @@ export function createCine({ el, camera, fx, arena, wait, icon }) {
     // the whole attack, up to the moment it lands
     async attack(A, O, m, side) {
       const F = frame(A, O), c = CLANS[m.clan].color, s = dims(A); if (!m.sig) { await (m.cost ? go.blast : go.dash)(A, O, m, F, false); return; }
-      bars(true); S.dim = 1; arena.cheer(0.9); fx.hold = { a: A, color: c, k: 8 }; lines('radial', c); sfx.tone(110, { dur: 1.1, type: 'sawtooth', vol: 0.06, slide: 4 }); sfx.tone(220, { dur: 1.1, vol: 0.1, slide: 4 });
+      bars(true); S.dim = 1; arena.cheer(0.9); fx.hold = { a: A, color: c, k: 8 }; lines('radial', c); sfx.cry(A.id); sfx.tone(110, { dur: 1.1, type: 'sawtooth', vol: 0.05, slide: 4, attack: 0.5 }); sfx.air(300, 3200, { dur: 1.1, vol: 0.12, attack: 0.9, q: 2 });
       const far = 2.4 + s.f * 0.75 + s.h * 0.62, h = s.h * 0.3 + 0.25; A.do('charge'); cut([F.at(A, far + 1.6, far * 0.5, h), () => face(A, 0.62)], [F.at(A, far * 0.82, far * 0.36, h * 0.9), () => face(A, 0.68)], 1.25, { fov: 38, roll: side ? 0.08 : -0.08, e: out });
       (async () => { for (let i = 0; i < 14 && fx.hold; i++) { gather(A, c, 5); await wait(0.07); } })(); await wait(0.3); banner(m.name, BY[A.id].name, c, side); sfx.boom(0.1); await wait(0.85); hush();
       const how = A.d.gait === 'fly' && m.clan !== 'aurora' ? 'dive' : STYLE[m.clan]; A.flash = 0.6; await go[how](A, O, m, F, true); fx.hold = null; S.dim = 0.35;
     },
     // and what it does to the other one
     async hurt(A, O, e, last, land) { // A was hit by O
-      const F = frame(O, A), s = dims(A), k = e.sig || last ? 2 : e.crit || e.eff > 1 ? 1 : 0, c = CLANS[O.d.clan].color, mid = chest(A); impact(mid, c, k); A.flash = 1; A.do('hit'); land();
+      const F = frame(O, A), s = dims(A), k = e.sig || last ? 2 : e.crit || e.eff > 1 ? 1 : 0, c = CLANS[O.d.clan].color, mid = chest(A); impact(mid, c, k); A.flash = 1; A.do('hit'); if (!last) sfx.cry(A.id, 'hurt'); land();
       if (k < 2) { cut([F.at(A, -3.4 - s.r * 1.7, 2.2 + s.r, s.h * 0.4 + 0.5), mid], [F.at(A, -3 - s.r * 1.6, 2.9 + s.r, s.h * 0.45 + 0.5), mid], 0.8, { fov: 44 }); home(O, 0.4); await tw(0.45, (u) => { A.off.copy(F.d).multiplyScalar(hump(u) * (k ? 1 : 0.55)); A.off.y = hump(u) * (k ? 0.5 : 0.15); }); return; }
       // slow motion, half way round
       const R = 3.6 + s.r * 1.9 + s.h * 0.35, eye = (a, q, h) => V(A.x + (F.n.x * Math.cos(a) + F.d.x * Math.sin(a)) * R * q, h, A.z + (F.n.z * Math.cos(a) + F.d.z * Math.sin(a)) * R * q), look = () => V(A.x + A.off.x * 0.7, s.h * 0.5 + A.off.y * 0.7, A.z + A.off.z * 0.7);
@@ -87,7 +87,7 @@ export function createCine({ el, camera, fx, arena, wait, icon }) {
     },
     // a helping move: once round, low
     async help(A, O, m) { const F = frame(A, O), s = dims(A), R = 3.2 + s.r * 1.6, a0 = Math.atan2(F.n.x + F.d.x, F.n.z + F.d.z); S.shot = { t: 0, D: 1.1, fov: 42, roll: 0, e: inOut, f: (u) => [V(A.x + Math.sin(a0 - u * 0.9) * R, 0.6 + s.h * 0.35, A.z + Math.cos(a0 - u * 0.9) * R), V(A.x, s.h * 0.5, A.z)] }; const D = A.do('help'); await wait(0.15); fx.help[m.help](chest(A)); await wait(D); },
-    async nap(A, O) { const F = frame(A, O), s = dims(A); cut([F.at(A, 2.6 + s.r, 2.4 + s.r, 0.5), V(A.x, s.h * 0.45, A.z)], [F.at(A, 3.2 + s.r, 2.9 + s.r, 0.9), V(A.x, s.h * 0.3, A.z)], 1.3, { fov: 44, roll: 0.05 }); S.rate = 0.55; A.do('faint'); await wait(1.5); S.rate = 1; },
+    async nap(A, O) { const F = frame(A, O), s = dims(A); cut([F.at(A, 2.6 + s.r, 2.4 + s.r, 0.5), V(A.x, s.h * 0.45, A.z)], [F.at(A, 3.2 + s.r, 2.9 + s.r, 0.9), V(A.x, s.h * 0.3, A.z)], 1.3, { fov: 44, roll: 0.05 }); S.rate = 0.55; A.do('faint'); sfx.cry(A.id, 'nap'); await wait(1.5); S.rate = 1; },
     // somebody's moment: coming out of a globe, or winning
     hero(A, O, D = 1.2, wide = 1) { const F = frame(A, O), s = dims(A), q = (2.7 + s.f * 0.7 + s.h * 0.6) * wide; cut([F.at(A, q + 1, q * 0.75, 0.55), V(A.x, s.h * 0.5, A.z)], [F.at(A, q, q * 0.45, 0.45 + s.h * 0.12), V(A.x, s.h * 0.56, A.z)], D, { fov: 42, roll: 0.04, e: out }); },
     async win(A, O, title, sub) { bars(true); lines('radial', '#ffd25a'); api.hero(A, O, 1.6, 1.12); A.do('cheer'); banner(title, sub, '#f5a623', 0, 'mid'); sfx.fanfare(); arena.cheer(1.3); fx.confetti(chest(A), 90); await wait(0.9); A.do('cheer'); await wait(0.9); lines(null); hush(); bars(false); },

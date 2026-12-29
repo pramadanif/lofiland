@@ -1,7 +1,7 @@
 // Inside the Frost Colosseum: walk the ice among wild Lofimon, meet them, catch them, and take on the Frost Cup.
 // Loaded the first time someone goes through the gate; index.js mounts it in place of the park.
 import * as THREE from 'three';
-import * as sfx from '../fun/audio.js';
+import * as sfx from './sound.js';
 import { createCrowd } from '../university/crowd.js';
 import { BY, CLANS, CUP, GLOBES, STARTERS } from './dex.js';
 import { fighter, rngOf, wildOne } from './rules.js';
@@ -66,7 +66,7 @@ export async function build(ctx, fun, progress) {
 
   // ------------------------------------------------ the first friend
   async function offer() { mode = 'walk'; for (const s of starters) s.dispose(); starters = await Promise.all(STARTERS.map((id) => spawn(ctx, scene, id))); starters.forEach((a, i) => { a.put((i - 1) * 4.2, 1 + Math.abs(i - 1) * 1.1, (1 - i) * 0.35); a.do('enter'); see(a.id); }); }
-  async function choose(a) { if (a.chosen) return; mode = 'scene'; const mine = run, d = a.d, yes = await book.ask(`${d.name}?`, `<div class="pick">${icon(a.id, 'big')}<div><p>${d.note}</p><p><i class="clan" style="--c:${CLANS[d.clan].color}">${CLANS[d.clan].name}</i> ${CLANS[d.clan].why}.</p></div></div>`, [['y', 'Choose it'], ['n', 'Keep looking']]); if (mine !== run) return; if (yes !== 'y') { mode = 'walk'; return; }
+  async function choose(a) { if (a.chosen) return; mode = 'scene'; sfx.cry(a.id); const mine = run, d = a.d, yes = await book.ask(`${d.name}?`, `<div class="pick">${icon(a.id, 'big')}<div><p>${d.note}</p><p><i class="clan" style="--c:${CLANS[d.clan].color}">${CLANS[d.clan].name}</i> ${CLANS[d.clan].why}.</p></div></div>`, [['y', 'Choose it'], ['n', 'Keep looking']]); if (mine !== run) return; if (yes !== 'y') { mode = 'walk'; return; }
     a.chosen = true; a.do('cheer'); fx.confetti(V(a.x, 1.5, a.z)); sfx.fanfare(); arena.cheer(1.2); keep(a.id, 2); hud(); note(`<b>${d.name} is with you now.</b> Walk up to a wild Lofimon and press E.`, 7); await wait(1.5); if (mine !== run) return; for (const s of starters) if (s !== a) s.do('gulp'); a.do('gulp'); await wait(0.7); for (const s of starters) s.dispose(); starters = []; mode = 'walk'; for (let i = 0; i < WILD; i++) another(); }
 
   // ------------------------------------------------ meeting one
@@ -142,7 +142,7 @@ export async function build(ctx, fun, progress) {
   const path = [[[-46, 34, 58], [0, 12, 10]], [[-14, 27, 34], [0, 5, -4]], [[0, 3.4, 22.6], [0, 2, 4]]], INTRO = 6, q2 = (a, b, c, u) => a.map((v, i) => (1 - u) ** 2 * v + 2 * u * (1 - u) * b[i] + u * u * c[i]);
   function update(dt) {
     dt = Math.min(0.1, dt * battle.ff); t += dt; for (const w of [...timers]) { w.t -= dt; if (w.t <= 0) { timers.delete(w); w.res(); } } if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('.l-note').classList.add('hidden'); }
-    pair(); if (guest) { const p = battle.spots[1], hop = guest.happy ? Math.abs(Math.sin(t * 7)) : 0; guest.g.position.set(p.x + 3.1, hop * 0.25, p.z - 2.6); guest.g.rotation.y = -0.4; guest.pose.side.value.setScalar(0.14 + Math.sin(t * 1.6) * 0.04 + guest.happy * 1.5); guest.g.userData.tick(t); }
+    tune(); pair(); if (guest) { const p = battle.spots[1], hop = guest.happy ? Math.abs(Math.sin(t * 7)) : 0; guest.g.position.set(p.x + 3.1, hop * 0.25, p.z - 2.6); guest.g.rotation.y = -0.4; guest.pose.side.value.setScalar(0.14 + Math.sin(t * 1.6) * 0.04 + guest.happy * 1.5); guest.g.userData.tick(t); }
     const px = innerHeight * ctx.renderer.getPixelRatio(), walking = mode === 'walk' && !book.open && intro <= 0, fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
     let f = 0, s = 0; if (walking) { f = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown')); s = (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft')); }
     const n = Math.hypot(f, s) || 1, sp = f || s ? (fast ? 7.2 : 3.8) : 0, fx_ = Math.sin(view.yaw), fz = Math.cos(view.yaw), k = Math.min(1, dt * 10); pl.vx += (((fx_ * f - fz * s) / n) * sp - pl.vx) * k; pl.vz += (((fz * f + fx_ * s) / n) * sp - pl.vz) * k;
@@ -175,13 +175,14 @@ export async function build(ctx, fun, progress) {
   addEventListener('pointermove', (e) => { const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.dist = Math.max(3, Math.min(20, view.dist * (pinch / d))); pinch = d; return; } view.yaw -= dx * 0.0052; view.pitch = Math.max(-0.05, Math.min(1.15, view.pitch + dy * 0.004)); });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { ptr.delete(e.pointerId); pinch = 0; }); el.addEventListener('wheel', (e) => { if (e.target.closest('#lmBook')) return; e.preventDefault(); view.dist = Math.max(3, Math.min(20, view.dist * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
 
+  const tune = () => { const k = !api.active || !ctx.music.on ? null : mode === 'battle' ? 'battle' : 'hub'; sfx.music(k); };
   const api = {
-    scene, camera, keys, press, update, pl, view, battle, book, wilds, rec, fx, arena, meet, frostCup, duel, active: false, leave: null, spawnFor: (id) => spawn(ctx, scene, id), get mode() { return mode; }, get starters() { return starters; }, set intro(v) { intro = v; }, choose,
-    show(long) { run++; api.active = true; el.classList.remove('hidden'); if (rec.globes.snow < 10) rec.globes.snow = 10; save(); hud(); keys.clear(); ptr.clear(); Object.assign(pl, { x: 0, z: START.z, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.PI }); Object.assign(view, { yaw: Math.PI, pitch: 0.2 }); mode = 'walk'; intro = long ? INTRO : 0; el.classList.toggle('intro', intro > 0); arena.cheer(1); arena.show('LOFIMON', owned() ? `${owned()} of 30 found` : 'Thirty to find. One Frost Cup.');
+    scene, camera, keys, press, update, pl, view, battle, book, wilds, rec, fx, arena, meet, frostCup, duel, sfx, active: false, leave: null, spawnFor: (id) => spawn(ctx, scene, id), get mode() { return mode; }, get starters() { return starters; }, set intro(v) { intro = v; }, choose,
+    show(long) { run++; api.active = true; sfx.ready('battle'); el.classList.remove('hidden'); if (rec.globes.snow < 10) rec.globes.snow = 10; save(); hud(); keys.clear(); ptr.clear(); Object.assign(pl, { x: 0, z: START.z, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.PI }); Object.assign(view, { yaw: Math.PI, pitch: 0.2 }); mode = 'walk'; intro = long ? INTRO : 0; el.classList.toggle('intro', intro > 0); arena.cheer(1); arena.show('LOFIMON', owned() ? `${owned()} of 30 found` : 'Thirty to find. One Frost Cup.');
       if (!owned()) { offer(); note('<b>Welcome to the Frost Colosseum!</b> Three Lofimon wait on the ice. Choose your first friend.', 9); } else for (let i = wilds.length; i < WILD; i++) another(); },
     // an invite link: into that friend's room (after a first Lofimon, for someone new)
     join(id) { if (DUELS && !duel.on) { duel.open(id); note('<b>Your friend is waiting for a duel.</b>', 5); } },
-    hide() { run++; duel.close(); locked = false; guest?.g.removeFromParent(); guest = null; api.active = false; battle.stop(); hideWilds(false); if (book.open) book.close(); mode = 'walk'; cupAt = -1; timers.clear(); el.classList.add('hidden'); keys.clear(); },
+    hide() { sfx.music(null); run++; duel.close(); locked = false; guest?.g.removeFromParent(); guest = null; api.active = false; battle.stop(); hideWilds(false); if (book.open) book.close(); mode = 'walk'; cupAt = -1; timers.clear(); el.classList.add('hidden'); keys.clear(); },
   };
   return api;
 }
