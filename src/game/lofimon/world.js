@@ -41,12 +41,12 @@ export async function build(ctx, fun, progress) {
 
   // ------------------------------------------------ the page
   const el = document.createElement('div'); el.id = 'lm'; el.className = 'hidden';
-  el.innerHTML = `<div class="l-top"><b>FROST COLOSSEUM</b><span id="lmTeam"></span><i id="lmGlobes"></i></div><div class="l-btns"><button type="button" data-k="KeyB"><kbd>B</kbd> Lofidex <u id="lmCount"></u></button><button type="button" data-k="Escape"><kbd>ESC</kbd> Leave</button></div><div class="l-note hidden"></div><div class="l-prompt hidden"></div><div class="l-keys"><kbd>WASD</kbd> walk <kbd>SHIFT</kbd> run <kbd>SPACE</kbd> jump <kbd>E</kbd> meet · drag to look round</div><div class="l-tags"></div>`; document.body.appendChild(el); const $ = (s) => el.querySelector(s);
+  el.innerHTML = `<div class="l-top"><img class="logo" src="/lofimon/logo.webp" alt="Lofimon"><span id="lmTeam"></span><i id="lmGlobes"></i></div><div class="l-btns"><button type="button" data-k="KeyB"><kbd>B</kbd> Lofidex <u id="lmCount"></u></button><button type="button" data-k="Escape"><kbd>ESC</kbd> Leave</button></div><div class="l-note hidden"></div><div class="l-prompt hidden"></div><div class="l-keys"><kbd>WASD</kbd> walk <kbd>SHIFT</kbd> run <kbd>SPACE</kbd> jump <kbd>E</kbd> meet · drag to look round</div><div class="l-tags"></div>`; document.body.appendChild(el); const $ = (s) => el.querySelector(s);
   let noteT = 0; const note = (html, s = 4) => { $('.l-note').innerHTML = html; $('.l-note').classList.remove('hidden'); noteT = s; };
   const hud = () => { $('#lmTeam').innerHTML = rec.team.map((id) => `<span title="${BY[id].name}">${icon(id)}<small>${rec.mons[id].lv}</small></span>`).join(''); $('#lmGlobes').innerHTML = Object.entries(GLOBES).map(([k, g]) => `<q style="--c:${g.color}"></q>${rec.globes[k]}`).join(' '); $('#lmCount').textContent = `${owned()}/30`; };
   const keys = new Set(), book = createBook(el, () => { keys.clear(); hud(); });
   const stand = (spots, yaws, foe) => { Object.assign(pl, { x: spots[0].x - 3, z: spots[0].z + 2.2, yaw: yaws[0], y: 0, vx: 0, vz: 0 }); rival.hidden = !foe; if (foe) Object.assign(rival, { x: spots[1].x + 3.1, z: spots[1].z - 2.6, yaw: yaws[1], act: 'idle' }); };
-  const battle = createBattle({ ctx, scene, fx, arena, parts, page: el, camera, wait, stand });
+  const battle = createBattle({ ctx, scene, fx, arena, parts, page: el, camera, wait, stand, icon });
   let mode = 'walk', starters = [], intro = 0, near = null, t = 0, cupAt = -1, run = 0; // run: a number that changes when you leave, so nothing carries on after
 
   // ------------------------------------------------ the wild ones
@@ -102,7 +102,7 @@ export async function build(ctx, fun, progress) {
   // ------------------------------------------------ every frame
   const path = [[[-46, 34, 58], [0, 12, 10]], [[-14, 27, 34], [0, 5, -4]], [[0, 3.4, 22.6], [0, 2, 4]]], INTRO = 6, q2 = (a, b, c, u) => a.map((v, i) => (1 - u) ** 2 * v + 2 * u * (1 - u) * b[i] + u * u * c[i]);
   function update(dt) {
-    t += dt; for (const w of [...timers]) { w.t -= dt; if (w.t <= 0) { timers.delete(w); w.res(); } } if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('.l-note').classList.add('hidden'); }
+    dt = Math.min(0.1, dt * battle.ff); t += dt; for (const w of [...timers]) { w.t -= dt; if (w.t <= 0) { timers.delete(w); w.res(); } } if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('.l-note').classList.add('hidden'); }
     const px = innerHeight * ctx.renderer.getPixelRatio(), walking = mode === 'walk' && !book.open && intro <= 0, fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
     let f = 0, s = 0; if (walking) { f = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown')); s = (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft')); }
     const n = Math.hypot(f, s) || 1, sp = f || s ? (fast ? 7.2 : 3.8) : 0, fx_ = Math.sin(view.yaw), fz = Math.cos(view.yaw), k = Math.min(1, dt * 10); pl.vx += (((fx_ * f - fz * s) / n) * sp - pl.vx) * k; pl.vz += (((fz * f + fx_ * s) / n) * sp - pl.vz) * k;
@@ -120,7 +120,7 @@ export async function build(ctx, fun, progress) {
     else { const cp = Math.cos(view.pitch), ty = 1.7 + pl.y * 0.6, R = Math.min(view.dist, 24), tx = pl.x - Math.sin(view.yaw) * cp * R, tz = pl.z - Math.cos(view.yaw) * cp * R; let q = 1; const r = Math.hypot(tx, tz), corridor = Math.abs(tx) < 3 && tz > 0; if (r > 17.2 && !corridor) { let lo = 0, hi = 1; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2, x = pl.x + (tx - pl.x) * m, z = pl.z + (tz - pl.z) * m; if (Math.hypot(x, z) < 17.2 || (Math.abs(x) < 3 && z > 0)) lo = m; else hi = m; } q = Math.max(0.14, lo); } api.near = api.near === undefined || q < api.near ? q : api.near + (q - api.near) * Math.min(1, dt * 5); q = api.near;
       camera.position.set(pl.x + (tx - pl.x) * q, Math.max(0.5, ty + Math.sin(view.pitch) * R * (0.35 + 0.65 * q) + (1 - q) * 1.6), pl.z + (tz - pl.z) * q); camera.lookAt(pl.x, ty + 0.3, pl.z); const fov = innerWidth < innerHeight ? 72 : 56; if (camera.fov !== fov) camera.fov = fov; }
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); own.visible = camera.position.distanceTo(own.position) > 1.6;
-    fx.update(dt, t); arena.update(t, dt, camera);
+    fx.update(dt * battle.rate, t); arena.update(t, dt, camera);
     // names over the wild ones, and who is in reach
     near = null; let bd = 1e9; for (const w of wilds) { const a = w.a, d = Math.hypot(a.x - pl.x, a.z - pl.z), vis = walking && d < 13 && !w.away; w.tag.style.display = vis ? '' : 'none'; if (vis) { const p = V(a.x, a.size.h + 0.7 + (a.float ? 0.4 : 0), a.z).project(camera); if (p.z > 1) w.tag.style.display = 'none'; else w.tag.style.transform = `translate(${((p.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-p.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } if (walking && d < a.size.r + 2.4 && d < bd && !a.act) { bd = d; near = { label: () => `Meet ${a.d.name}${rec.mons[a.id] ? '' : ' (not in your Lofidex)'}`, act: () => meet(w) }; } }
     if (walking) { for (const a of starters) { const d = Math.hypot(a.x - pl.x, a.z - pl.z); if (d < 2.6 && d < bd) { bd = d; near = { label: () => `Look at ${a.d.name}`, act: () => choose(a) }; } } for (const o of talk) { const d = Math.hypot(o.p.x - pl.x, o.p.z - pl.z); if (d < o.r && d < bd && o.label()) { bd = d; near = o; } } }

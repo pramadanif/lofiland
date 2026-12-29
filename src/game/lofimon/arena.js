@@ -58,7 +58,7 @@ export function buildArena(scene, parts) {
   const coarse = matchMedia('(pointer: coarse)').matches;
   ringOf(scene, parts);
   scene.fog = new THREE.Fog(0x3f58ac, 80, 300);
-  scene.add(new THREE.HemisphereLight(0xc4d6ff, 0x7f96e0, 1.25));
+  const hemi = new THREE.HemisphereLight(0xc4d6ff, 0x7f96e0, 1.25); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d6, 1.95); sun.position.set(-12, 30, 16); sun.castShadow = true; sun.shadow.mapSize.setScalar(coarse ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 4, far: 70 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
   const rim = new THREE.DirectionalLight(0xa884ff, 0.8); rim.position.set(14, 16, -24); scene.add(sun, sun.target, rim);
 
@@ -116,7 +116,7 @@ export function buildArena(scene, parts) {
   const snow = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 } }, vertexShader: 'uniform float uT; void main() { vec3 b = vec3(40.0, 22.0, 40.0), p = position * b; p.y = mod(p.y - uT * (0.7 + position.x * 0.6), b.y); p.x = mod(p.x + sin(uT * 0.5 + position.z * 30.0) * 0.8, b.x); p.xz -= 20.0; vec4 m = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * m; gl_PointSize = (28.0 + 26.0 * position.y) / -m.z; }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, 0.8); }' })); snow.frustumCulled = false; scene.add(snow);
 
   let joy = 0.15, base = 0.15;
-  return { sun, show, cheer(v = 1) { joy = Math.max(joy, v); }, set mood(v) { base = v; }, seats: seats.length,
+  return { sun, show, dim(v) { sun.intensity = 1.95 * (1 - 0.62 * v); hemi.intensity = 1.25 * (1 - 0.5 * v); }, cheer(v = 1) { joy = Math.max(joy, v); }, set mood(v) { base = v; }, seats: seats.length,
     update(t, dt, cam) { cu.uT.value = t; cu.uJoy.value = joy; joy += (base - joy) * Math.min(1, dt * 0.55); sky.material.uniforms.uT.value = t; sky.position.copy(cam.position); snow.material.uniforms.uT.value = t;
       let i = 0; fires.forEach(([x, y, z, s], k) => { for (let q = 0; q < 9; q++) { const u = (t * (0.9 + rnd(q + k) * 0.5) + rnd(q * 3 + k)) % 1, w = (0.5 - u * 0.42) * s; fire.setMatrixAt(i++, _m.compose(_p.set(x + Math.sin(q * 2.1 + t * 3) * 0.24 * s * (1 - u), y + u * 1.5 * s, z + Math.cos(q * 1.7 + t * 2.6) * 0.24 * s * (1 - u)), _q.identity(), _s.set(w, w, w))); } }); fire.instanceMatrix.needsUpdate = true; } };
 }

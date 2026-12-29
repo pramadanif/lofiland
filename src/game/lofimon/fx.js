@@ -15,7 +15,7 @@ export function createFx(scene, wait) {
   const crystals = [...Array(14)].map(() => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.4, 6).translate(0, 1.2, 0), new THREE.MeshStandardMaterial({ color: 0x9fdcff, emissive: 0x3f9fe8, emissiveIntensity: 0.6, roughness: 0.25, flatShading: true })); m.visible = false; m.castShadow = true; scene.add(m); return { m, t: 9, dur: 1 }; });
   const rings = [...Array(8)].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; scene.add(m); return { m, t: 9, dur: 1, to: 4 }; });
   const bolts = [...Array(6)].map(() => { const g = new THREE.Group(); for (let i = 0; i < 9; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.35, 0.8) }))); g.visible = false; scene.add(g); return { g, t: 9 }; });
-  const glare = new THREE.PointLight(0xffffff, 0, 30, 1.4); scene.add(glare); let glow = 0, shake = 0;
+  const glare = new THREE.PointLight(0xffffff, 0, 30, 1.4); scene.add(glare); let glow = 0, shake = 0, hold = null;
   const ring = (p, to, h, dur = 0.55, y = 0.08) => { const r = rings.find((q) => q.t >= q.dur) || rings[0]; Object.assign(r, { t: 0, dur, to }); r.m.position.set(p.x, y, p.z); r.m.material.color.copy(col(h, 1.4)); r.m.visible = true; };
   const crystal = (x, z, s, dur = 1.5) => { const c = crystals.find((q) => q.t >= q.dur) || crystals[0]; Object.assign(c, { t: 0, dur, s }); c.m.position.set(x, 0, z); c.m.rotation.set(rnd(-0.35, 0.35), Math.random() * 6, rnd(-0.35, 0.35)); c.m.visible = true; };
   const bolt = (p, h = 13) => { const b = bolts.find((q) => q.t > 0.26) || bolts[0]; b.t = 0; b.g.visible = true; let x = p.x + rnd(-2.5, 2.5), z = p.z + rnd(-1, 1), y = h; b.g.children.forEach((m, i) => { const u = (i + 1) / 9, nx = p.x + (x - p.x) * 0.55 + (u < 1 ? rnd(-0.9, 0.9) : 0), nz = p.z + (z - p.z) * 0.5, ny = h * (1 - u); const e = i === 8 ? [p.x, 0, p.z] : [nx, ny, nz]; W.set(e[0] - x, e[1] - y, e[2] - z); const L = W.length(); m.position.set((x + e[0]) / 2, (y + e[1]) / 2, (z + e[2]) / 2); m.quaternion.setFromUnitVectors(U, W.normalize()); const w = 0.26 - u * 0.1; m.scale.set(w, L * 1.06, w); [x, y, z] = e; }); flash(p, 0xfff0b0, 60); };
@@ -63,14 +63,14 @@ export function createFx(scene, wait) {
   };
   return {
     attack, help, burst, ring, flash, bolt, add, confetti(p, n = 120) { for (let i = 0; i < n; i++) add({ p: A.copy(p).add(W.set(rnd(-1, 1), 0, rnd(-1, 1))), v: W.set(rnd(-5, 5), rnd(5, 11), rnd(-5, 5)), g: 7, drag: 1.2, life: rnd(1.6, 3), size: 0.15, c: new THREE.Color().setHSL(Math.random(), 0.9, 0.62) }); },
-    get shake() { return shake; }, set shake(v) { shake = v; },
+    get hold() { return hold; }, set hold(v) { hold = v; }, get shake() { return shake; }, set shake(v) { shake = v; },
     update(dt, t) {
       let n = 0; for (let i = live.length - 1; i >= 0; i--) { const o = live[i]; o.age += dt; if (o.age >= o.life) { live.splice(i, 1); continue; } o.v.y -= o.g * dt; if (o.drag) o.v.multiplyScalar(Math.max(0, 1 - o.drag * dt)); o.p.addScaledVector(o.v, dt); if (o.p.y < 0.06 && !o.rock) { o.p.y = 0.06; o.v.y *= -0.25; } const u = o.age / o.life, s = o.size * (u > 0.7 ? (1 - u) / 0.3 : Math.min(1, u * 12 + 0.3)); if (o.long > 1 && o.v.lengthSq() > 0.1) Q.setFromUnitVectors(U, P.copy(o.v).normalize()); else Q.setFromEuler(E.set(o.spin + t * 3, o.spin * 2 + t * 2, 0)); mesh.setMatrixAt(n, M.compose(o.p, Q, S.set(s, s * o.long, s))); mesh.setColorAt(n++, o.c); }
       mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
       for (const c of crystals) if (c.t < c.dur) { c.t += dt; const u = c.t / c.dur, k = u < 0.12 ? u / 0.12 : u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1; c.m.scale.set(c.s, c.s * Math.max(0.01, k), c.s); if (c.t >= c.dur) c.m.visible = false; }
       for (const r of rings) if (r.t < r.dur) { r.t += dt; const u = Math.min(1, r.t / r.dur), k = 0.4 + (r.to - 0.4) * (1 - (1 - u) ** 2); r.m.scale.set(k, 1, k); r.m.material.opacity = 1 - u; if (r.t >= r.dur) r.m.visible = false; }
       for (const b of bolts) if (b.g.visible) { b.t += dt; b.g.visible = b.t < 0.24 && !(b.t > 0.08 && b.t < 0.12); if (b.t >= 0.24) b.t = 9; else if (!b.g.visible) b.g.visible = true; }
-      glow = Math.max(0, glow - dt * glow * 7); glare.intensity = glow; shake = Math.max(0, shake - dt * 2.4);
+      glow = Math.max(0, glow - dt * glow * 7); if (hold) { hold.a.chest(glare.position); glare.position.y += 1.2; glare.position.x += 1.6; glare.position.z += 1.6; glare.color.set(hold.color); } glare.intensity = hold ? hold.k : glow; shake = Math.max(0, shake - dt * 2.4);
     },
   };
 }

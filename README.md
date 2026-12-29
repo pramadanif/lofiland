@@ -186,20 +186,25 @@ experiments. **M** opens a map of the departments, and Esc always leads back to 
 
 <p align="center"><img src="docs/screenshots/lofimon-thirty.jpg" alt="The Lofimon logo over portraits of all thirty creatures with their names" width="820"></p>
 
-West of the Lofi Big Top stands the **Frost Colosseum**, four storeys of ice arches with a giant snow globe over its gate.
+At the end of the street west of the Lofi Big Top stands the **Frost Colosseum**, four storeys of ice arches with a giant snow globe over its gate.
 Walk in (**E**) and the park gives way to the arena: yetis filling the stands, the northern lights overhead, and wild
 Lofimon out on the ice.
 
 <table>
 <tr><td width="50%"><img src="docs/screenshots/lofimon-gate.jpg" alt="The Frost Colosseum in the park: the Lofimon sign over its gate, with a winged wolf and a deer with glowing antlers on guard"></td><td width="50%"><img src="docs/screenshots/lofimon-legend.jpg" alt="Zephyrong, a storm dragon coiled round a pearl, in the arena"></td></tr>
 <tr><td><b>The gate</b>, guarded by Howlrime and Auristag</td><td><b>A legend</b>: Zephyrong and its pearl of still air</td></tr>
-<tr><td><img src="docs/screenshots/lofimon-battle.jpg" alt="A lightning strike in a battle between Zephyrong and Galegryph"></td><td><img src="docs/screenshots/lofimon-globe.jpg" alt="An Aurora Globe flying towards Sealoo"></td></tr>
-<tr><td><b>A battle</b>: Heaven's Coil lands</td><td><b>A throw</b>: an Aurora Globe on its way to Sealoo</td></tr>
+<tr><td><img src="docs/screenshots/lofimon-vs.jpg" alt="The VS screen: Leviafrost against a wild Golemelt under the Lofimon logo"></td><td><img src="docs/screenshots/lofimon-move.jpg" alt="A close-up of Galegryph with speed lines and the name of its move, Thunderhead Dive"></td></tr>
+<tr><td><b>Every battle</b> opens on a VS</td><td><b>A big move</b> gets its close-up</td></tr>
+<tr><td><img src="docs/screenshots/lofimon-globe.jpg" alt="An Aurora Globe flying towards Sealoo"></td><td><img src="docs/screenshots/lofimon-lofidex.jpg" alt="The Lofidex: found creatures in colour, the others as shadows, and Galegryph's page"></td></tr>
+<tr><td><b>A throw</b>: an Aurora Globe on its way to Sealoo</td><td><b>The Lofidex</b></td></tr>
 </table>
 
 - **Choose a first friend** (Erminip, Narwee or Joltalope), then walk up to a wild one and press **E**.
 - **Battles take turns, and your timing counts.** Pick one of four moves and press **Space** as the ring closes to hit harder.
   Breath builds up every turn and pays for the big moves.
+- **Fights are filmed.** A big move opens on a close-up with its name across the screen; then the creature charges, dives out of
+  the northern lights or lets go a blast, the hit freezes for one inked frame, and slow motion circles the one who took it. **Space** runs
+  it three times as fast, and with reduced motion switched on in your system the flashes, speed lines and shaking stay off.
 - **Five clans in a ring:** Frost beats Tide, Tide beats Stone, Stone beats Storm, Storm beats Aurora, Aurora beats Frost.
 - **Catch them in snow globes.** Snow, Golden and Aurora: the weaker the creature, the better a globe holds, and the odds
   are on the button before you throw.
