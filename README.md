@@ -412,7 +412,7 @@ loads in the background, about 5.5 MB compressed, while you walk to the station.
 <tr><td width="50%"><img src="docs/screenshots/water-express-umerkot.jpg" alt="The train passing the Lofi × Tayaba solar water facility in Umerkot"></td><td width="50%"><img src="docs/screenshots/water-express-village.jpg" alt="A village well: the hand pump, people carrying water, pounding fufu, and an LED screen"></td></tr>
 <tr><td><b>Umerkot</b>: the Lofi × Tayaba H2O Solar Facility</td><td><b>The village wells</b>: Ghana, Nigeria and Niger</td></tr>
 <tr><td><img src="docs/screenshots/water-express-indonesia.jpg" alt="An island kampung near Komodo National Park: the well, the solar frame, the public bathrooms, boats and the sea"></td><td><img src="docs/screenshots/big-top-frostfi.jpg" alt="The FrostFi poster in the Lofi Big Top"></td></tr>
-<tr><td><b>Indonesia</b>: the well built with Komodo Water</td><td><b>The Lofi Big Top</b>: FrostFi, coming soon</td></tr>
+<tr><td><b>Indonesia</b>: the well built with Komodo Water</td><td><b>The Lofi Big Top</b>: FrostFi, now live on Sui</td></tr>
 </table>
 
 ## Lofi's world, inside the park
@@ -648,7 +648,7 @@ A judge gets one try, so nothing in Lofiland is allowed to hang or fail silently
 - **Next, January:** public playtests with the Lofi community; a weekly **LOFI Cup** on one ride, with a prize
   pot that also sends a share to Lofi Foundation; ride replays stored on Walrus so the best runs can be watched.
 - **Then:** a Benin stop on the Water Express when its well is built; the Arena SDK opened to community builders
-  (open plots approved on chain); Mystic Yeti and $LOFI holder seasons; FrostFi in the Big Top once it launches;
+  (open plots approved on chain); Mystic Yeti and $LOFI holder seasons;
   the whole Sui layer on mainnet once the gas sponsor is funded.
 
 ## Run locally
