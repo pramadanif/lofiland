@@ -19,9 +19,9 @@ export const SHOWS = [
     label: 'Swap SUI → $LOFI on Aftermath ↗', url: 'https://aftermath.finance/trade?from=SUI&to=LOFI' },
   { key: 'chart', title: 'THE CHART', line: 'LOFI / SUI, live', tag: 'Price, volume and holders of the Lofi pool on Cetus.', color: '#5fc0f0', host: 'geckoterminal.com',
     label: 'See $LOFI on GeckoTerminal ↗', url: `https://www.geckoterminal.com/sui-network/pools/${PAIR}` },
-  // FrostFi: what the Yeti has been cooking (teased by @lofitheyeti, Dec 2026); no link until its site is up
-  { key: 'frostfi', title: 'FROSTFI', line: 'Coming soon, from the Lofi team', tag: 'The Yeti has been cooking on Sui. Audited, nearly here.', color: '#7fd6ff', host: 'frostfi.io',
-    label: 'FrostFi: coming soon 🥶', soon: true, say: 'The Yeti has been cooking behind the scenes: FrostFi, built by the Lofi team on Sui, is finishing its security audit. Keep an eye on @lofitheyeti.' },
+  // FrostFi went live on Sui mainnet on 31 Dec 2026; the picture is its own front page
+  { key: 'frostfi', title: 'FROSTFI', line: 'Now live, from the Lofi team', tag: 'A DEX on Sui whose fees follow the market. Audited.', color: '#7fd6ff', host: 'frostfi.io',
+    label: 'Open FrostFi ↗', url: 'https://frostfi.io', say: 'The Yeti\'s own DEX is live on Sui mainnet. It trades real coins, so read before you sign.' },
   { key: 'foundation', title: 'LOFI FOUNDATION', line: 'Clean water for everyone', tag: '12 wells and counting; Indonesia\'s is almost ready.', color: '#2c9be0', host: 'lofifoundation.com',
     label: 'Give to Lofi Foundation (on chain)', donate: true, say: 'Your gift goes straight to Lofi Foundation\'s address in the same transaction.' },
   { key: 'yetis', title: 'MYSTIC YETIS', line: 'The Lofi NFT collection', tag: 'Hand-drawn yetis from every corner of the world, on Sui.', color: '#9a5ce0', host: 'mysticyetissui.lofitheyeti.com',
@@ -101,7 +101,7 @@ function drawPoster(g, w, h, s, img) {
   g.fillRect(0, h - 74, w, 44);
   g.font = `600 22px ${FONT}`;
   g.fillStyle = '#ffd25a';
-  g.fillText(`▼ ${s.host} · press E at the tablet`, w / 2, h - 45);
+  g.fillText(`▼ ${noLig(s.host)} · press E at the tablet`, w / 2, h - 45);
   // marquee bulbs round the edge
   for (let x = 16; x < w; x += 30) for (const yy of [14, h - 14]) bulb(g, x, yy);
   for (let yy = 44; yy < h - 30; yy += 30) for (const xx of [14, w - 14]) bulb(g, xx, yy);
@@ -131,13 +131,13 @@ export function drawTablet(g, w, h, s, extra) {
   g.fillText(noLig(s.title), w / 2, 52);
   g.font = `500 16px ${FONT}`;
   g.fillStyle = '#8fb8e8';
-  g.fillText(s.host, w / 2, 78);
+  g.fillText(noLig(s.host), w / 2, 78);
   if (extra) { g.font = `600 20px ${FONT}`; g.fillStyle = extra.color; g.fillText(extra.text, w / 2, 108); }
   g.fillStyle = s.donate ? '#2aa860' : '#2c7be0';
   g.fillRect(24, h - 50, w - 48, 34);
   g.fillStyle = '#ffffff';
   g.font = `700 17px ${FONT}`;
-  g.fillText(s.donate ? 'E · GIVE ON SUI' : s.soon ? 'E · COMING SOON' : 'E · OPEN ↗', w / 2, h - 27);
+  g.fillText(s.donate ? 'E · GIVE ON SUI' : 'E · OPEN ↗', w / 2, h - 27);
 }
 
 export function createBigTop(ctx, fun) {
@@ -356,7 +356,8 @@ export function createBigTop(ctx, fun) {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.5, 0.12), gold);
     frame.rotation.y = facing;
     add(frame, px, 2.85, pz);
-    const poster = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.3), new THREE.MeshBasicMaterial({ map: po.tex, toneMapped: false }));
+    const poster = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.3), new THREE.MeshBasicMaterial({ map: po.tex, toneMapped: false, transparent: true }));
+    poster.renderOrder = 1; // after the spotlight's beam, which would grey a dark picture
     poster.rotation.y = facing;
     const [qx, qz] = at(R - 0.53);
     add(poster, qx, 2.85, qz);
