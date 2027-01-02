@@ -2,7 +2,7 @@
 export default function QuestLog() {
   return (
     <div id="quest" className="pxbox">
-      <div className="day">12 DAYS OF FLURRY</div>
+      <div className="day">PARK CHECKLIST</div>
       <ul>
         <li id="qWell"><span className="box" />Light the Well of Light</li>
         <li id="qDrops"><span className="box" />Find Glow Drops<span className="n">0/12</span></li>
