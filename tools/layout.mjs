@@ -757,7 +757,7 @@ export const SIGNS = [
   sign('Cocoa Lodge', 2.4, 18.6, { rot: -Math.PI / 2 }),
   // the name plaque sits right on the front of the well's stone ring
   sign('Well of Light', WELL[0], WELL[1] - 1.02, { rot: Math.PI, w: 1.7, y: 0.42, post: false }),
-  sign('Merry Christmas, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
+  sign('Happy winter, Flurry!', SANTA.pos[0], SANTA.pos[1] + 2.95, { rot: 0, w: 3.2, y: 0.5, post: false }),
   sign('Festival Grounds', 1.9, 27.8, { rot: 0 }),
   sign('Sleigh Race', 2.4, 39.3, { rot: Math.PI / 2 }),
   // (the Devil's Drop's name is on its own gate over the station path: src/game/engine.js)

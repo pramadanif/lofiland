@@ -8,7 +8,7 @@ export default function LoadingScreen() {
         <div className="logo">
           LOFI<span className="glow">LAND</span>
         </div>
-        <div className="sub">Lofi&apos;s theme park on Sui · 12 Days of Flurry</div>
+        <div className="sub">Lofi&apos;s theme park on Sui</div>
         <div id="loadPanel">
           <div id="bar">
             <div id="barFill" />

@@ -17,7 +17,7 @@ export const LINES = [
   'Nice score! ⭐',
   'GG! 🙌',
   'Thank you! 💙',
-  'Merry Christmas! 🎄',
+  'Happy winter! 🎄',
 ];
 const SHOW_S = 5;
 

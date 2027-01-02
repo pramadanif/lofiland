@@ -22,6 +22,7 @@ import { createJudge } from './judge.js';
 import { dressFigure, lookOf } from './fun/look.js';
 import { tidy } from './tidy.js';
 import DEPLOYMENT from '../sui/deployment.json';
+import { flurryDay } from './flurrydays.js';
 
 export async function startGame() {
   // ---------------------------------------------------------------- setup
@@ -988,10 +989,7 @@ export async function startGame() {
       }));
     };
 
-    // the 12 Days of Flurry run Dec 13-24
-    const now = new Date();
-    const start = new Date(now.getFullYear(), 11, 13);
-    const dayIndex = Math.floor((now - start) / 864e5); // 0..11 during the event
+    const dayIndex = flurryDay(); // 0..11 during the 12 Days of Flurry, else null
 
     const SLIDES = [
       { bg: ['#1d3f7a', '#2f6fc0'], draw: () => {
@@ -1000,17 +998,21 @@ export async function startGame() {
         text('LOFILAND', 128, 36, 22, '#ffd84a');
         text('welcome, Flurry!', 128, 64, 11, '#cfe6ff');
       } },
-      { bg: ['#6a1d2a', '#b8323f'], draw: () => {
+      dayIndex === null ? { bg: ['#123c6e', '#3f9fd8'], draw: () => {
+        icon('lofi', 14, 22, 3);
+        text('LOFIMON', 130, 12, 18, '#ffffff');
+        text('pick your first!', 130, 38, 11, '#cfeeff');
+        text('Frost Colosseum', 130, 58, 11, '#ffd84a');
+      } } : { bg: ['#6a1d2a', '#b8323f'], draw: () => {
         text('12 DAYS OF FLURRY', SW / 2, 10, 14, '#ffffff');
         for (let i = 0; i < 12; i++) {
-          const x = 16 + i * 16, done = dayIndex >= 0 && i <= dayIndex;
+          const x = 16 + i * 16, done = i <= dayIndex;
           g.fillStyle = done ? '#ffd84a' : 'rgba(255,255,255,0.25)';
           g.fillRect(x, 36, 12, 12);
           g.fillStyle = done ? '#6a1d2a' : '#ffffff';
           text(String(i + 1), x + 6, 38, 9, done ? '#6a1d2a' : '#ffffff');
         }
-        const sub = dayIndex < 0 ? 'DEC 13 – DEC 24' : dayIndex < 12 ? `DAY ${dayIndex + 1} · DEC ${13 + dayIndex}` : 'THANK YOU, FLURRY!';
-        text(sub, SW / 2, 58, 12, '#ffd84a');
+        text(`DAY ${dayIndex + 1} · DEC ${13 + dayIndex}`, SW / 2, 58, 12, '#ffd84a');
       } },
       { bg: ['#3a1f6a', '#6a3ab0'], draw: () => {
         icon('gift', 16, 26, 4);
@@ -2466,8 +2468,8 @@ export async function startGame() {
     const questEl = $('quest'), mapWrap = $('mapWrap'), areaEl = $('areaTag'), bannerEl = $('banner'), promptEl = $('prompt'), toastEl = $('toast');
     const LANDS = world.lands, DROPS = world.drops;
 
-    const now = new Date(), first = new Date(now.getFullYear(), 11, 13), day = Math.floor((now - first) / 864e5);
-    questEl.querySelector('.day').textContent = day >= 0 && day < 12 ? `DAY ${day + 1} OF 12 · FLURRY` : '12 DAYS OF FLURRY';
+    const day = flurryDay();
+    if (day !== null) questEl.querySelector('.day').textContent = `DAY ${day + 1} OF 12 · FLURRY`;
     const renderQuest = (ping) => {
       const rows = { qWell: [save.well, ''], qDrops: [save.drops.length === DROPS.length, `${save.drops.length}/${DROPS.length}`], qLands: [save.lands.length === LANDS.length, `${save.lands.length}/${LANDS.length}`] };
       for (const [id, [done, n]] of Object.entries(rows)) {
@@ -2831,10 +2833,8 @@ export async function startGame() {
   const items = [...menuEl.querySelectorAll('button')];
   const sfx = (name) => { const a = new Audio(`/audio/${name}.mp3`); a.volume = 0.6; a.play().catch(() => {}); };
   let menuOpen = false, sel = 0;
-  const now = new Date(), first = new Date(now.getFullYear(), 11, 13);
-  const dayIdx = Math.floor((now - first) / 864e5);
-  // the event runs Dec 13-24; before it starts, show the dates rather than a countdown
-  document.querySelector('.ribbon').textContent = dayIdx < 0 ? '✦ 12 DAYS OF FLURRY · DEC 13–24 ✦' : dayIdx < 12 ? `✦ DAY ${dayIdx + 1} OF 12 ✦` : '✦ THANK YOU, FLURRY ✦';
+  const day = flurryDay();
+  if (day !== null) document.querySelector('.ribbon').textContent = `✦ 12 DAYS OF FLURRY · DAY ${day + 1} ✦`;
   const PAGES = {
     well: ['LOFI FOUNDATION', true, `Lofi woke up to a warming world with one wish: <b>clean water for everyone</b>. Every light on the <b>Well of Light</b> in the middle of Lofiland stands for clean water, and the Well sends in-game donations straight to Lofi Foundation's own address. The game never holds the funds.
       <div class="stats"><div><b>~$250K</b>raised</div><div><b>12</b>water wells (+2 nearly done)</div><div><b>25,000+</b>people with clean water</div></div>
